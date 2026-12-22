@@ -9,8 +9,3 @@ artifacts/
 .idea/
 *.user
 *.suo
-
-# Reference clones, kept beside the app but not part of this repo:
-# the Progressive Day extension and Microsoft PowerToys (sparse).
-/progressive-day/
-/PowerToys/

@@ -34,6 +34,13 @@ public sealed class Tray : IDisposable
         _icon.ForceCreate(false);
     }
 
+    /// <summary>Sets the text shown when the pointer rests on the icon. Call it on the UI thread.</summary>
+    public void SetToolTip(string text)
+    {
+        // The notification area cuts tooltips off at 127 characters.
+        _icon.ToolTipText = text.Length > 127 ? text[..127] : text;
+    }
+
     public void Dispose()
     {
         _icon.Dispose();
