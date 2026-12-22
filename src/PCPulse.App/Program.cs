@@ -1,0 +1,28 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+
+namespace PCPulse;
+
+public static class Program
+{
+    [STAThread]
+    private static void Main()
+    {
+        // A second launch asks the running copy to show its window, then exits,
+        // so there is only ever one tray icon.
+        using var instance = SingleInstance.Acquire();
+        if (instance is null)
+        {
+            SingleInstance.SignalRunningInstance();
+            return;
+        }
+
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+        Application.Start(callbackParams =>
+        {
+            var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
+            SynchronizationContext.SetSynchronizationContext(context);
+            _ = new App(instance);
+        });
+    }
+}
