@@ -13,7 +13,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="41.6" />
                 <RowDefinition Height="10.4" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
                 <RowDefinition Height="4" />
                 <RowDefinition Height="32" />
             </Grid.RowDefinitions>
@@ -34,7 +34,7 @@
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </Grid>
 
-            <StackPanel x:Name="Rows" Grid.Row="2" />
+            <StackPanel x:Name="Rows" Grid.Row="2" VerticalAlignment="Top" />
 
             <!-- What the three colours of a bar mean, and the mark on it. -->
             <Grid Grid.Row="4" VerticalAlignment="Center">

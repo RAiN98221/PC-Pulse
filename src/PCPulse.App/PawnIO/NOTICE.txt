@@ -1,0 +1,17 @@
+IntelMSR.bin is a module for the PawnIO driver (https://pawnio.eu), from the
+official signed release 0.2.12 of PawnIO Modules:
+
+  https://github.com/namazso/PawnIO.Modules/releases/tag/0.2.12
+  release_0_2_12.zip, SHA-256 09698897ce19b92f1043a2e322cfcf0b1fe823e0b576971b178a65244fb0af9d
+  IntelMSR.bin,       SHA-256 30a5a302283de1e080dfee99e686eca91d7e53e911095cb91a320fb961f1ce12
+
+Copyright (C) 2025 namazso <admin@namazso.eu>. It is free software under the
+GNU Lesser General Public License, version 2.1 or later; its source is
+IntelMSR.p in https://github.com/namazso/PawnIO.Modules, and the licence text
+is at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt.
+
+The file is shipped unchanged: the PawnIO driver only loads modules that carry
+its author's signature. PC Pulse loads it when "All temperature sensors" is on
+and uses it to read two processor registers, the package temperature and the
+temperature the processor throttles at. PC Pulse does not include or install
+the PawnIO driver itself.

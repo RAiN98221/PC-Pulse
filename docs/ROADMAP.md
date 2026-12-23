@@ -24,7 +24,7 @@ monitor id `HJP7000`) running at 1920×1080.
 | 12 ✅ | **Clock details page and alarms**: banner, backlight, sounds. Alarms are set in the settings file until step 13 gives them a window. The world clocks on the page arrive with step 14. | An alarm set a minute ahead rings. |
 | 13 ✅ | **Settings window** (from the tray, or the gear on the dashboard): schedule, alarms, theme, time format, which display, which disk and network, start with Windows. Saved in `%LOCALAPPDATA%\PCPulse`. An alarm also shows a notification and a small window on the main display. The World clocks section arrives with step 14, the temperature sensors switch with step 15. | Change shift hours and the dashboard follows; after a restart of Windows PC Pulse starts on the 7" screen. |
 | 14 ✅ | **World clocks**: other time zones in the Progressive Day panel, between the reading and the local clock, each with a short name, LCD digits and a "Tomorrow" / "Yesterday" tag when its date differs. A "World clocks" section in Settings to add and remove them (name + Windows time zone, up to 4). They follow the 12 / 24-hour setting and daylight saving time. | Add Tokyo in Settings: it appears on the dashboard with the right time, and stays right across a daylight-saving change (check by setting the PC clock, or by starting PC Pulse with `--clock-time` just before one). |
-| 15 | **Administrator temperatures**: the "All temperature sensors" switch; SATA drive through SMART; CPU and memory need a kernel driver (decision below). Temperatures page complete. | With the switch on, CPU and hard-drive temperatures appear. |
+| 15 ✅ | **Administrator temperatures**: the "All temperature sensors" switch; SATA drive through SMART; the CPU needs a kernel driver (decision below); memory is not listed. Temperatures page complete. | With the switch on, CPU and hard-drive temperatures appear. |
 | 16 | **Release**: version number, release build, zip or installer, GitHub release. Ready so far: `tools/New-Release.ps1` makes the zip (tests, clean Release build, notices and a read-me inside, SHA-256 beside it). Still to do: choose the version number, tag it and publish the GitHub release. | Install on a clean Windows user account and it works. |
 
 ✅ means built and tested by the automated checks; the "check by hand" column is
@@ -46,7 +46,31 @@ still worth doing on the real display.
 
 ## Open decision (step 15)
 
-CPU temperature on Windows needs a kernel driver. The common free one (WinRing0,
-used by LibreHardwareMonitor) is flagged by Microsoft Defender as a known
-vulnerable driver. Options: accept that, find a signed alternative, or show CPU
-temperature only where the board reports it another way.
+CPU temperature on Windows needs a kernel driver. The common free one (WinRing0)
+is flagged by Microsoft Defender as a known vulnerable driver.
+
+**Decided 2026-12-23: PawnIO** (pawnio.eu), the signed driver LibreHardwareMonitor
+moved to. Only administrators can open it and it only runs modules signed by its
+author. PC Pulse does not install it: the user installs the official signed
+edition (2.2.0 or newer). PC Pulse ships the official signed IntelMSR module and
+reads two registers with it, the package temperature and its limit.
+
+**How administrator rights are used.** Nothing starts elevated by itself. With
+"All temperature sensors" on, the dashboard asks Windows to start a second copy
+of itself as a reader (`--sensor-helper`) through the administrator prompt, each
+time PC Pulse starts. The reader takes no input, writes no files, sends its
+readings to the dashboard over a pipe and ends with it. The dashboard never has
+administrator rights. Hard drives are read from SMART data, once a minute, and
+not while spun down.
+
+Checked by hand on 2026-12-23 with PawnIO 2.2.0 installed: after Yes to Windows'
+prompt the CPU and the SATA drive show their temperatures, and the reader ends
+with the dashboard. Not yet checked by hand: the notice after answering No, and
+that the hard drive still spins down while it is being watched.
+
+Memory was dropped from the temperature list on 2026-12-23: nothing in PC Pulse
+reads memory modules (it would take SMBus access, and many modules have no
+sensor), so a row that could only ever show a dash was removed.
+
+Still open: where PC Pulse should be installed, since a program that asks for
+administrator rights is safest in a folder only administrators can write to.

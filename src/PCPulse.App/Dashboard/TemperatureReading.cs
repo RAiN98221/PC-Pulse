@@ -46,10 +46,20 @@ public sealed record TemperatureReading(
         var limit = (int)Math.Round(limits.Critical, MidpointRounding.AwayFromZero);
         if (!sensor.IsAvailable || !float.IsFinite(sensor.Celsius))
         {
-            var reason = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "needs administrator" : "not available";
+            var reason = sensor.Availability switch
+            {
+                TemperatureAvailability.NeedsAdministrator => "needs administrator",
+                TemperatureAvailability.NeedsDriver => "needs the PawnIO driver",
+                _ => "not available",
+            };
             return new(sensor.Name, CardContent.NoReading, null, UsageLevel.Normal, 0, mark, $"{sensor.Name} temperature {reason}")
             {
-                Note = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "Needs administrator" : "No sensor",
+                Note = sensor.Availability switch
+                {
+                    TemperatureAvailability.NeedsAdministrator => "Needs administrator",
+                    TemperatureAvailability.NeedsDriver => "Needs PawnIO driver",
+                    _ => "No sensor",
+                },
                 BarLimit = limit,
             };
         }

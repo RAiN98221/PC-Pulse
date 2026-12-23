@@ -49,6 +49,9 @@
     <Content Include="Assets\PCPulse.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PCPulse.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The PawnIO module the processor's temperature is read with, unchanged from its signed release; see the notice beside it. -->
+    <Content Include="PawnIO\IntelMSR.bin" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="PawnIO\NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

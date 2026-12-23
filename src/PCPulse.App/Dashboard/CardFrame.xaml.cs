@@ -75,7 +75,6 @@ public sealed partial class CardFrame : UserControl
 
     private void ApplyLevel()
     {
-        VisualStateManager.GoToState(this, _level.ToString(), useTransitions: false);
         Blink.Stop();
         if (_level == UsageLevel.Normal)
         {
@@ -83,13 +82,11 @@ public sealed partial class CardFrame : UserControl
         }
         else if (UserSettings.AnimationsEnabled)
         {
-            AlertFill.Visibility = Visibility.Visible;
             BlinkBeat.Begin(Blink);
         }
         else
         {
-            // With animations turned off in Windows: a steady edge and glow, no tint.
-            AlertFill.Visibility = Visibility.Collapsed;
+            // With animations turned off in Windows: the tint, steady.
             Alert.Opacity = 1;
         }
     }

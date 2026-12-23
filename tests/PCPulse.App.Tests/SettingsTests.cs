@@ -223,6 +223,13 @@ public class AppSettingsTests
             File.WriteAllText(path, """{ "networkAdapterId": "x", "displayId": "  ", "theme": "sepia?" }""");
             Assert.AreEqual(new AppSettings(), new SettingsStore(path).Load(), "a file that can't be read is the defaults");
 
+            // Reading the sensors that need an administrator is off until asked for, and is remembered.
+            Assert.IsFalse(new AppSettings().AllTemperatureSensors);
+            var store = new SettingsStore(path);
+            Assert.IsTrue(store.Save(new AppSettings { AllTemperatureSensors = true }));
+            Assert.IsTrue(store.Load().AllTemperatureSensors);
+            StringAssert.Contains(File.ReadAllText(store.Path), "\"allTemperatureSensors\": true");
+
             File.WriteAllText(path, """{ "networkAdapterId": "x", "displayId": "  " }""");
             var loaded = new SettingsStore(path).Load();
             Assert.AreEqual(AppTheme.System, loaded.Theme);

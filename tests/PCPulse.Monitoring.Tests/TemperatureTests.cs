@@ -48,6 +48,66 @@ public class TemperatureTests
     }
 
     [TestMethod]
+    public void TheSmartCommandAsksForTheAttributes()
+    {
+        var command = new byte[DiskTemperatures.SmartCommandSize];
+        Array.Fill(command, (byte)0xEE);
+
+        DiskTemperatures.WriteSmartCommand(command, diskNumber: 2);
+
+        // The 512 byte answer, SMART READ DATA with its C24F signature, and the drive.
+        CollectionAssert.AreEqual(new byte[] { 0, 2, 0, 0, 0xD0, 1, 1, 0x4F, 0xC2, 0xA0, 0xB0, 0, 2 }, command[..13]);
+        Assert.IsTrue(command[13..].All(static value => value == 0));
+    }
+
+    [TestMethod]
+    public void AHardDrivesTemperatureIsItsSmartAttribute194()
+    {
+        // As a Seagate drive answers: 194 with the lowest and highest ever in the bytes above.
+        var data = Smart((1, [0x10, 0x20, 0x30, 0, 0, 0]), (9, [0xA0, 0x5F, 0, 0, 0, 0]), (190, [36, 0, 30, 41, 0, 0]), (194, [35, 0, 0, 0, 17, 0]));
+
+        Assert.AreEqual(35f, DiskTemperatures.ParseSmart(data));
+    }
+
+    [TestMethod]
+    public void WithoutAttribute194TheAirflowTemperatureIsUsed()
+    {
+        Assert.AreEqual(41f, DiskTemperatures.ParseSmart(Smart((5, [0, 0, 0, 0, 0, 0]), (190, [41, 0, 0, 0, 0, 0]))));
+
+        // 194 wins wherever it stands in the table.
+        Assert.AreEqual(38f, DiskTemperatures.ParseSmart(Smart((194, [38, 0, 0, 0, 0, 0]), (190, [41, 0, 0, 0, 0, 0]))));
+    }
+
+    [TestMethod]
+    public void SmartDataWithoutAPlausibleTemperatureGivesNothing()
+    {
+        Assert.IsNull(DiskTemperatures.ParseSmart(Smart((1, [50, 0, 0, 0, 0, 0]), (9, [45, 0, 0, 0, 0, 0]))));
+        Assert.IsNull(DiskTemperatures.ParseSmart(Smart((194, [0, 0, 0, 0, 0, 0]))));
+        Assert.IsNull(DiskTemperatures.ParseSmart(Smart((194, [200, 0, 0, 0, 0, 0]))));
+        Assert.IsNull(DiskTemperatures.ParseSmart(new byte[DiskTemperatures.SmartDataSize]));
+        Assert.IsNull(DiskTemperatures.ParseSmart([]));
+
+        // An answer cut off inside the attribute is read as far as it goes.
+        Assert.IsNull(DiskTemperatures.ParseSmart(Smart((194, [35, 0, 0, 0, 0, 0]))[..10]));
+    }
+
+    private static byte[] Smart(params (byte Id, byte[] Raw)[] attributes)
+    {
+        var data = new byte[DiskTemperatures.SmartDataSize];
+        data[0] = 0x10;
+        for (var i = 0; i < attributes.Length; i++)
+        {
+            var offset = 2 + (i * 12);
+            data[offset] = attributes[i].Id;
+            data[offset + 3] = 100;
+            data[offset + 4] = 100;
+            attributes[i].Raw.CopyTo(data, offset + 5);
+        }
+
+        return data;
+    }
+
+    [TestMethod]
     public void AGpuWarnsTenDegreesBelowItsLimit()
     {
         Assert.AreEqual(new TemperatureLimits(60, 83, 93), TemperatureLimits.Gpu(93));
@@ -86,12 +146,12 @@ public class TemperatureTests
         stats.GetData();
 
         CollectionAssert.AreEqual(
-            new[] { "CPU", "GPU", "Memory", "Disk 0 (D: E: F:)", "Disk 1 (C:)" },
+            new[] { "CPU", "GPU", "Disk 0 (D: E: F:)", "Disk 1 (C:)" },
             stats.Sensors.Select(static s => s.Name).ToArray());
         CollectionAssert.AreEqual(
             new[]
             {
-                TemperatureAvailability.NeedsAdministrator, TemperatureAvailability.Available, TemperatureAvailability.NeedsAdministrator,
+                TemperatureAvailability.NeedsAdministrator, TemperatureAvailability.Available,
                 TemperatureAvailability.NeedsAdministrator, TemperatureAvailability.Available,
             },
             stats.Sensors.Select(static s => s.Availability).ToArray());
@@ -100,14 +160,108 @@ public class TemperatureTests
         Assert.AreEqual(42, gpu.Celsius);
         Assert.AreEqual(new TemperatureLimits(60, 83, 93), gpu.Limits);
 
-        var nvme = stats.Sensors[4];
+        var nvme = stats.Sensors[3];
         Assert.AreEqual(TemperatureSensorKind.Disk, nvme.Kind);
         Assert.AreEqual(1, nvme.Index);
         Assert.AreEqual(42, nvme.Celsius);
         Assert.AreEqual(new TemperatureLimits(50, 83, 85), nvme.Limits);
 
         // A hard disk that can't be read still shows a hard disk's limits.
-        Assert.AreEqual(TemperatureLimits.HardDisk, stats.Sensors[3].Limits);
+        Assert.AreEqual(TemperatureLimits.HardDisk, stats.Sensors[2].Limits);
+    }
+
+    [TestMethod]
+    public void TheAdministratorPartSuppliesWhatOnlyItCanRead()
+    {
+        var disks = new FakeDisks { [1] = Available(42, 83, 85) };
+        using var stats = new TemperatureStats(new FakeGpus(42), disks, ["1 C:", "0 D: E: F:"], static number => number != 0, null, static () => true);
+        var elevated = new FakeElevated { Connected = true };
+        elevated.Readings[(TemperatureSensorKind.Cpu, 0)] = new(TemperatureSensorKind.Cpu, 0, 54, 100);
+        elevated.Readings[(TemperatureSensorKind.Disk, 0)] = new(TemperatureSensorKind.Disk, 0, 35, 0);
+
+        // A reading for a drive the dashboard reads itself is not used.
+        elevated.Readings[(TemperatureSensorKind.Disk, 1)] = new(TemperatureSensorKind.Disk, 1, 99, 0);
+        stats.Elevated = elevated;
+
+        stats.GetData();
+
+        var cpu = stats.Sensors[0];
+        Assert.AreEqual(TemperatureAvailability.Available, cpu.Availability);
+        Assert.AreEqual(54, cpu.Celsius);
+        Assert.AreEqual(new TemperatureLimits(60, 85, 100), cpu.Limits);
+
+        var hardDisk = stats.Sensors[2];
+        Assert.AreEqual(TemperatureAvailability.Available, hardDisk.Availability);
+        Assert.AreEqual(35, hardDisk.Celsius);
+        Assert.AreEqual(TemperatureLimits.HardDisk, hardDisk.Limits);
+
+        Assert.AreEqual(42, stats.Sensors[3].Celsius);
+
+        // Readable sensors keep a history.
+        Assert.AreEqual(1, cpu.History.Snapshot().Length);
+        Assert.AreEqual(1, hardDisk.History.Snapshot().Length);
+    }
+
+    [TestMethod]
+    public void AProcessorsLimitsFollowTheLimitItReports()
+    {
+        Assert.AreEqual(new TemperatureLimits(60, 90, 105), TemperatureLimits.Processor(105));
+        Assert.AreEqual(TemperatureLimits.Cpu, TemperatureLimits.Processor(0));
+        Assert.AreEqual(TemperatureLimits.Cpu, TemperatureLimits.Processor(300));
+    }
+
+    [TestMethod]
+    public void WithoutTheDriverTheProcessorSaysSo()
+    {
+        var installed = false;
+        using var stats = new TemperatureStats(new FakeGpus(42), new FakeDisks(), ["0 D:"], static _ => false, null, () => installed);
+        var elevated = new FakeElevated { Connected = true };
+        stats.Elevated = elevated;
+
+        stats.GetData();
+        Assert.AreEqual(TemperatureAvailability.NeedsDriver, stats.Sensors[0].Availability);
+
+        // The driver is there, but gives nothing for this processor.
+        installed = true;
+        stats.GetData();
+        Assert.AreEqual(TemperatureAvailability.NotSupported, stats.Sensors[0].Availability);
+
+        // A drive whose reading hasn't come, or that is spun down, has none to show.
+        Assert.AreEqual(TemperatureAvailability.NotSupported, stats.Sensors[2].Availability);
+    }
+
+    [TestMethod]
+    public void WhenTheAdministratorPartGoesItsSensorsNeedItAgain()
+    {
+        using var stats = new TemperatureStats(new FakeGpus(42), new FakeDisks(), ["0 D:"], static _ => false, null, static () => true);
+        var elevated = new FakeElevated { Connected = true };
+        elevated.Readings[(TemperatureSensorKind.Cpu, 0)] = new(TemperatureSensorKind.Cpu, 0, 54, 100);
+        elevated.Readings[(TemperatureSensorKind.Disk, 0)] = new(TemperatureSensorKind.Disk, 0, 35, 0);
+        stats.Elevated = elevated;
+        stats.GetData();
+        Assert.IsTrue(stats.Sensors[0].IsAvailable);
+        Assert.IsTrue(stats.Sensors[2].IsAvailable);
+
+        // The drive's reading comes the moment the part connects, not a minute later.
+        elevated.Connected = false;
+        stats.GetData();
+        Assert.AreEqual(TemperatureAvailability.NeedsAdministrator, stats.Sensors[0].Availability);
+        Assert.AreEqual(TemperatureAvailability.NeedsAdministrator, stats.Sensors[2].Availability);
+
+        stats.Elevated = null;
+        stats.GetData();
+        Assert.AreEqual(TemperatureAvailability.NeedsAdministrator, stats.Sensors[0].Availability);
+    }
+
+    private sealed class FakeElevated : IElevatedReadings
+    {
+        public Dictionary<(TemperatureSensorKind Kind, int Index), ElevatedReading> Readings { get; } = [];
+
+        public bool Connected { get; set; }
+
+        public bool IsConnected => Connected;
+
+        public bool TryGet(TemperatureSensorKind kind, int index, out ElevatedReading reading) => Readings.TryGetValue((kind, index), out reading);
     }
 
     [TestMethod]
@@ -117,7 +271,7 @@ public class TemperatureTests
 
         stats.GetData();
 
-        CollectionAssert.AreEqual(new[] { "CPU", "GPU", "Memory" }, stats.Sensors.Select(static s => s.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { "CPU", "GPU" }, stats.Sensors.Select(static s => s.Name).ToArray());
         Assert.AreEqual(TemperatureAvailability.NotSupported, stats.Sensors[1].Availability);
     }
 
@@ -128,7 +282,7 @@ public class TemperatureTests
 
         stats.GetData();
 
-        CollectionAssert.AreEqual(new[] { "CPU", "GPU 0", "GPU 1", "Memory" }, stats.Sensors.Select(static s => s.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { "CPU", "GPU 0", "GPU 1" }, stats.Sensors.Select(static s => s.Name).ToArray());
         Assert.AreEqual(61, stats.Sensors[2].Celsius);
         Assert.AreEqual("NVIDIA Test GPU 1", stats.Sensors[2].Device);
         Assert.AreEqual(string.Empty, stats.Sensors[0].Device);
@@ -158,7 +312,7 @@ public class TemperatureTests
 
         Assert.HasCount(2, stats.Sensors[1].History.Snapshot());
         Assert.IsEmpty(stats.Sensors[0].History.Snapshot());
-        Assert.IsEmpty(stats.Sensors[3].History.Snapshot());
+        Assert.IsEmpty(stats.Sensors[2].History.Snapshot());
     }
 
     [TestMethod]
@@ -180,7 +334,7 @@ public class TemperatureTests
         Assert.AreEqual(2, disks.Reads[1]);
 
         // The reading is still recorded with every sample.
-        Assert.HasCount(SampleHistory.Length, stats.Sensors[3].History.Snapshot());
+        Assert.HasCount(SampleHistory.Length, stats.Sensors[2].History.Snapshot());
     }
 
     [TestMethod]

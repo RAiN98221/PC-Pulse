@@ -19,6 +19,9 @@ public enum TemperatureAvailability
 
     /// <summary>The device has no sensor PC Pulse can read.</summary>
     NotSupported,
+
+    /// <summary>Reading it needs the PawnIO driver, which isn't installed on this PC.</summary>
+    NeedsDriver,
 }
 
 /// <summary>
@@ -32,6 +35,10 @@ public readonly record struct TemperatureLimits(float Usual, float Warning, floa
     public static readonly TemperatureLimits Memory = new(50, 70, 85);
     public static readonly TemperatureLimits SolidStateDisk = new(50, 70, 85);
     public static readonly TemperatureLimits HardDisk = new(40, 50, 60);
+
+    /// <summary>A processor warns fifteen degrees below the temperature it throttles at; without one reported, <see cref="Cpu"/>.</summary>
+    public static TemperatureLimits Processor(float limit) =>
+        limit is >= 50 and <= 130 ? new TemperatureLimits(60, limit - 15, limit) : Cpu;
 
     /// <summary>A GPU warns ten degrees below its limit; without a reported limit, 93 °C is assumed.</summary>
     public static TemperatureLimits Gpu(float? critical = null)

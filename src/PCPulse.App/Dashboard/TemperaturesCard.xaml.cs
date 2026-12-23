@@ -10,6 +10,9 @@ public sealed partial class TemperaturesCard : UserControl
     // The card has room for five full-size rows; more of them are drawn smaller.
     private const int FullSizeRows = 5;
 
+    // Fewer rows than that share the room left over, up to this much between two of them.
+    private const double MostSpacing = 22;
+
     private readonly SolidColorBrush _normal = new();
     private readonly SolidColorBrush _warning = new();
     private readonly SolidColorBrush _critical = new();
@@ -63,6 +66,9 @@ public sealed partial class TemperaturesCard : UserControl
         }
 
         var size = Math.Min(1, (double)FullSizeRows / Math.Max(1, list.Rows.Count));
+        Rows.Spacing = list.Rows.Count is > 1 and < FullSizeRows
+            ? Math.Min(MostSpacing, (FullSizeRows - list.Rows.Count) * TemperatureRow.FullHeight / (list.Rows.Count - 1))
+            : 0;
         for (var i = 0; i < list.Rows.Count; i++)
         {
             ((TemperatureRow)Rows.Children[i]).Show(list.Rows[i], size);

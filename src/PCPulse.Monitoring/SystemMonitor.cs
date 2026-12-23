@@ -46,6 +46,7 @@ public sealed class SystemMonitor : IDisposable
     private GpuStats? _gpu;
     private BatteryStats? _battery;
     private TemperatureStats? _temperature;
+    private IElevatedReadings? _elevatedReadings;
 
     public SystemMonitor()
         : this(SampleHistory.Interval)
@@ -75,6 +76,16 @@ public sealed class SystemMonitor : IDisposable
     public BatteryStats? Battery => Volatile.Read(ref _battery);
 
     public TemperatureStats? Temperature => Volatile.Read(ref _temperature);
+
+    /// <summary>
+    /// Gets or sets the readings of the part of PC Pulse that runs as administrator, which the
+    /// temperatures use for the sensors only that part can read. Null without it.
+    /// </summary>
+    public IElevatedReadings? ElevatedReadings
+    {
+        get => Volatile.Read(ref _elevatedReadings);
+        set => Volatile.Write(ref _elevatedReadings, value);
+    }
 
     /// <summary>Starts sampling <paramref name="metric"/> until the returned subscription is disposed.</summary>
     public IDisposable Subscribe(Metric metric)
@@ -219,7 +230,11 @@ public sealed class SystemMonitor : IDisposable
                 case Metric.Battery:
                     return SampleWith(Ensure(ref _battery, metric, static () => new BatteryStats()), static b => b.GetData());
                 case Metric.Temperature:
-                    return SampleWith(Ensure(ref _temperature, metric, static () => new TemperatureStats()), static t => t.GetData());
+                    return SampleWith(Ensure(ref _temperature, metric, static () => new TemperatureStats()), t =>
+                    {
+                        t.Elevated = ElevatedReadings;
+                        t.GetData();
+                    });
                 default:
                     return false;
             }

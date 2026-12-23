@@ -346,6 +346,11 @@ if ($settingsWindow) {
     Switch-Button 'Start with Windows'
     Check 'turning it off removes that, and what really starts with Windows is untouched' ($null -eq (Get-Registered "$startupKey\Run") -and (Get-Registered 'Software\Microsoft\Windows\CurrentVersion\Run') -eq $reallyBefore)
 
+    # All temperature sensors is only looked at: turning it on raises Windows' administrator prompt.
+    $sensors = Find-Button 'All temperature sensors'
+    $sensorsOff = $sensors -and $sensors.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq [Windows.Automation.ToggleState]::Off
+    Check 'All temperature sensors is there, and off until asked for' ($sensorsOff -and -not (Get-Saved).allTemperatureSensors)
+
     $settingsWindow.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep 1
     $scope = $null
     Check 'the settings window closes and PC Pulse keeps running' ($null -eq (Find-Window 'PC Pulse Settings') -and -not $main.HasExited -and [W]::IsWindowVisible($win))

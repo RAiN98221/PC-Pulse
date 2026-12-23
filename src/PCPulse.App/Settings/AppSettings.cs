@@ -28,6 +28,12 @@ public sealed record AppSettings
     /// </summary>
     public int? DiskNumber { get; init; }
 
+    /// <summary>
+    /// Gets whether the sensors only an administrator can read are shown: the CPU and hard
+    /// drives. While on, Windows asks for administrator rights each time PC Pulse starts.
+    /// </summary>
+    public bool AllTemperatureSensors { get; init; }
+
     /// <summary>Gets what the Progressive Day clock remembers.</summary>
     public ClockSettings Clock { get; init; } = new();
 

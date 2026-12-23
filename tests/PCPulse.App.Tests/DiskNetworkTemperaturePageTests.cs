@@ -204,11 +204,40 @@ public class TemperaturePageContentTests
     {
         var page = TemperaturePageContent.From(ThisPc(), windowsDisk: 1, lightTheme: false);
 
-        Assert.AreEqual("Needs PC Pulse to run as administrator", page.Sensors[0].Note);
+        Assert.AreEqual("Needs “All temperature sensors” in the settings", page.Sensors[0].Note);
         Assert.AreEqual("Peak 44 °C · warning 83 · critical 93 °C", page.Sensors[1].Note);
         Assert.AreEqual("Peak 37 °C · warning 83 · critical 85 °C", page.Sensors[3].Note);
         Assert.IsEmpty(page.Sensors[0].History);
         Assert.HasCount(3, page.Sensors[1].History);
+    }
+
+    [TestMethod]
+    public void WithAllSensorsOnAProcessorWithoutTheDriverSaysWhatIsMissing()
+    {
+        // As the administrator part leaves the sensors when PawnIO isn't installed.
+        TemperatureSensor[] sensors =
+        [
+            new(TemperatureSensorKind.Cpu, 0, "CPU", TemperatureLimits.Cpu, TemperatureAvailability.NeedsDriver),
+            Sensor(TemperatureSensorKind.Gpu, 0, "GPU", 42, TemperatureLimits.Gpu(93)),
+            new(TemperatureSensorKind.Memory, 0, "Memory", TemperatureLimits.Memory, TemperatureAvailability.NotSupported),
+            Sensor(TemperatureSensorKind.Disk, 0, "Disk 0 (D: E: F:)", 35, TemperatureLimits.HardDisk),
+        ];
+
+        var page = TemperaturePageContent.From(sensors, windowsDisk: 1, lightTheme: false);
+
+        Assert.AreEqual("Needs the PawnIO driver, which isn't installed", page.Sensors[0].Note);
+        Assert.AreEqual("No sensor PC Pulse can read", page.Sensors[2].Note);
+        Assert.AreEqual("The CPU's temperature needs the PawnIO driver, which isn't installed on this PC. It is a separate download from pawnio.eu.", page.Notice);
+        CollectionAssert.AreEqual(new[] { "GPU", "Disk 0 (D: E: F:)" }, page.Charted.Select(static row => row.Reading.Name).ToArray());
+
+        var card = PCPulse.Dashboard.TemperatureReading.From(sensors[0], lightTheme: false);
+        Assert.AreEqual("Needs PawnIO driver", card.Note);
+        Assert.AreEqual("CPU temperature needs the PawnIO driver", card.Description);
+        Assert.IsFalse(card.IsAvailable);
+
+        // With the driver and every sensor read, there is nothing to say.
+        sensors[0] = Sensor(TemperatureSensorKind.Cpu, 0, "CPU", 54, TemperatureLimits.Processor(100));
+        Assert.AreEqual(string.Empty, TemperaturePageContent.From(sensors, windowsDisk: 1, lightTheme: false).Notice);
     }
 
     [TestMethod]
@@ -225,7 +254,7 @@ public class TemperaturePageContentTests
     {
         var page = TemperaturePageContent.From(ThisPc(), windowsDisk: 1, lightTheme: false);
 
-        Assert.AreEqual("CPU, Memory and Disk 0 (D: E: F:) can only be read with PC Pulse running as administrator, which this version can't do yet.", page.Notice);
+        Assert.AreEqual("CPU, Memory and Disk 0 (D: E: F:) can only be read by an administrator. Turn on “All temperature sensors” in the settings and answer Yes to Windows' prompt.", page.Notice);
 
         var gpuOnly = TemperaturePageContent.From([ThisPc()[1]], -1, lightTheme: false);
         Assert.AreEqual(string.Empty, gpuOnly.Notice);

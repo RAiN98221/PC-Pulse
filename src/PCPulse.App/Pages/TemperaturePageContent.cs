@@ -72,7 +72,7 @@ public sealed record TemperaturePageContent(
             charted,
             axis,
             ChartScale.CompactNumber(axis.Max),
-            needAdministrator.Length == 0 ? string.Empty : $"{List(needAdministrator)} can only be read with PC Pulse running as administrator, which this version can't do yet.",
+            NoticeFor(needAdministrator, ordered.Any(static sensor => sensor.Availability == TemperatureAvailability.NeedsDriver)),
             TemperatureList.From(sensors, windowsDisk, lightTheme).Description);
     }
 
@@ -80,14 +80,25 @@ public sealed record TemperaturePageContent(
     {
         if (!reading.IsAvailable)
         {
-            return sensor.Availability == TemperatureAvailability.NeedsAdministrator
-                ? "Needs PC Pulse to run as administrator"
-                : "No sensor PC Pulse can read";
+            return sensor.Availability switch
+            {
+                TemperatureAvailability.NeedsAdministrator => "Needs “All temperature sensors” in the settings",
+                TemperatureAvailability.NeedsDriver => "Needs the PawnIO driver, which isn't installed",
+                _ => "No sensor PC Pulse can read",
+            };
         }
 
         var peak = history.Count > 0 ? Math.Max(history.Max(), sensor.Celsius) : sensor.Celsius;
         return string.Create(CultureInfo.InvariantCulture, $"Peak {Whole(peak)} °C · warning {Whole(sensor.Limits.Warning)} · critical {Whole(sensor.Limits.Critical)} °C");
     }
+
+    // What the page says under its sensors about the ones it can't show.
+    private static string NoticeFor(string[] needAdministrator, bool needsDriver) =>
+        needAdministrator.Length > 0
+            ? $"{List(needAdministrator)} can only be read by an administrator. Turn on “All temperature sensors” in the settings and answer Yes to Windows' prompt."
+            : needsDriver
+                ? "The CPU's temperature needs the PawnIO driver, which isn't installed on this PC. It is a separate download from pawnio.eu."
+                : string.Empty;
 
     private static int Whole(float celsius) => (int)Math.Round(celsius, MidpointRounding.AwayFromZero);
 

@@ -19,6 +19,8 @@ public partial class App : Application
     private readonly StartupRegistration _startup;
     private readonly SystemMonitor _monitor = new();
     private readonly List<IDisposable> _subscriptions = [];
+    private readonly ElevatedSensors _sensors;
+    private bool _sensorsOn;
     private DispatcherQueue? _dispatcher;
     private MainWindow? _window;
     private Tray? _tray;
@@ -33,6 +35,7 @@ public partial class App : Application
         _options = options;
         _snapshot = snapshot;
         _simulation = simulation;
+        _sensors = new(_monitor);
         InitializeComponent();
         UnhandledException += (_, e) => CrashLog.Write(e.Exception);
         MonitorLog.Sink = CrashLog.Note;
@@ -63,6 +66,10 @@ public partial class App : Application
         _subscriptions.Add(_monitor.Subscribe(Metric.Memory));
 
         _window.ShowAtStartup();
+
+        // "All temperature sensors": asked for now, and again whenever the setting is turned on.
+        _window.SettingsChanged += (_, _) => ApplySensorsSetting();
+        ApplySensorsSetting();
         if (_options.OpenSettings)
         {
             ShowSettings();
@@ -105,6 +112,44 @@ public partial class App : Application
         {
             CrashLog.Note("Saving the snapshot failed.", ex);
         }
+    }
+
+    private void ApplySensorsSetting()
+    {
+        var wanted = _window?.Settings.AllTemperatureSensors == true;
+        if (wanted == _sensorsOn)
+        {
+            return;
+        }
+
+        _sensorsOn = wanted;
+        if (!wanted)
+        {
+            _sensors.Stop();
+            return;
+        }
+
+        // Windows' prompt is waited for away from the window's thread, so the dashboard keeps running.
+        _ = Task.Run(() =>
+        {
+            var outcome = _sensors.Start();
+            _dispatcher?.TryEnqueue(() =>
+            {
+                if (!_sensorsOn)
+                {
+                    // Turned off again while the prompt was open.
+                    _sensors.Stop();
+                }
+                else if (outcome != ElevatedStart.Started)
+                {
+                    _tray?.Notify(
+                        "Temperature sensors",
+                        outcome == ElevatedStart.Declined
+                            ? "Windows' prompt was declined, so the CPU and hard drive temperatures stay hidden. PC Pulse asks again when it next starts."
+                            : "The reader for the CPU and hard drive temperatures couldn't be started.");
+                }
+            });
+        });
     }
 
     private void ShowMainWindow() => _window?.ShowAndActivate();
@@ -174,6 +219,7 @@ public partial class App : Application
         _subscriptions.ForEach(static s => s.Dispose());
         _settingsWindow?.Close();
         _alarmWindow?.Close();
+        _sensors.Dispose();
         _monitor.Dispose();
         _window?.CloseForQuit();
         Exit();

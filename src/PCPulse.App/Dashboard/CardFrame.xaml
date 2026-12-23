@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The frame every dashboard card shares: its background and edge, and the layers that
-     blink while the card's reading is high. -->
+<!-- The frame every dashboard card shares: its background and edge, and the red tint that
+     blinks over the background while the card's reading is high. The edge itself never
+     changes with the blink. -->
 <UserControl
     x:Class="PCPulse.Dashboard.CardFrame"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -27,37 +28,15 @@
             </Storyboard>
         </Grid.Resources>
 
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="Levels">
-                <VisualState x:Name="Normal" />
-                <!-- Both levels blink red; yellow read as too mild for a card that asks to be looked at. -->
-                <VisualState x:Name="Warning">
-                    <VisualState.Setters>
-                        <Setter Target="AlertGlow.BorderBrush" Value="{ThemeResource PulseAttentionGlowBrush}" />
-                        <Setter Target="AlertFill.Background" Value="{ThemeResource PulseAttentionFillBrush}" />
-                        <Setter Target="AlertEdge.BorderBrush" Value="{ThemeResource PulseAttentionBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Attention">
-                    <VisualState.Setters>
-                        <Setter Target="AlertGlow.BorderBrush" Value="{ThemeResource PulseAttentionGlowBrush}" />
-                        <Setter Target="AlertFill.Background" Value="{ThemeResource PulseAttentionFillBrush}" />
-                        <Setter Target="AlertEdge.BorderBrush" Value="{ThemeResource PulseAttentionBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
         <Border Background="{ThemeResource PulseCardBackgroundBrush}"
                 BorderBrush="{ThemeResource PulseCardStrokeBrush}"
                 BorderThickness="2" CornerRadius="20.8" />
 
-        <!-- Shown, blinking, while the reading is high. Under the content, so the text stays clear. -->
-        <Grid x:Name="Alert" Opacity="0" IsHitTestVisible="False">
-            <Border x:Name="AlertGlow" Margin="-4" BorderThickness="4" CornerRadius="24.8" />
-            <Border x:Name="AlertFill" CornerRadius="20.8" />
-            <Border x:Name="AlertEdge" BorderThickness="2" CornerRadius="20.8" />
-        </Grid>
+        <!-- Shown, blinking, while the reading is high: a red tint inside the card's edge, at
+             both levels (yellow read as too mild for a card that asks to be looked at). Under
+             the content, so the text stays clear. -->
+        <Border x:Name="Alert" Opacity="0" IsHitTestVisible="False" Margin="2" CornerRadius="18.8"
+                Background="{ThemeResource PulseAttentionFillBrush}" />
 
         <ContentPresenter Content="{x:Bind Body, Mode=OneWay}"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

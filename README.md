@@ -38,7 +38,7 @@ chart of the last minute with a labelled scale, and the minute's average and
 peak. Beside the reading the card says what the device is: the processor's
 model, cores and threads; the memory installed, its kind, speed and slots; the
 graphics adapter and its memory; the disk's model, kind and size; the network
-adapter, its kind and link speed. A card blinks red while its
+adapter, its kind and link speed. A card's background blinks red (its edge stays as it is) while its
 reading has averaged 85% or more over the last five seconds, so a load that
 stays high sets it off and a half-second spike doesn't. The Disk card shows the disk Windows is on and the
 Network card all adapters together, unless the settings choose another.
@@ -49,8 +49,10 @@ ends and a mark at the warning level. The bar and the reading have one of three
 colours, picked from the Progressive Day palette: blue while the device is
 normal, purple from its warning level and red from its limit; the card's last
 line names them. While a device is past its warning level its bar and reading blink,
-and the Temperatures card with them, all on one beat. The CPU, memory and SATA drives
-need administrator rights (step 15) and show a dash until then. With the mouse
+and the Temperatures card with them, all on one beat. The CPU and SATA drives
+need administrator rights and show a dash until "All temperature sensors" is
+turned on in the settings (see below). Memory has no row: PC Pulse can't read
+memory modules, and many have no sensor. With the mouse
 over a card it lightens, its edge takes the accent colour and the pointer
 becomes a hand. A tap or click
 on a card opens its page, with the last minute on a large chart. The CPU page adds each logical processor, the system's counts and the
@@ -160,13 +162,38 @@ page of the Progressive Day extension:
 - **Appearance**: the theme (Windows' own, light or dark) and the 12- or
   24-hour clock.
 - **Dashboard**: which display the dashboard fills, whether PC Pulse starts
-  with Windows, and which disk and which network adapter their cards show.
+  with Windows, whether all temperature sensors are read, and which disk and
+  which network adapter their cards show.
 
 Everything but the schedule is saved as it is changed, and the dashboard
 follows at once. **Start with Windows** adds PC Pulse to your own account's
 startup programs (the `Run` key of the current user), which needs no
 administrator rights; turning PC Pulse off under Startup apps in Windows'
 settings or Task Manager is respected.
+
+**All temperature sensors** adds the temperatures only an administrator can
+read: the CPU's and SATA drives'. It is off unless you turn it on. While it is
+on, PC Pulse asks Windows for administrator rights each time it starts, with
+Windows' own prompt; answer No and it runs as before. The rights go to a second
+copy of PC Pulse started as a reader, not to the dashboard: the reader has no
+window, takes no input, writes no files, sends its readings to the dashboard
+and ends with it. Nothing is set up that could start it without the prompt.
+
+- **SATA drives** are read from their SMART data, once a minute, and not while
+  the drive is spun down, so reading never wakes it.
+- **The CPU** also needs the [PawnIO](https://pawnio.eu) driver, which PC Pulse
+  neither includes nor installs. Install its official signed edition (2.2.0 or
+  newer, not the "Unrestricted" one) from that site. PawnIO is a signed kernel
+  driver that only administrators can open and that only runs modules signed by
+  its author. PC Pulse uses the official IntelMSR module, shipped unchanged in
+  its `PawnIO` folder with a notice, to read two registers: the package
+  temperature and the temperature the processor throttles at. Intel processors
+  only, for now. Without the driver the CPU row says so.
+- **Memory** modules are not read and have no row; many have no sensor.
+
+Because PC Pulse asks for administrator rights in this mode, keep it in a
+folder that only administrators can change, such as one under Program Files: a
+program that could replace `PCPulse.exe` would otherwise be what you approve.
 
 Two monitors of the same model have the same hardware id, so the list of
 displays shows them as one; the dashboard then goes to the main display if that

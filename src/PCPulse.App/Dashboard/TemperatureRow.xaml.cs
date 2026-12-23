@@ -8,7 +8,10 @@ namespace PCPulse.Dashboard;
 /// <summary>One sensor on the Temperatures card.</summary>
 public sealed partial class TemperatureRow : UserControl
 {
-    private const double FullHeight = 44, NameSize = 24, ValueSize = 31.2, EndSize = 16, FromWidth = 22, ToWidth = 30;
+    /// <summary>The height of a full-size row.</summary>
+    public const double FullHeight = 44;
+
+    private const double NameSize = 24, ValueSize = 31.2, EndSize = 16, FromWidth = 22, ToWidth = 30;
 
     private static readonly UISettings UserSettings = new();
     private readonly SolidColorBrush _brush = new();

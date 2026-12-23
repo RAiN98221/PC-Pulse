@@ -161,6 +161,7 @@ public sealed partial class SettingsWindow : Window
         TimeFormatBox.SelectedIndex = Clock.Hour12 ? 0 : 1;
 
         StartupSwitch.IsChecked = _startup.IsEnabled;
+        SensorsSwitch.IsChecked = _dashboard.Settings.AllTemperatureSensors;
         _showing = false;
         ShowLists();
     }
@@ -507,6 +508,14 @@ public sealed partial class SettingsWindow : Window
             StartupSwitch.IsChecked = _startup.IsEnabled;
             CrashLog.Note("Start with Windows couldn't be changed.", null);
         }
+    }
+
+    // The app starts or stops the reader when the setting changes; starting it is Windows' prompt.
+    private void OnSensorsSwitched(object sender, RoutedEventArgs e)
+    {
+        var on = SensorsSwitch.IsChecked == true;
+        _dashboard.UpdateSettings(settings => settings with { AllTemperatureSensors = on });
+        ShowToast(on ? "Windows will ask for administrator rights" : "Only the sensors any program can read are shown");
     }
 
     private void OnDiskChosen(object sender, SelectionChangedEventArgs e)
