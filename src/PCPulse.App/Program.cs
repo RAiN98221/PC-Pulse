@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 
 namespace PCPulse;
@@ -23,7 +24,7 @@ public static class Program
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            _ = new App(instance, KioskOptions.Parse(args));
+            _ = new App(instance, KioskOptions.Parse(args), SnapshotOptions.Parse(args));
         });
     }
 }

@@ -14,6 +14,22 @@
             <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#060D16" />
             <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#2B4157" />
             <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#D6DEE8" />
+            <SolidColorBrush x:Key="PulseDividerBrush" Color="#15FFFFFF" />
+            <!-- Chart colours (the Command Palette's ChartPalette). -->
+            <SolidColorBrush x:Key="PulseChartCpuBrush" Color="#6E9BFF" />
+            <SolidColorBrush x:Key="PulseChartMemoryBrush" Color="#B48CF2" />
+            <SolidColorBrush x:Key="PulseChartGpuBrush" Color="#4CD07D" />
+            <SolidColorBrush x:Key="PulseChartDiskBrush" Color="#B5E34C" />
+            <SolidColorBrush x:Key="PulseChartReceiveBrush" Color="#3DD6C6" />
+            <SolidColorBrush x:Key="PulseChartSendBrush" Color="#F5B33C" />
+            <x:Double x:Key="PulseChartAreaOpacity">0.36</x:Double>
+            <!-- A card that blinks: its edge, the tint over its background (22%) and the glow around it (40%). -->
+            <SolidColorBrush x:Key="PulseWarningBrush" Color="#FCE100" />
+            <SolidColorBrush x:Key="PulseWarningFillBrush" Color="#38FCE100" />
+            <SolidColorBrush x:Key="PulseWarningGlowBrush" Color="#66FCE100" />
+            <SolidColorBrush x:Key="PulseAttentionBrush" Color="#FF99A4" />
+            <SolidColorBrush x:Key="PulseAttentionFillBrush" Color="#38FF99A4" />
+            <SolidColorBrush x:Key="PulseAttentionGlowBrush" Color="#66FF99A4" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="PulsePageBackgroundBrush" Color="#F6F8FA" />
@@ -24,6 +40,22 @@
             <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#F4F6F8" />
             <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#C3D0DC" />
             <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#102138" />
+            <SolidColorBrush x:Key="PulseDividerBrush" Color="#0F000000" />
+            <!-- Chart colours (the Command Palette's ChartPalette). -->
+            <SolidColorBrush x:Key="PulseChartCpuBrush" Color="#2F6FE4" />
+            <SolidColorBrush x:Key="PulseChartMemoryBrush" Color="#8764B8" />
+            <SolidColorBrush x:Key="PulseChartGpuBrush" Color="#107C41" />
+            <SolidColorBrush x:Key="PulseChartDiskBrush" Color="#5B8A00" />
+            <SolidColorBrush x:Key="PulseChartReceiveBrush" Color="#038387" />
+            <SolidColorBrush x:Key="PulseChartSendBrush" Color="#B86E00" />
+            <x:Double x:Key="PulseChartAreaOpacity">0.24</x:Double>
+            <!-- A card that blinks: its edge, the tint over its background (22%) and the glow around it (40%). -->
+            <SolidColorBrush x:Key="PulseWarningBrush" Color="#9D5D00" />
+            <SolidColorBrush x:Key="PulseWarningFillBrush" Color="#389D5D00" />
+            <SolidColorBrush x:Key="PulseWarningGlowBrush" Color="#669D5D00" />
+            <SolidColorBrush x:Key="PulseAttentionBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="PulseAttentionFillBrush" Color="#38C42B1C" />
+            <SolidColorBrush x:Key="PulseAttentionGlowBrush" Color="#66C42B1C" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

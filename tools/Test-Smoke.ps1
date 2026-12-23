@@ -5,7 +5,9 @@ Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
 window, and a second launch exits and shows the first copy.
 
 .DESCRIPTION
-Only the app's own window is captured (PrintWindow), never the desktop. The
+Only the app's own window is captured (PrintWindow), never the desktop; that
+capture is black while the PC is locked. The dashboard also saves its own picture
+(--snapshot) next to it, as <Shot>-dashboard.png, which works either way. The
 tray menu itself still needs a try by hand. PC Pulse must not be running.
 Without -Windowed the display PC Pulse looks for must be attached (see -Display);
 otherwise the dashboard stays hidden and the test fails.
@@ -58,7 +60,10 @@ Get-Process PCPulse -ErrorAction SilentlyContinue | ForEach-Object { throw "PCPu
 $appArgs = @()
 if ($Windowed) { $appArgs += '--windowed' }
 if ($Display) { $appArgs += '--display', $Display }
-$main = if ($appArgs) { Start-Process $Exe -ArgumentList $appArgs -PassThru } else { Start-Process $Exe -PassThru }
+$dashboardShot = [IO.Path]::ChangeExtension($Shot, $null).TrimEnd('.') + '-dashboard.png'
+Remove-Item $dashboardShot -ErrorAction SilentlyContinue
+$appArgs += '--snapshot', ('"{0}"' -f $dashboardShot), '--snapshot-after', '3'
+$main = Start-Process $Exe -ArgumentList $appArgs -PassThru
 $id = [uint]$main.Id
 $clock = [Diagnostics.Stopwatch]::StartNew()
 do {
@@ -89,6 +94,22 @@ if ($Windowed) {
 $bmp = [System.Drawing.Bitmap]::new($r.R - $r.L, $r.B - $r.T)
 $g = [System.Drawing.Graphics]::FromImage($bmp); $hdc = $g.GetHdc()
 [void][W]::PrintWindow($win, $hdc, 2); $g.ReleaseHdc($hdc); $g.Dispose(); $bmp.Save($Shot); $bmp.Dispose()
+
+# The dashboard's own picture: saved 3 seconds after starting, with something drawn in it.
+$waited = [Diagnostics.Stopwatch]::StartNew()
+while (-not (Test-Path $dashboardShot) -and $waited.Elapsed.TotalSeconds -lt 15) { Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 500
+$drawn = $false
+if (Test-Path $dashboardShot) {
+    $picture = [System.Drawing.Bitmap]::new($dashboardShot)
+    "dashboard picture {0}x{1}: {2}" -f $picture.Width, $picture.Height, $dashboardShot | Write-Output
+    # The page background and the CPU card's reading differ in any theme.
+    $colours = @($picture.GetPixel(8, 8).ToArgb())
+    for ($x = 50; $x -lt 220; $x += 2) { $colours += $picture.GetPixel($x, 436).ToArgb() }
+    $drawn = $picture.Width -eq 1920 -and $picture.Height -eq 1080 -and @($colours | Sort-Object -Unique).Count -ge 3
+    $picture.Dispose()
+}
+Check 'dashboard saves a picture of itself with the CPU card drawn' $drawn
 
 # Closing hides the window and keeps the app in the tray.
 [void][W]::PostMessage($win, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  # WM_CLOSE

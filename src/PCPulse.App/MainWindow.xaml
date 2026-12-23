@@ -3,6 +3,7 @@
     x:Class="PCPulse.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dashboard="using:PCPulse.Dashboard"
     Title="PC Pulse">
 
     <!-- The dashboard is laid out for 1920×1080 and scaled as a whole to the window,
@@ -59,12 +60,8 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Style="{StaticResource CardHeaderStyle}">
-                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xE950;" />
-                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="CPU" />
-                        </StackPanel>
-                    </Border>
+                    <dashboard:MetricCard x:Name="CpuCard" Glyph="&#xE950;" Title="CPU"
+                                          Stroke="{ThemeResource PulseChartCpuBrush}" />
                     <Border Grid.Column="1" Style="{StaticResource CardStyle}">
                         <StackPanel Style="{StaticResource CardHeaderStyle}">
                             <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xEEA0;" />

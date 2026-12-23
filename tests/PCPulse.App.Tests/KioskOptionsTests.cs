@@ -42,6 +42,25 @@ public class KioskOptionsTests
     }
 
     [TestMethod]
+    public void ThemeFollowsWindowsUnlessNamed()
+    {
+        Assert.AreEqual(AppTheme.System, KioskOptions.Parse([]).Theme);
+        Assert.AreEqual(AppTheme.Light, KioskOptions.Parse(["--theme", "light"]).Theme);
+        Assert.AreEqual(AppTheme.Dark, KioskOptions.Parse(["--THEME", "Dark"]).Theme);
+    }
+
+    [TestMethod]
+    public void AnUnknownThemeIsIgnored()
+    {
+        var options = KioskOptions.Parse(["--theme", "sepia", "--windowed"]);
+
+        Assert.AreEqual(AppTheme.System, options.Theme);
+        Assert.IsTrue(options.Windowed);
+        Assert.AreEqual(AppTheme.System, KioskOptions.Parse(["--theme", "7"]).Theme);
+        Assert.AreEqual(AppTheme.System, KioskOptions.Parse(["--theme"]).Theme);
+    }
+
+    [TestMethod]
     public void UnknownArgumentsAreIgnored()
     {
         var options = KioskOptions.Parse(["--verbose", "extra"]);

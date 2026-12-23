@@ -12,8 +12,8 @@ monitor id `HJP7000`) running at 1920×1080.
 |---|---|---|
 | 1 ✅ | App shell: window, tray icon, single instance, publishable exe | — |
 | 2 ✅ | Monitoring library: CPU, memory, GPU, disk, network and battery collectors adapted from PowerToys (MIT) | — |
-| 3 | **Kiosk window**: borderless full screen on the 7" display, found by monitor id; reopens there, waits while it is unplugged and returns when it is plugged back in. Dark and light theme colours. The layout is drawn at 1920×1080 and scaled to the screen. | PC Pulse fills the 7" screen with empty card outlines. Unplug and replug the screen: it comes back there. |
-| 4 | **Chart + CPU card**: one chart control for every page (smooth line, shaded area, end dot, labelled scale, grid lines). The CPU card with live usage, Avg / Peak, and the high-load blink. | A live CPU card that matches the mockup; it blinks under heavy load. |
+| 3 ✅ | **Kiosk window**: borderless full screen on the 7" display, found by monitor id; reopens there, waits while it is unplugged and returns when it is plugged back in. Dark and light theme colours. The layout is drawn at 1920×1080 and scaled to the screen. | PC Pulse fills the 7" screen with empty card outlines. Unplug and replug the screen: it comes back there. |
+| 4 ✅ | **Chart + CPU card**: one chart control for every page (smooth line, shaded area, end dot, labelled scale, grid lines). The CPU card with live usage, Avg / Peak, and the high-load blink. | A live CPU card that matches the mockup; it blinks under heavy load. |
 | 5 | **Memory, GPU, Disk and Network cards** | All five usage cards update live. |
 | 6 | **Temperatures without administrator rights**: GPU (NVIDIA driver) and the NVMe drive (storage temperature query); colour follows temperature; other sensors shown as unavailable. | GPU and Disk 1 temperatures appear and change colour as they warm up. |
 | 7 | **Detail pages: navigation + CPU page**. Tap a card to open its page, back arrow to return; the big-graph page layout. | The CPU page with the large graph, per-core bars and top processes. |
@@ -26,6 +26,9 @@ monitor id `HJP7000`) running at 1920×1080.
 | 14 | **World clocks**: other time zones in the Progressive Day panel, between the reading and the local clock, each with a short name, LCD digits and a "Tomorrow" / "Yesterday" tag when its date differs. A "World clocks" section in Settings to add and remove them (name + Windows time zone, up to 4). They follow the 12 / 24-hour setting and daylight saving time. | Add Tokyo in Settings: it appears on the dashboard with the right time, and stays right across a daylight-saving change (check by setting the PC clock). |
 | 15 | **Administrator temperatures**: the "All temperature sensors" switch; SATA drive through SMART; CPU and memory need a kernel driver (decision below). Temperatures page complete. | With the switch on, CPU and hard-drive temperatures appear. |
 | 16 | **Release**: version number, release build, zip or installer, GitHub release. | Install on a clean Windows user account and it works. |
+
+✅ means built and tested by the automated checks; the "check by hand" column is
+still worth doing on the real display.
 
 ## Why this order
 

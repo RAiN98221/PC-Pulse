@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
 
@@ -10,16 +11,18 @@ public partial class App : Application
 {
     private readonly SingleInstance _instance;
     private readonly KioskOptions _options;
+    private readonly SnapshotOptions? _snapshot;
     private readonly SystemMonitor _monitor = new();
     private readonly List<IDisposable> _subscriptions = [];
     private DispatcherQueue? _dispatcher;
     private MainWindow? _window;
     private Tray? _tray;
 
-    public App(SingleInstance instance, KioskOptions options)
+    public App(SingleInstance instance, KioskOptions options, SnapshotOptions? snapshot)
     {
         _instance = instance;
         _options = options;
+        _snapshot = snapshot;
         InitializeComponent();
         UnhandledException += (_, e) => CrashLog.Write(e.Exception);
         MonitorLog.Sink = CrashLog.Note;
@@ -28,7 +31,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
-        _window = new MainWindow(_options);
+        _window = new MainWindow(_options, _monitor);
         _tray = new Tray(ShowMainWindow, Quit);
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 
@@ -38,6 +41,31 @@ public partial class App : Application
         _subscriptions.Add(_monitor.Subscribe(Metric.Memory));
 
         _window.ShowAtStartup();
+        if (_snapshot is not null)
+        {
+            _ = SaveSnapshotsAsync(_window, _snapshot);
+        }
+    }
+
+    private static async Task SaveSnapshotsAsync(MainWindow window, SnapshotOptions snapshot)
+    {
+        try
+        {
+            await Task.Delay(snapshot.After);
+            for (var frame = 0; frame < snapshot.Frames; frame++)
+            {
+                if (frame > 0)
+                {
+                    await Task.Delay(SnapshotOptions.FrameGap);
+                }
+
+                await window.SaveSnapshotAsync(snapshot.FramePath(frame));
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Note("Saving the snapshot failed.", ex);
+        }
     }
 
     private void ShowMainWindow() => _window?.ShowAndActivate();

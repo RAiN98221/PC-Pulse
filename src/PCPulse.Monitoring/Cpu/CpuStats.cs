@@ -31,6 +31,7 @@ public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
     // Per-processor utilization and the busiest processes, only while a view shows them.
     private readonly ProcessCpuSampler _processSampler = new();
     private bool _cpuCounterReadFailureLogged;
+    private bool _usagePrimed;
     private PerformanceCounterCategory? _processorCategory;
     private bool _processorCategoryCreated;
     private Dictionary<string, CounterSample> _previousCoreSamples = [];
@@ -122,7 +123,14 @@ public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
                 _processSampler.Reset();
             }
 
-            History.Add(Usage * 100);
+            // A rate counter needs two readings: its first value is always 0, which would draw a
+            // dip to zero at the start of every chart. (PowerToys records it; PC Pulse doesn't.)
+            if (_usagePrimed || _procPerf is null)
+            {
+                History.Add(Usage * 100);
+            }
+
+            _usagePrimed = true;
         }
         catch (Exception ex)
         {

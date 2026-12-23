@@ -15,6 +15,12 @@
   <ItemGroup>
     <Compile Include="..\..\src\PCPulse.App\Kiosk\DisplayInfo.cs" Link="App\DisplayInfo.cs" />
     <Compile Include="..\..\src\PCPulse.App\Kiosk\KioskOptions.cs" Link="App\KioskOptions.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Diagnostics\SnapshotOptions.cs" Link="App\SnapshotOptions.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Charts\ChartScale.cs" Link="App\ChartScale.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Charts\ChartCurve.cs" Link="App\ChartCurve.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Charts\ChartPlot.cs" Link="App\ChartPlot.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\UsageLevel.cs" Link="App\UsageLevel.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\CardText.cs" Link="App\CardText.cs" />
   </ItemGroup>
 
   <ItemGroup>

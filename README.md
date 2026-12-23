@@ -7,12 +7,13 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 3 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
-fills its own display with no border or title bar, showing the layout with empty
-cards for now. A tray icon (Open, Quit) shows live CPU and memory use in its
-tooltip. The monitoring library collects CPU, memory, disk, network, GPU and
-battery data, ready for the cards in step 4. Only one copy runs at a time;
-closing the dashboard (Alt+F4) keeps PC Pulse in the tray.
+**Status:** step 4 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+fills its own display with no border or title bar. Its CPU card is live: the
+reading, the speed, a chart of the last minute with a labelled scale, and the
+minute's average and peak; the card blinks while the CPU is at 85% or more. The
+other cards are still empty. A tray icon (Open, Quit) shows live CPU and memory
+use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
+keeps PC Pulse in the tray.
 
 ## Requirements
 
@@ -57,14 +58,24 @@ display by the monitor's hardware id (the model id in its EDID, such as
 The layout is designed for 1920×1080 and scaled as a whole to the display, so
 it looks the same at any resolution or Windows display scale.
 
-Until the settings window exists (step 13), the display is chosen on the
-command line:
+Until the settings window exists (step 13), the display and the theme are
+chosen on the command line:
 
 ```powershell
 PCPulse.exe                      # the 7-inch HJ070NA panel (HJP7000)
 PCPulse.exe --display RTK2277    # another monitor, by hardware id
 PCPulse.exe --display primary    # the primary display
 PCPulse.exe --windowed           # an ordinary 1280×720 window
+PCPulse.exe --theme light        # light or dark; without it, follows Windows
+```
+
+To save a picture of the dashboard, which also works while the PC is locked or
+the display is off (a screen capture would be black):
+
+```powershell
+PCPulse.exe --snapshot C:\Temp\pulse.png                        # one picture, 5 seconds after starting
+PCPulse.exe --snapshot C:\Temp\pulse.png --snapshot-after 60    # after a minute, with a full chart
+PCPulse.exe --snapshot C:\Temp\pulse.png --snapshot-frames 8    # pulse-1.png ... pulse-8.png
 ```
 
 To list the hardware ids of your monitors (the part after `DISPLAY\`):
@@ -103,7 +114,10 @@ your PC" the first time; choose **More info → Run anyway**.
 
 ```
 src/PCPulse.App/           WinUI 3 app: dashboard window, tray icon, single-instance startup
-src/PCPulse.App/Kiosk/     finding the dashboard's display
+src/PCPulse.App/Kiosk/     finding the dashboard's display; command-line options
+src/PCPulse.App/Charts/    the line chart every page uses, and its scale and curve maths
+src/PCPulse.App/Dashboard/ the dashboard's cards
+src/PCPulse.App/Diagnostics/ saving a picture of the dashboard
 src/PCPulse.App/Themes/    dark and light colours
 src/PCPulse.Monitoring/    collectors: CPU, memory, disk, network, GPU, battery (no UI)
 tests/                     unit tests

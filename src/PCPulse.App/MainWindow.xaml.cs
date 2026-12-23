@@ -1,10 +1,16 @@
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Win32;
+using PCPulse.Dashboard;
 using PCPulse.Kiosk;
+using PCPulse.Monitoring;
 using Windows.Graphics;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 
 namespace PCPulse;
 
@@ -19,15 +25,28 @@ public sealed partial class MainWindow : Window
     private const int WindowedHeight = 720;
 
     private readonly KioskOptions _options;
+    private readonly SystemMonitor _monitor;
+    private readonly List<IDisposable> _sampling = [];
     private readonly DispatcherQueueTimer _displaysSettled;
     private bool _wanted = true;
     private bool _windowPlaced;
     private bool _quitting;
 
-    public MainWindow(KioskOptions options)
+    public MainWindow(KioskOptions options, SystemMonitor monitor)
     {
         _options = options;
+        _monitor = monitor;
         InitializeComponent();
+        if (Content is FrameworkElement root)
+        {
+            root.RequestedTheme = options.Theme switch
+            {
+                AppTheme.Light => ElementTheme.Light,
+                AppTheme.Dark => ElementTheme.Dark,
+                _ => ElementTheme.Default,
+            };
+        }
+
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));
 
         // Closing hides the window; PC Pulse keeps running in the tray until Quit.
@@ -38,6 +57,16 @@ public sealed partial class MainWindow : Window
                 args.Cancel = true;
                 _wanted = false;
                 sender.Hide();
+            }
+        };
+
+        // The cards are sampled and redrawn only while the dashboard is showing.
+        _monitor.Sampled += OnSampled;
+        AppWindow.Changed += (sender, args) =>
+        {
+            if (args.DidVisibilityChange)
+            {
+                SetSampling(sender.IsVisible && !_quitting);
             }
         };
 
@@ -61,12 +90,69 @@ public sealed partial class MainWindow : Window
         Place(orInAWindow: true, activate: true);
     }
 
+    /// <summary>
+    /// Saves a picture of the dashboard as it is drawn now, 1920×1080, as a PNG file. The dashboard
+    /// draws it itself, so it also works while the PC is locked or the display is off.
+    /// </summary>
+    public async Task SaveSnapshotAsync(string path)
+    {
+        const int Width = 1920, Height = 1080;
+        var picture = new RenderTargetBitmap();
+        // RenderAsync takes sizes in layout units and multiplies them by the display's scale.
+        var scale = Content.XamlRoot.RasterizationScale;
+        await picture.RenderAsync(Content, (int)Math.Round(Width / scale), (int)Math.Round(Height / scale));
+        var pixels = (await picture.GetPixelsAsync()).ToArray();
+
+        using var stream = new InMemoryRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, (uint)picture.PixelWidth, (uint)picture.PixelHeight, 96, 96, pixels);
+        await encoder.FlushAsync();
+
+        var bytes = new byte[stream.Size];
+        await stream.ReadAsync(bytes.AsBuffer(), (uint)bytes.Length, InputStreamOptions.None);
+        var full = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        await File.WriteAllBytesAsync(full, bytes);
+    }
+
     public void CloseForQuit()
     {
         _quitting = true;
+        _monitor.Sampled -= OnSampled;
+        SetSampling(false);
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _displaysSettled.Stop();
         Close();
+    }
+
+    private void SetSampling(bool on)
+    {
+        if (on && _sampling.Count == 0)
+        {
+            _sampling.Add(_monitor.Subscribe(Metric.Cpu));
+            UpdateCards();
+        }
+        else if (!on)
+        {
+            _sampling.ForEach(static subscription => subscription.Dispose());
+            _sampling.Clear();
+        }
+    }
+
+    // Raised on the sampling thread.
+    private void OnSampled(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(UpdateCards);
+
+    private void UpdateCards()
+    {
+        if (_sampling.Count == 0)
+        {
+            return;
+        }
+
+        if (_monitor.Cpu is { } cpu)
+        {
+            CpuCard.ShowPercent(cpu.Usage * 100, CardText.Speed(cpu.Speed), cpu.History.Snapshot());
+        }
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
