@@ -6,8 +6,8 @@ shows a reading and the time, its Day / Workday switch is saved, its key opens a
 its reading opens the Progressive Day page, each card opens its page
 and the back button returns, the Disk page steps to the next disk, the Network
 page's choice of default adapter is saved, the gear opens the settings window (where
-a changed schedule, time format, theme and alarm reach the dashboard and the settings
-file, and Start with Windows registers the program), closing hides the window, and a
+a changed schedule, time format, theme, alarm and world clock reach the dashboard and
+the settings file, and Start with Windows registers the program), closing hides the window, and a
 second launch exits and shows the first copy. Then PC Pulse is started once more with
 its clock set just before an alarm: the alarm rings (without its sound) over an open
 page, opens its small window, shows on the Progressive Day page, and is dismissed.
@@ -268,7 +268,7 @@ Check 'the gear opens the settings window' ($null -ne $gear -and $null -ne $sett
 if ($settingsWindow) {
     $today = (Get-Date).DayOfWeek
     $scope = $settingsWindow
-    Check 'it shows the schedule, the alarms, the appearance and the dashboard''s settings' ($null -ne (Find-Text 'Mon–Fri · 9:00 AM – 5:00 PM') -and $null -ne (Find-Button 'Add alarm') -and $null -ne (Find-Element $radioType 'Dark') -and $null -ne (Find-Element ([Windows.Automation.ControlType]::ComboBox) 'Screen'))
+    Check 'it shows the schedule, the alarms, the world clocks, the appearance and the dashboard''s settings' ($null -ne (Find-Text 'Mon–Fri · 9:00 AM – 5:00 PM') -and $null -ne (Find-Button 'Add alarm') -and $null -ne (Find-Button 'Add clock') -and $null -ne (Find-Element $radioType 'Dark') -and $null -ne (Find-Element ([Windows.Automation.ControlType]::ComboBox) 'Screen'))
 
     # Today is taken out of the workdays: the dashboard's Workday mode then shows a day off.
     $weekdays = 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'
@@ -312,6 +312,31 @@ if ($settingsWindow) {
     Check 'an alarm is added and saved' ($null -ne $remove -and @((Get-Saved).clock.alarmTimes) -contains '15:30')
     if ($remove) { Press $remove }
     Check 'the alarm is removed' ($null -eq (Find-Button 'Remove the 3:30 PM alarm') -and @((Get-Saved).clock.alarmTimes).Count -eq 0)
+
+    # A world clock is added, shows the time of its zone on the dashboard, and is removed.
+    $tokyo = [TimeZoneInfo]::FindSystemTimeZoneById('Tokyo Standard Time')
+    function Get-TokyoText([DateTimeOffset]$at) {
+        $there = [TimeZoneInfo]::ConvertTime($at, $tokyo)
+        $tag = switch (($there.Date - $at.LocalDateTime.Date).Days) { 1 { ', tomorrow' } -1 { ', yesterday' } default { '' } }
+        'Tokyo: ' + $there.ToString('h:mm tt', [Globalization.CultureInfo]::InvariantCulture) + $tag
+    }
+    $nameBox = Find-Element ([Windows.Automation.ControlType]::Edit) 'Clock name'
+    if ($nameBox) { $nameBox.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('Tokyo') }
+    Select-Item 'Time zone' $tokyo.DisplayName
+    Press (Find-Button 'Add clock')
+    $remove = Find-Button 'Remove the Tokyo clock'
+    Check 'a world clock is added and saved' ($null -ne $remove -and @((Get-Saved).clock.worldClocks).Count -eq 1 -and (Get-Saved).clock.worldClocks[0].timeZoneId -eq 'Tokyo Standard Time')
+    $scope = $null
+    $before = [DateTimeOffset]::Now.AddSeconds(-2)
+    $shown = Find-Text 'Tokyo: *'
+    $expected = @((Get-TokyoText $before), (Get-TokyoText ([DateTimeOffset]::Now)))
+    Check "the dashboard shows it with the time there ('$($shown.Current.Name)')" ($null -ne $shown -and $expected -contains $shown.Current.Name)
+    $scope = $settingsWindow
+    if ($remove) { Press $remove }
+    $gone = $null -eq (Find-Button 'Remove the Tokyo clock') -and @((Get-Saved).clock.worldClocks).Count -eq 0
+    $scope = $null
+    Check 'the world clock is removed' ($gone -and $null -eq (Find-Text 'Tokyo: *'))
+    $scope = $settingsWindow
 
     # Start with Windows, under the test's own registry key.
     $reallyBefore = Get-Registered 'Software\Microsoft\Windows\CurrentVersion\Run'

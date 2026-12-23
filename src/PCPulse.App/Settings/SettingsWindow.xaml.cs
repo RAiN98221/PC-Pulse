@@ -58,6 +58,7 @@ public sealed partial class SettingsWindow : Window
         [
             (NavSchedule, ScheduleSection),
             (NavAlarms, AlarmsSection),
+            (NavWorld, WorldSection),
             (NavAppearance, AppearanceSection),
             (NavDashboard, DashboardSection),
         ];
@@ -73,6 +74,7 @@ public sealed partial class SettingsWindow : Window
         WindowPlacement.Centre(this, 1280, 900);
 
         AlarmSoundBox.ItemsSource = AlarmSounds.All.Select(static sound => sound.Name).ToArray();
+        WorldZoneBox.ItemsSource = TimeZoneInfo.GetSystemTimeZones().Select(static zone => new SettingChoice(zone.Id, zone.DisplayName)).ToArray();
         Root.ActualThemeChanged += (_, _) => DrawPreview();
 
         // Scrolling by hand lets the list of sections follow the page again.
@@ -148,6 +150,7 @@ public sealed partial class SettingsWindow : Window
         ShowAlarms();
         AlarmSoundBox.SelectedIndex = Math.Max(0, AlarmSounds.All.ToList().IndexOf(AlarmSounds.Find(Clock.AlarmSound)));
         AlarmWindowSwitch.IsChecked = Clock.AlarmWindow;
+        ShowWorldClocks();
 
         (_dashboard.Theme switch
         {
@@ -312,6 +315,78 @@ public sealed partial class SettingsWindow : Window
         }
 
         ShowToast("Test sound playing");
+    }
+
+    // ----- World clocks -----
+
+    private void ShowWorldClocks()
+    {
+        WorldRows.Children.Clear();
+        for (var index = 0; index < Clock.WorldClocks.Count; index++)
+        {
+            var clock = Clock.WorldClocks[index];
+            var row = new Grid { Style = (Style)Root.Resources["RowStyle"] };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(new TextBlock { Text = "\uE774", Style = (Style)Root.Resources["RowIconStyle"] });
+
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 0, 8) };
+            text.Children.Add(new TextBlock { Text = clock.Name, FontSize = 16, Style = (Style)Root.Resources["AlarmTimeStyle"] });
+            text.Children.Add(new TextBlock
+            {
+                Text = WorldClockList.Describe(clock, _dashboard.ClockZone, _dashboard.ClockNow),
+                Style = (Style)Root.Resources["HintStyle"],
+            });
+            Grid.SetColumn(text, 1);
+            row.Children.Add(text);
+
+            var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            words.Children.Add(new TextBlock { Text = "\uE74D", FontSize = 14, Style = (Style)Root.Resources["IconStyle"] });
+            words.Children.Add(new TextBlock { Text = "Remove", VerticalAlignment = VerticalAlignment.Center });
+            var remove = new Button { Content = words, Style = (Style)Root.Resources["RemoveButtonStyle"], VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(remove, $"Remove the {clock.Name} clock");
+            var at = index;
+            remove.Click += (_, _) =>
+            {
+                ShowError(WorldError, string.Empty);
+                _dashboard.UpdateSettings(settings => settings with
+                {
+                    Clock = settings.Clock with { WorldClocks = WorldClockList.Remove(settings.Clock.WorldClocks, at) },
+                });
+                ShowToast("Clock removed");
+                AddWorldClock.Focus(FocusState.Programmatic);
+            };
+            Grid.SetColumn(remove, 2);
+            row.Children.Add(remove);
+            WorldRows.Children.Add(row);
+        }
+    }
+
+    private void OnAddWorldClock(object sender, RoutedEventArgs e)
+    {
+        var zone = (WorldZoneBox.SelectedItem as SettingChoice)?.Value;
+        var (clocks, error) = WorldClockList.Add(Clock.WorldClocks, WorldName.Text, zone);
+        ShowError(WorldError, error);
+        if (error.Length > 0)
+        {
+            return;
+        }
+
+        WorldName.Text = string.Empty;
+        WorldZoneBox.SelectedIndex = -1;
+        _dashboard.UpdateSettings(settings => settings with { Clock = settings.Clock with { WorldClocks = clocks } });
+        ShowToast("Clock added");
+    }
+
+    /// <summary>Enter in the name box adds the clock, as the button does.</summary>
+    private void OnWorldNameKey(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+            OnAddWorldClock(sender, e);
+        }
     }
 
     // ----- Appearance -----

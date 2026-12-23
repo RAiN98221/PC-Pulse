@@ -31,7 +31,11 @@ public sealed partial class MainWindow
     public event EventHandler? AlarmStopped;
 
     /// <summary>The time the clock shows, in milliseconds since 1970 UTC: the real time unless one was given to start from.</summary>
-    private long ClockNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _clockOffset;
+    /// <summary>Gets the moment the clock shows, in milliseconds since 1970 UTC: now, unless <c>--clock-time</c> moved it.</summary>
+    internal long ClockNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _clockOffset;
+
+    /// <summary>Gets this PC's time zone, as the clock last read it.</summary>
+    internal TimeZoneInfo ClockZone => _progressClock.Zone;
 
     private void StartClock()
     {

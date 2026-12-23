@@ -46,6 +46,9 @@ public sealed record PanelContent(
     private IReadOnlyList<string> _alarmTimes = Array.Empty<string>();
     private ProgressClock _clock = new(TimeZoneInfo.Utc);
 
+    /// <summary>Gets the clocks for other time zones, in the order they were added.</summary>
+    public IReadOnlyList<WorldClockContent> WorldClocks { get; init; } = Array.Empty<WorldClockContent>();
+
     /// <summary>What the bar's label says for a screen reader.</summary>
     public string MeterLabel => IsDay ? "Day progress" : "Workday progress";
 
@@ -108,6 +111,7 @@ public sealed record PanelContent(
             _pause = work?.Shift?.Pause,
             _shifts = day ? clock.ScheduledShifts(now, schedule) : Array.Empty<Shift>(),
             _alarmTimes = settings.AlarmTimes,
+            WorldClocks = WorldClockContent.From(settings.WorldClocks, now, clock.Zone, settings.Hour12),
         };
     }
 

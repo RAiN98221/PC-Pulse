@@ -398,6 +398,13 @@
                         <TextBlock Text="Alarms" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
+                <RadioButton x:Name="NavWorld" Style="{StaticResource NavStyle}"
+                             AutomationProperties.Name="World clocks" Click="OnNav" Checked="OnNav">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Style="{StaticResource IconStyle}" Text="&#xE774;" />
+                        <TextBlock Text="World clocks" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
                 <RadioButton x:Name="NavAppearance" Style="{StaticResource NavStyle}"
                              AutomationProperties.Name="Appearance" Click="OnNav" Checked="OnNav">
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -426,7 +433,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="PC Pulse Settings" FontSize="32" FontWeight="Bold" Foreground="{ThemeResource SetTextBrush}"
                                    AutomationProperties.HeadingLevel="Level1" />
-                        <TextBlock Text="Your work schedule, alarms, appearance and dashboard." FontSize="15"
+                        <TextBlock Text="Your work schedule, alarms, world clocks, appearance and dashboard." FontSize="15"
                                    Foreground="{ThemeResource SetMutedBrush}" TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -644,6 +651,62 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Style="{StaticResource IconStyle}" FontSize="14" Text="&#xE768;" />
                                         <TextBlock Text="Test sound" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- World clocks -->
+                    <Border x:Name="WorldSection" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,14">
+                                <Border Style="{StaticResource TileStyle}">
+                                    <TextBlock Style="{StaticResource TileIconStyle}" Text="&#xE774;" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" MaxWidth="680">
+                                    <TextBlock Text="World clocks" Style="{StaticResource TitleStyle}" />
+                                    <TextBlock Text="Other time zones, shown beside your local time on the dashboard. You can add up to 4."
+                                               FontSize="15" Style="{StaticResource HintStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="WorldRows" AutomationProperties.Name="Saved world clocks" />
+
+                            <Grid Style="{StaticResource RowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowIconStyle}" Text="&#xE8AC;" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
+                                    <TextBlock Text="Name" Style="{StaticResource LabelStyle}" />
+                                    <TextBlock Text="Shown above the time. Short names fit best." Style="{StaticResource HintStyle}" />
+                                </StackPanel>
+                                <TextBox x:Name="WorldName" Grid.Column="2" Width="320" MaxLength="14" PlaceholderText="Sydney"
+                                         Style="{StaticResource SettingsTextStyle}" IsSpellCheckEnabled="False"
+                                         AutomationProperties.Name="Clock name" KeyDown="OnWorldNameKey" />
+                            </Grid>
+                            <Grid Style="{StaticResource RowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowIconStyle}" Text="&#xE823;" />
+                                <TextBlock Grid.Column="1" Text="Time zone" Style="{StaticResource LabelStyle}" />
+                                <ComboBox x:Name="WorldZoneBox" Grid.Column="2" Width="420" PlaceholderText="Choose a time zone"
+                                          Style="{StaticResource SettingsListStyle}" AutomationProperties.Name="Time zone" />
+                            </Grid>
+
+                            <TextBlock x:Name="WorldError" Style="{StaticResource ErrorStyle}" Margin="0,4,0,8" Visibility="Collapsed" />
+                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                                <Button x:Name="AddWorldClock" Style="{StaticResource PrimaryButtonStyle}"
+                                        AutomationProperties.Name="Add clock" Click="OnAddWorldClock">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Style="{StaticResource IconStyle}" FontSize="14" Text="&#xE710;" />
+                                        <TextBlock Text="Add clock" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

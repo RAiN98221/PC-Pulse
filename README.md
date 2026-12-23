@@ -7,7 +7,7 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 13 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+**Status:** step 14 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Across its top is the
 Progressive Day panel: how far through the day or the working shift it is, on
 seven-segment digits, the time, and a timeline of 48 blocks that fill up as the
@@ -16,7 +16,9 @@ switch between the whole day and the shift (the choice is remembered), and
 **?** opens a key to the timeline's marks. A tap or click on the reading or the
 timeline opens the Progressive Day page: the workday and the day one above the
 other, and today's figures (time worked, the shift, the break, the next alarm, the
-next shift). Daily alarms ring with one of four sounds, played once: the panel's
+next shift). Up to four world clocks, added in the settings, sit between the
+reading and the local time: each with its name, the time in its zone, and
+**Tomorrow** or **Yesterday** when its date isn't today's here. Daily alarms ring with one of four sounds, played once: the panel's
 header gives way to an **ALARM** banner with the alarm's time, and the clock is lit
 from behind in the bar's colours until **Dismiss** is pressed. An alarm found up
 to five minutes late (the PC was asleep) still rings; an older one is passed
@@ -118,6 +120,10 @@ page of the Progressive Day extension:
   refused with the reason.
 - **Daily alarms**: add and remove alarms, choose one of four sounds and try it,
   and turn the alarm's small window on or off.
+- **World clocks**: up to four clocks for other time zones, each with a short
+  name (14 characters at most) and one of Windows' time zones. They follow the
+  12- or 24-hour clock and each zone's daylight saving time. Under each saved
+  clock is how far its zone is from this PC's right now.
 - **Appearance**: the theme (Windows' own, light or dark) and the 12- or
   24-hour clock.
 - **Dashboard**: which display the dashboard fills, whether PC Pulse starts
@@ -160,7 +166,10 @@ The file can also be edited by hand, with PC Pulse closed (Quit in the tray menu
     },
     "alarmTimes": ["10:30", "15:00"], // daily alarms, on a 24-hour clock
     "alarmSound": "classic",      // or "chime", "double", "ping"
-    "alarmWindow": true           // false: no small window for an alarm
+    "alarmWindow": true,          // false: no small window for an alarm
+    "worldClocks": [              // at most 4; a zone Windows doesn't know is not shown
+      { "name": "Tokyo", "timeZoneId": "Tokyo Standard Time" }
+    ]
   }
 }
 ```
@@ -252,7 +261,7 @@ src/PCPulse.App/Kiosk/     finding the dashboard's display and its name; placing
 src/PCPulse.App/Charts/    the line and bar charts, and their scale and curve maths
 src/PCPulse.App/Dashboard/ the dashboard's cards
 src/PCPulse.App/Pages/     the cards' detail pages
-src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline, key and alarms; the alarm's window
+src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline, key, world clocks and alarms; the alarm's window
 src/PCPulse.App/Assets/Sounds/ the alarm sounds, from the Progressive Day extension
 src/PCPulse.App/Settings/  what is remembered between runs; the settings window; starting with Windows
 src/PCPulse.App/Diagnostics/ saving pictures of the app's windows, simulated readings

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One world clock in the Progressive Day panel: its name, with "Tomorrow" or "Yesterday"
+     when its date isn't today's, over the time in its zone. -->
+<UserControl
+    x:Class="PCPulse.ProgressiveDay.WorldClockView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PCPulse.ProgressiveDay"
+    IsTabStop="False">
+
+    <StackPanel x:Name="Root" Spacing="6">
+        <VisualStateManager.VisualStateGroups>
+            <!-- Which of AM and PM is lit. -->
+            <VisualStateGroup x:Name="MeridiemStates">
+                <VisualState x:Name="Morning" />
+                <VisualState x:Name="Afternoon">
+                    <VisualState.Setters>
+                        <Setter Target="Pm.Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
+                        <Setter Target="Am.Foreground" Value="{ThemeResource PulsePanelGhostTextBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Shown in capitals; a screen reader gets the clock from the digits below. -->
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,-2">
+            <TextBlock x:Name="NameText" Style="{StaticResource PulseNarrowTextStyle}" FontSize="20" CharacterSpacing="60"
+                       LineHeight="20" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Bottom"
+                       Foreground="{ThemeResource PulsePanelMutedBrush}"
+                       AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock x:Name="TagText" Style="{StaticResource PulseNarrowTextStyle}" FontSize="16" CharacterSpacing="60"
+                       LineHeight="16" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Bottom"
+                       AutomationProperties.AccessibilityView="Raw" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <local:SegmentDisplay x:Name="Digits" Slots="88:88" DigitHeight="36" VerticalAlignment="Bottom"
+                                  LitBrush="{ThemeResource PulsePanelInkBrush}"
+                                  UnlitBrush="{ThemeResource PulsePanelGhostBrush}" />
+            <StackPanel x:Name="Meridiem" Spacing="3" VerticalAlignment="Bottom" Margin="0,0,0,-1">
+                <TextBlock x:Name="Pm" Text="PM" FontSize="14" FontWeight="Bold" CharacterSpacing="40"
+                           LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                           Foreground="{ThemeResource PulsePanelGhostTextBrush}"
+                           AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock x:Name="Am" Text="AM" FontSize="14" FontWeight="Bold" CharacterSpacing="40"
+                           LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                           Foreground="{ThemeResource PulsePanelInkBrush}"
+                           AutomationProperties.AccessibilityView="Raw" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

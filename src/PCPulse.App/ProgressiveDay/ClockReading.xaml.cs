@@ -52,7 +52,7 @@ public sealed partial class ClockReading : UserControl
         Loaded += (_, _) => Breathe(_alarming);
     }
 
-    /// <summary>Gets or sets whether the clock shows beside the percent.</summary>
+    /// <summary>Gets or sets whether the clock, and the world clocks with it, show beside the percent.</summary>
     public bool ShowsClock
     {
         get => _showsClock;
@@ -62,6 +62,10 @@ public sealed partial class ClockReading : UserControl
             var visibility = value ? Visibility.Visible : Visibility.Collapsed;
             Divider.Visibility = visibility;
             ClockGroup.Visibility = visibility;
+            if (!value)
+            {
+                WorldGroup.Visibility = Visibility.Collapsed;
+            }
         }
     }
 
@@ -98,6 +102,7 @@ public sealed partial class ClockReading : UserControl
             SecondDigits.Text = content.SecondDigits;
             Meridiem.Visibility = content.Hour12 ? Visibility.Visible : Visibility.Collapsed;
             VisualStateManager.GoToState(this, content.IsAfternoon ? "Afternoon" : "Morning", useTransitions: false);
+            ShowWorldClocks(content.WorldClocks);
         }
 
         // The timeline zooms only from a range that overlaps the new one, as the extension does.
@@ -121,6 +126,26 @@ public sealed partial class ClockReading : UserControl
 
         DrawTimeline();
         SetAlarming(alarming && _showsClock);
+    }
+
+    /// <summary>Shows a clock for each time zone chosen in the settings, between the reading and the local clock.</summary>
+    private void ShowWorldClocks(IReadOnlyList<WorldClockContent> clocks)
+    {
+        WorldGroup.Visibility = clocks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        while (WorldList.Children.Count > clocks.Count)
+        {
+            WorldList.Children.RemoveAt(WorldList.Children.Count - 1);
+        }
+
+        while (WorldList.Children.Count < clocks.Count)
+        {
+            WorldList.Children.Add(new WorldClockView());
+        }
+
+        for (var i = 0; i < clocks.Count; i++)
+        {
+            ((WorldClockView)WorldList.Children[i]).Show(clocks[i]);
+        }
     }
 
     private void Redraw()

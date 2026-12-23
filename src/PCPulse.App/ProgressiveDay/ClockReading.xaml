@@ -31,6 +31,7 @@
                 BorderBrush="{ThemeResource PulsePanelStrokeBrush}" BorderThickness="0,0,0,2">
             <Grid ColumnSpacing="24">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -57,10 +58,23 @@
                 <TextBlock x:Name="StateText" Visibility="Collapsed" Style="{StaticResource PulseNarrowTextStyle}"
                            FontSize="40" CharacterSpacing="40" VerticalAlignment="Center" Margin="0,5,0,0" />
 
-                <Rectangle x:Name="Divider" Grid.Column="1" Width="2" VerticalAlignment="Stretch"
+                <!-- The world clocks, beside the local one. They take the room the reading leaves,
+                     and are drawn smaller when four long names need more than that. -->
+                <Grid x:Name="WorldGroup" Grid.Column="1" Visibility="Collapsed" HorizontalAlignment="Right" ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Width="2" VerticalAlignment="Stretch" Fill="{ThemeResource PulsePanelStrokeBrush}" />
+                    <Viewbox Grid.Column="1" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Center">
+                        <StackPanel x:Name="WorldList" Orientation="Horizontal" Spacing="36" />
+                    </Viewbox>
+                </Grid>
+
+                <Rectangle x:Name="Divider" Grid.Column="2" Width="2" VerticalAlignment="Stretch"
                            Fill="{ThemeResource PulsePanelStrokeBrush}" />
 
-                <Grid x:Name="ClockGroup" Grid.Column="2" VerticalAlignment="Center">
+                <Grid x:Name="ClockGroup" Grid.Column="3" VerticalAlignment="Center">
                     <!-- The clock's backlight while an alarm rings: a soft glow in the bar's colours
                          that reaches past the clock, drawn in code. -->
                     <Canvas x:Name="Backlight" Visibility="Collapsed" IsHitTestVisible="False"

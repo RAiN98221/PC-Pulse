@@ -30,6 +30,9 @@ public sealed record ClockSettings
     /// <summary>Gets whether Workday mode shows the whole day once the shift is over and on days off.</summary>
     public bool AutoDay { get; init; }
 
+    /// <summary>Gets the clocks for other time zones, shown beside the local time; at most four.</summary>
+    public IReadOnlyList<WorldClock> WorldClocks { get; init; } = Array.Empty<WorldClock>();
+
     /// <summary>
     /// Gets the work hours the clock goes by: the ones set, or until they are, Monday to
     /// Friday from 9 to 5.
@@ -38,16 +41,20 @@ public sealed record ClockSettings
     public WorkSchedule EffectiveSchedule => Schedule ?? WorkSchedule.Suggested;
 
     /// <summary>Returns these settings with anything a hand-edited file left out filled in.</summary>
-    public ClockSettings Normalized() =>
-        AlarmTimes is null || AlarmSound is null
-            ? this with { AlarmTimes = AlarmTimes ?? Array.Empty<string>(), AlarmSound = AlarmSound ?? "classic" }
+    public ClockSettings Normalized()
+    {
+        var worldClocks = WorldClockList.Normalized(WorldClocks);
+        return AlarmTimes is null || AlarmSound is null || !ReferenceEquals(worldClocks, WorldClocks)
+            ? this with { AlarmTimes = AlarmTimes ?? Array.Empty<string>(), AlarmSound = AlarmSound ?? "classic", WorldClocks = worldClocks }
             : this;
+    }
 
     public bool Equals(ClockSettings? other) =>
         other is not null
         && Mode == other.Mode && Hour12 == other.Hour12 && AutoDay == other.AutoDay && AlarmWindow == other.AlarmWindow
         && Equals(Schedule, other.Schedule) && AlarmSound == other.AlarmSound
-        && (AlarmTimes ?? Array.Empty<string>()).SequenceEqual(other.AlarmTimes ?? Array.Empty<string>());
+        && (AlarmTimes ?? Array.Empty<string>()).SequenceEqual(other.AlarmTimes ?? Array.Empty<string>())
+        && (WorldClocks ?? Array.Empty<WorldClock>()).SequenceEqual(other.WorldClocks ?? Array.Empty<WorldClock>());
 
     public override int GetHashCode() => HashCode.Combine(Mode, Hour12, AutoDay, AlarmWindow, Schedule, AlarmSound, AlarmTimes?.Count ?? 0);
 }
