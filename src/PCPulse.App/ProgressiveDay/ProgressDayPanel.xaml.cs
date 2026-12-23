@@ -55,7 +55,7 @@ public sealed partial class ProgressDayPanel : UserControl
         WorkdayMode.IsChecked = !content.IsDay;
         _showing = false;
 
-        Reading.Show(content, now, zoom, alarming: alarm is not null);
+        Reading.Show(content, now, zoom);
         KeyButton.Visibility = Reading.HasTimeline ? Visibility.Visible : Visibility.Collapsed;
         if (!Reading.HasTimeline)
         {

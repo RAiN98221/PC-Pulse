@@ -19,11 +19,13 @@ other, and today's figures (time worked, the shift, the break, the next alarm, t
 next shift). Up to four world clocks, added in the settings, sit between the
 reading and the local time: each with its name, the time in its zone, and
 **Tomorrow** or **Yesterday** when its date isn't today's here. Daily alarms ring with one of four sounds, played once: the panel's
-header gives way to an **ALARM** banner with the alarm's time, and the clock is lit
-from behind in the bar's colours until **Dismiss** is pressed. An alarm found up
+header gives way to an **ALARM** banner with the alarm's time until **Dismiss** is
+pressed. (The local clock is always lit from behind by a glow in the bar's
+colours that slowly breathes.) An alarm found up
 to five minutes late (the PC was asleep) still rings; an older one is passed
 over. If a card's page is open the dashboard comes back for the alarm. Each alarm
 also shows a Windows notification and, unless that is turned off, a small window
+whose background blinks in the alarm's red,
 at the top right of the main display, with its own **Dismiss**. The gear in the
 panel's header, or **Settings** in the tray menu, opens the settings window (see
 [Settings](#settings)). Until work hours are set there the shift is Monday to
@@ -37,7 +39,9 @@ NVIDIA GPUs and NVMe drives. They show on their device's card and on the
 Temperatures card, in a colour that goes from cold through green to the
 warning and limit colours of that device, and the Temperatures card blinks
 while a device is past its warning level. The CPU, memory and SATA drives
-need administrator rights (step 15) and show a dash until then. A tap or click
+need administrator rights (step 15) and show a dash until then. With the mouse
+over a card it lightens, its edge takes the accent colour and the pointer
+becomes a hand. A tap or click
 on a card opens its page, with the last minute on a large chart. The CPU page adds each logical processor, the system's counts and the
 busiest processes; the Memory page what the memory is made up of, the commit
 and pool sizes and the installed modules; the GPU page each engine and the

@@ -8,6 +8,22 @@
 
     <Grid x:Name="Root" Background="{ThemeResource PulsePanelBackgroundBrush}" Padding="22,16,22,20" RowSpacing="12">
         <Grid.Resources>
+            <!-- The blink: 1.2 seconds, in and out, as a dashboard card blinks. -->
+            <Storyboard x:Name="Blink" RepeatBehavior="Forever">
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Alert" Storyboard.TargetProperty="Opacity">
+                    <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="0:0:0.6" Value="1">
+                        <EasingDoubleKeyFrame.EasingFunction>
+                            <SineEase EasingMode="EaseInOut" />
+                        </EasingDoubleKeyFrame.EasingFunction>
+                    </EasingDoubleKeyFrame>
+                    <EasingDoubleKeyFrame KeyTime="0:0:1.2" Value="0">
+                        <EasingDoubleKeyFrame.EasingFunction>
+                            <SineEase EasingMode="EaseInOut" />
+                        </EasingDoubleKeyFrame.EasingFunction>
+                    </EasingDoubleKeyFrame>
+                </DoubleAnimationUsingKeyFrames>
+            </Storyboard>
             <Style x:Key="DismissStyle" TargetType="Button">
                 <Setter Property="Height" Value="44" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -50,6 +66,13 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+
+        <!-- Blinks while the alarm rings: a tint of the alarm's red over the whole background, with
+             no edge drawn. Under the content, so the text stays clear; it fills the window to its
+             edges, past the padding. -->
+        <Grid x:Name="Alert" Grid.RowSpan="3" Margin="-22,-16,-22,-20" Opacity="0" IsHitTestVisible="False">
+            <Border Background="{ThemeResource PulsePanelAlarmBrush}" Opacity="0.26" />
+        </Grid>
 
         <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>

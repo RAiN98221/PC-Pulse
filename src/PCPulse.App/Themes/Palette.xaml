@@ -11,6 +11,8 @@
             <SolidColorBrush x:Key="PulseTextSecondaryBrush" Color="#C5FFFFFF" />
             <SolidColorBrush x:Key="PulseCardBackgroundBrush" Color="#0DFFFFFF" />
             <SolidColorBrush x:Key="PulseCardStrokeBrush" Color="#19000000" />
+            <!-- Over a card that opens a page, while the mouse is on it. -->
+            <SolidColorBrush x:Key="PulseCardHoverBrush" Color="#12FFFFFF" />
             <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#060D16" />
             <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#2B4157" />
             <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#D6DEE8" />
@@ -68,6 +70,8 @@
             <SolidColorBrush x:Key="PulseTextSecondaryBrush" Color="#9E000000" />
             <SolidColorBrush x:Key="PulseCardBackgroundBrush" Color="#B3FFFFFF" />
             <SolidColorBrush x:Key="PulseCardStrokeBrush" Color="#0F000000" />
+            <!-- Over a card that opens a page, while the mouse is on it. -->
+            <SolidColorBrush x:Key="PulseCardHoverBrush" Color="#0A000000" />
             <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#F4F6F8" />
             <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#C3D0DC" />
             <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#102138" />

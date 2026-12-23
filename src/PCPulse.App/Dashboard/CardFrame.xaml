@@ -62,13 +62,38 @@
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 
         <!-- Over the whole card once it has a page to open: a tap, a click, or Enter or Space
-             with the keyboard on it opens that page. -->
+             with the keyboard on it opens that page. With the mouse on it the card lightens and
+             its edge takes the accent colour, to show that it can be pressed. -->
         <Button x:Name="Opener" Visibility="Collapsed"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 CornerRadius="20.8" UseSystemFocusVisuals="True" FocusVisualMargin="-5">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
-                    <Border Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" />
+                    <Grid Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.12" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" Opacity="0"
+                                Background="{ThemeResource PulseCardHoverBrush}"
+                                BorderBrush="{ThemeResource PulseAccentBrush}" BorderThickness="2"
+                                CornerRadius="{TemplateBinding CornerRadius}" />
+                    </Grid>
                 </ControlTemplate>
             </Button.Template>
         </Button>

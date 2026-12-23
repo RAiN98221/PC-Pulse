@@ -32,7 +32,7 @@ public sealed partial class ClockPage : UserControl, IDetailPage
         DayHeading.Text = content.DayHeading.ToUpperInvariant();
         AutomationProperties.SetName(DayHeading, content.DayHeading);
 
-        Work.Show(content.Work, now, alarming: content.IsRinging);
+        Work.Show(content.Work, now);
         Day.Show(content.Day, now);
         ShowStats(content.Stats);
         AutomationProperties.SetName(this, content.Description);

@@ -1,3 +1,4 @@
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -30,6 +31,9 @@ public sealed partial class CardFrame : UserControl
         {
             Opener.Click += value;
             Opener.Visibility = Visibility.Visible;
+
+            // The pointing hand over a card that opens a page.
+            ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
         }
 
         remove => Opener.Click -= value;

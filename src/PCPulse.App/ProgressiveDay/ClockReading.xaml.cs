@@ -18,7 +18,8 @@ public sealed partial class ClockReading : UserControl
 {
     private const double ZoomMilliseconds = 420;
 
-    // The backlight: how far it reaches past the clock, how soft its edge is, and how strong it is.
+    // The backlight, a glow behind the clock that breathes for as long as the clock shows: how far
+    // it reaches past the clock, how soft its edge is, and how strong it is.
     private const double BacklightReachX = 20;
     private const double BacklightReachY = 10;
     private const double BacklightSoftness = 18;
@@ -35,7 +36,7 @@ public sealed partial class ClockReading : UserControl
     private (double From, double To)? _zoomFrom;
     private bool _zooming;
     private bool _showsClock = true;
-    private bool _alarming;
+    private bool _lit;
     private bool? _backlightLight;
     private Storyboard? _breathing;
 
@@ -49,7 +50,7 @@ public sealed partial class ClockReading : UserControl
             StopZoom();
             Breathe(false);
         };
-        Loaded += (_, _) => Breathe(_alarming);
+        Loaded += (_, _) => Breathe(_lit);
     }
 
     /// <summary>Gets or sets whether the clock, and the world clocks with it, show beside the percent.</summary>
@@ -77,8 +78,7 @@ public sealed partial class ClockReading : UserControl
     /// <summary>Shows the reading as it is at one moment.</summary>
     /// <param name="now">That moment, in milliseconds since 1970 UTC; it sets the beat of the blink.</param>
     /// <param name="zoom">Whether the timeline moves over to its new range; for a change of mode.</param>
-    /// <param name="alarming">Whether an alarm is ringing, which lights the clock from behind.</param>
-    public void Show(PanelContent content, long now, bool zoom = false, bool alarming = false)
+    public void Show(PanelContent content, long now, bool zoom = false)
     {
         _content = content;
         _now = now;
@@ -125,7 +125,7 @@ public sealed partial class ClockReading : UserControl
         }
 
         DrawTimeline();
-        SetAlarming(alarming && _showsClock);
+        SetBacklight(_showsClock);
     }
 
     /// <summary>Shows a clock for each time zone chosen in the settings, between the reading and the local clock.</summary>
@@ -155,7 +155,7 @@ public sealed partial class ClockReading : UserControl
             DrawTimeline();
         }
 
-        if (_alarming)
+        if (_lit)
         {
             LayOutBacklight();
         }
@@ -199,21 +199,22 @@ public sealed partial class ClockReading : UserControl
         }
     }
 
-    private void SetAlarming(bool alarming)
+    /// <summary>Lights the clock from behind, or stops; the light is on whenever the clock shows.</summary>
+    private void SetBacklight(bool lit)
     {
-        if (alarming == _alarming)
+        if (lit == _lit)
         {
             return;
         }
 
-        _alarming = alarming;
-        Backlight.Visibility = alarming ? Visibility.Visible : Visibility.Collapsed;
-        if (alarming)
+        _lit = lit;
+        Backlight.Visibility = lit ? Visibility.Visible : Visibility.Collapsed;
+        if (lit)
         {
             LayOutBacklight();
         }
 
-        Breathe(alarming);
+        Breathe(lit);
     }
 
     /// <summary>
@@ -222,7 +223,7 @@ public sealed partial class ClockReading : UserControl
     /// </summary>
     private void LayOutBacklight()
     {
-        if (!_alarming || ClockGroup.ActualWidth <= 0)
+        if (!_lit || ClockGroup.ActualWidth <= 0)
         {
             return;
         }
