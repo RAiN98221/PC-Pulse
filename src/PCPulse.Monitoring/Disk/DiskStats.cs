@@ -23,7 +23,7 @@ public sealed class DiskUsage
     public float ResponseTime { get; internal set; }
 }
 
-/// <summary>Active time (percent) and read and write rates (bytes per second), one sample per second.</summary>
+/// <summary>Active time (percent) and read and write rates (bytes per second), one value per sample.</summary>
 public sealed record DiskHistory(SampleHistory ActiveTime, SampleHistory Read, SampleHistory Write);
 
 /// <summary>Per physical disk activity, from the PhysicalDisk performance counters.</summary>

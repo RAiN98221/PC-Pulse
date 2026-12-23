@@ -92,6 +92,6 @@ public sealed class TemperatureSensor
 
     public TemperatureLimits Limits { get; internal set; }
 
-    /// <summary>Gets the readings of the last minute in °C, one per second.</summary>
+    /// <summary>Gets the readings of the last minute in °C, one per sample.</summary>
     public SampleHistory History { get; } = new();
 }

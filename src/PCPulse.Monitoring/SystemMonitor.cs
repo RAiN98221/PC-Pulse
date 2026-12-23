@@ -15,8 +15,9 @@ public enum Metric
 }
 
 /// <summary>
-/// Samples the collectors once a second on a background thread, but only the metrics something
-/// has subscribed to, so a hidden view costs nothing. Every view shares one sample per second.
+/// Samples the collectors on a background thread, <see cref="SampleHistory.PerSecond"/> times a
+/// second, but only the metrics something has subscribed to, so a hidden view costs nothing.
+/// Every view shares the same samples.
 /// </summary>
 /// <remarks>
 /// A collector is created on the sampling thread the first time its metric is subscribed, since
@@ -47,7 +48,7 @@ public sealed class SystemMonitor : IDisposable
     private TemperatureStats? _temperature;
 
     public SystemMonitor()
-        : this(TimeSpan.FromSeconds(1))
+        : this(SampleHistory.Interval)
     {
     }
 
@@ -90,7 +91,7 @@ public sealed class SystemMonitor : IDisposable
             _subscribers[index]++;
             if (!_running)
             {
-                // Sample at once, so a view that opens shows values without waiting a second.
+                // Sample at once, so a view that opens shows values without waiting for the next beat.
                 _running = true;
                 _timer.Change(0, Timeout.Infinite);
             }
@@ -184,7 +185,7 @@ public sealed class SystemMonitor : IDisposable
                 return;
             }
 
-            // Keep a steady one-second rhythm: subtract the time this sample took.
+            // Keep a steady rhythm: subtract the time this sample took.
             var delay = _interval - Stopwatch.GetElapsedTime(started);
             _timer.Change(delay > TimeSpan.Zero ? delay : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         }

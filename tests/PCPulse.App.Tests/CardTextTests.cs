@@ -61,7 +61,7 @@ public class CardContentTests
 
         Assert.AreEqual("27%", card.Reading);
         Assert.AreEqual("4.41 GHz", card.Detail);
-        Assert.AreEqual(new PCPulse.Charts.ChartAxis(75, 25), card.Axis);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(100, 25), card.Axis);
         Assert.AreEqual("Last 60 s", card.Span);
         Assert.AreEqual("Avg 24% · Peak 54%", card.Stats);
         Assert.AreEqual(UsageLevel.Normal, card.Level);
@@ -104,7 +104,7 @@ public class CardContentTests
         Assert.AreEqual("↑ 1.0 Mbps", card.Detail);
         Assert.AreEqual("Last 60 s · Mbps", card.Span);
         Assert.AreEqual("Peak ↓ 200 · ↑ 1", card.Stats);
-        Assert.AreEqual(new PCPulse.Charts.ChartAxis(200, 100), card.Axis);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(300, 100), card.Axis);
     }
 
     [TestMethod]

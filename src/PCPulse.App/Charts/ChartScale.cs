@@ -28,8 +28,13 @@ public readonly record struct ChartAxis(double Max, double Step)
 /// <summary>Picks chart axes that read naturally, the way PowerToys' charts do (its <c>ChartScale</c>).</summary>
 public static class ChartScale
 {
-    /// <summary>The lowest top of a percentage axis, so idle noise stays flat.</summary>
-    public const double MinimumPercentPeak = 10;
+    /// <summary>A card's percentage axis: always 0 to 100 with a line every 25, so cards compare at a glance.</summary>
+    public static readonly ChartAxis Percent = new(100, 25);
+
+    /// <summary>How far above the minute's peak a card's rate axis reaches at least: a quarter of the peak.</summary>
+    public const double CardHeadroom = 1.25;
+
+    private static readonly double[] NiceUnits = [1, 2, 2.5, 5];
 
     /// <summary>
     /// Rounds <paramref name="value"/> to 1, 2, 2.5, 5 or 10 times a power of ten: the nearest of
@@ -51,20 +56,48 @@ public static class ChartScale
     }
 
     /// <summary>
-    /// The axis of a dashboard card's minute chart: from 0 to just past the minute's peak in two
-    /// or three steps. A percentage axis reaches at least 10 and at most 100.
+    /// The axis of a dashboard card's minute chart. A percentage axis is fixed: <see cref="Percent"/>.
+    /// A rate has no top of its own, so its axis runs from 0 up, in two or three round steps, to
+    /// the lowest top that leaves a quarter of the minute's peak free above the line.
     /// </summary>
     public static ChartAxis ForCard(double peak, bool percent)
     {
+        if (percent)
+        {
+            return Percent;
+        }
+
         if (!double.IsFinite(peak))
         {
             peak = 0;
         }
 
-        peak = Math.Max(peak, percent ? MinimumPercentPeak : 1);
-        var step = NiceNumber(peak / 2, round: true);
-        var max = Math.Ceiling((peak / step) - 1e-9) * step;
-        return percent && max > 100 ? new ChartAxis(100, 50) : new ChartAxis(max, step);
+        var target = Math.Max(peak * CardHeadroom, 1);
+
+        // Every round step near the target that reaches it in two or three intervals; the one
+        // with the lowest top wins, and of two with the same top, the one with fewer lines.
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(target)));
+        var best = new ChartAxis(double.PositiveInfinity, 0);
+        foreach (var scale in new[] { magnitude, magnitude * 10 })
+        {
+            foreach (var unit in NiceUnits)
+            {
+                var step = unit * scale / 10;
+                var count = Math.Ceiling((target / step) - 1e-9);
+                if (count is < 2 or > 3)
+                {
+                    continue;
+                }
+
+                var max = count * step;
+                if (max < best.Max - 1e-9 || (Math.Abs(max - best.Max) < 1e-9 && step > best.Step))
+                {
+                    best = new ChartAxis(max, step);
+                }
+            }
+        }
+
+        return best;
     }
 
     /// <summary>

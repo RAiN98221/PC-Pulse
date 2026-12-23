@@ -37,9 +37,9 @@ public class ChartPlotTests
     [TestMethod]
     public void AFullMinuteSpansThePlot()
     {
-        var points = Card.MapPoints(new float[60], 100);
+        var points = Card.MapPoints(new float[ChartPlot.Slots], 100);
 
-        Assert.AreEqual(60, points.Length);
+        Assert.AreEqual(ChartPlot.Slots, points.Length);
         Assert.AreEqual(0, points[0].X, 1e-9);
         Assert.AreEqual(524 - 10.4, points[^1].X, 1e-9);
     }
@@ -57,13 +57,13 @@ public class ChartPlotTests
     [TestMethod]
     public void OnlyTheNewestMinuteIsDrawn()
     {
-        var values = Enumerable.Range(0, 75).Select(static i => (float)i).ToArray();
+        var values = Enumerable.Range(0, ChartPlot.Slots + 15).Select(static i => i / 2f).ToArray();
 
         var points = Card.MapPoints(values, 100);
 
-        Assert.AreEqual(60, points.Length);
-        Assert.AreEqual(Card.MapY(15, 100), points[0].Y, 1e-9);
-        Assert.AreEqual(Card.MapY(74, 100), points[^1].Y, 1e-9);
+        Assert.AreEqual(ChartPlot.Slots, points.Length);
+        Assert.AreEqual(Card.MapY(7.5, 100), points[0].Y, 1e-9);
+        Assert.AreEqual(Card.MapY((ChartPlot.Slots + 14) / 2f, 100), points[^1].Y, 1e-9);
     }
 
     [TestMethod]

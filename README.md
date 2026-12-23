@@ -237,7 +237,7 @@ sources Task Manager does: `% Processor Time`, the memory list counters,
 `PhysicalDisk`, `GetIfTable2` for hardware network adapters, and the
 `GPU Engine` / `GPU Adapter Memory` counters with DXGI adapter names.
 
-`SystemMonitor` samples once a second on a background thread, and only the
+`SystemMonitor` samples twice a second on a background thread, and only the
 metrics something has subscribed to, so a hidden view costs nothing:
 
 ```csharp

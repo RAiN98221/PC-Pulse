@@ -35,30 +35,38 @@ public class ChartScaleTests
     }
 
     [TestMethod]
-    [DataRow(54, 75, 25)]
-    [DataRow(35, 40, 20)]
-    [DataRow(14.7, 15, 5)]
-    [DataRow(26, 30, 10)]
-    [DataRow(50, 50, 25)]
-    public void ACardAxisEndsJustPastThePeak(double peak, double max, double step)
-    {
-        Assert.AreEqual(new ChartAxis(max, step), ChartScale.ForCard(peak, percent: true));
-    }
-
-    [TestMethod]
-    public void AnIdlePercentageAxisStillReachesTen()
-    {
-        Assert.AreEqual(new ChartAxis(10, 5), ChartScale.ForCard(0.4, percent: true));
-        Assert.AreEqual(new ChartAxis(10, 5), ChartScale.ForCard(double.NaN, percent: true));
-    }
-
-    [TestMethod]
-    [DataRow(96)]
-    [DataRow(100)]
+    [DataRow(0.4)]
+    [DataRow(9)]
+    [DataRow(34)]
+    [DataRow(54)]
     [DataRow(76)]
-    public void APercentageAxisNeverPassesOneHundred(double peak)
+    [DataRow(100)]
+    [DataRow(double.NaN)]
+    public void APercentageCardAlwaysRunsFromZeroToOneHundred(double peak)
     {
-        Assert.AreEqual(new ChartAxis(100, 50), ChartScale.ForCard(peak, percent: true));
+        Assert.AreEqual(new ChartAxis(100, 25), ChartScale.ForCard(peak, percent: true));
+    }
+
+    [TestMethod]
+    [DataRow(4, 5, 2.5)]
+    [DataRow(7.1, 10, 5)]
+    [DataRow(37, 50, 25)]
+    [DataRow(200, 300, 100)]
+    [DataRow(1800, 3000, 1000)]
+    public void ARateCardLeavesRoomAboveThePeak(double peak, double max, double step)
+    {
+        Assert.AreEqual(new ChartAxis(max, step), ChartScale.ForCard(peak, percent: false));
+    }
+
+    [TestMethod]
+    public void ARateNeverRunsAlongTheTopOfACard()
+    {
+        foreach (var peak in new[] { 0.02, 0.7, 3.3, 47, 533, 1800, 96000 })
+        {
+            var axis = ChartScale.ForCard(peak, percent: false);
+            Assert.IsTrue(peak <= (axis.Max * 0.8) + 1e-9, $"A peak of {peak} got a top of {axis.Max}.");
+            Assert.IsTrue(axis.Ticks().Count is 3 or 4, $"A peak of {peak} got {axis.Ticks().Count} lines.");
+        }
     }
 
     [TestMethod]
@@ -71,7 +79,7 @@ public class ChartScaleTests
     [TestMethod]
     public void TicksRunFromZeroToTheTop()
     {
-        CollectionAssert.AreEqual(new double[] { 0, 25, 50, 75 }, ChartScale.ForCard(54, percent: true).Ticks().ToArray());
+        CollectionAssert.AreEqual(new double[] { 0, 25, 50, 75, 100 }, ChartScale.ForCard(54, percent: true).Ticks().ToArray());
         CollectionAssert.AreEqual(new double[] { 0, 2.5, 5, 7.5 }, new ChartAxis(7.5, 2.5).Ticks().ToArray());
         Assert.AreEqual(0, new ChartAxis(0, 0).Ticks().Count);
     }

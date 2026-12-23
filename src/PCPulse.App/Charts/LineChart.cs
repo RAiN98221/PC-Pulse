@@ -143,7 +143,7 @@ public sealed class LineChart : UserControl
     }
 
     /// <summary>
-    /// Shows new samples. Each series is one line, oldest sample first, one sample per second;
+    /// Shows new samples. Each series is one line, oldest sample first, one slot per sample;
     /// <paramref name="axis"/> is the scale they are drawn against. Without <paramref name="strokes"/>
     /// the first line is drawn in <see cref="Stroke"/> and the second in <see cref="SecondStroke"/>;
     /// with them, each line takes its own colour.

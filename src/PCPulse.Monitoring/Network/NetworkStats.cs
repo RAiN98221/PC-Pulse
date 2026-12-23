@@ -21,7 +21,7 @@ public sealed class NetworkUsage
     public float Received { get; init; }
 }
 
-/// <summary>Send and receive rates in bytes per second, one sample per second.</summary>
+/// <summary>Send and receive rates in bytes per second, one value per sample.</summary>
 public sealed record NetworkHistory(SampleHistory Sent, SampleHistory Received);
 
 /// <summary>

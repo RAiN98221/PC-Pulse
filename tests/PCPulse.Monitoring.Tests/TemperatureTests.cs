@@ -168,9 +168,10 @@ public class TemperatureTests
         var now = TimeSpan.Zero;
         using var stats = new TemperatureStats(new FakeGpus(), disks, ["0 C:", "1 D:"], static _ => true, () => now);
 
-        for (var second = 0; second < 61; second++)
+        // A minute at the monitor's own pace, both ends included.
+        for (var sample = 0; sample <= SampleHistory.Length; sample++)
         {
-            now = TimeSpan.FromSeconds(second);
+            now = sample * SampleHistory.Interval;
             stats.GetData();
         }
 
@@ -178,7 +179,7 @@ public class TemperatureTests
         Assert.AreEqual(13, disks.Reads[0]);
         Assert.AreEqual(2, disks.Reads[1]);
 
-        // The reading is still recorded every second.
+        // The reading is still recorded with every sample.
         Assert.HasCount(SampleHistory.Length, stats.Sensors[3].History.Snapshot());
     }
 

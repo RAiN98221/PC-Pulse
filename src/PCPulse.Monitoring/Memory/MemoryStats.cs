@@ -76,7 +76,7 @@ public sealed class MemoryStats : PerformanceCounterSourceBase, IDisposable
     /// </summary>
     public ulong InUse => Used > Modified ? Used - Modified : Used;
 
-    /// <summary>Gets the usage history in percent, one sample per second.</summary>
+    /// <summary>Gets the usage history in percent, one value per sample.</summary>
     public SampleHistory History { get; } = new();
 
     public void GetData()

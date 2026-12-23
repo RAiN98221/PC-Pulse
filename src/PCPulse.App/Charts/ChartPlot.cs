@@ -7,8 +7,8 @@ namespace PCPulse.Charts;
 /// </summary>
 public readonly record struct ChartPlot(double Width, double Height, double Top, double Bottom, double RightInset)
 {
-    /// <summary>The number of one-second samples a chart is wide: one minute.</summary>
-    public const int Slots = 60;
+    /// <summary>The number of samples a chart is wide: one minute.</summary>
+    public const int Slots = PCPulse.Monitoring.SampleHistory.Length;
 
     /// <summary>
     /// The plot of a chart drawn at <paramref name="scale"/> times PowerToys' size: 6 units of
@@ -29,7 +29,7 @@ public readonly record struct ChartPlot(double Width, double Height, double Top,
     }
 
     /// <summary>
-    /// Places samples left to right, one slot per second. Fewer than a minute of samples sit at
+    /// Places samples left to right, one slot each. Fewer than a minute of samples sit at
     /// the right, so the newest is always at the right edge.
     /// </summary>
     public ChartPoint[] MapPoints(IReadOnlyList<float> values, double max)

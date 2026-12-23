@@ -5,11 +5,17 @@
 
 namespace PCPulse.Monitoring;
 
-/// <summary>A fixed-length, thread-safe history of one-second samples, oldest first.</summary>
+/// <summary>A fixed-length, thread-safe history of the last minute's samples, oldest first.</summary>
 public sealed class SampleHistory
 {
-    /// <summary>The number of one-second samples each history keeps: one minute.</summary>
-    public const int Length = 60;
+    /// <summary>How many samples the monitor takes each second. Two is Task Manager's "High" speed.</summary>
+    public const int PerSecond = 2;
+
+    /// <summary>The number of samples each history keeps: one minute.</summary>
+    public const int Length = 60 * PerSecond;
+
+    /// <summary>The time between two samples.</summary>
+    public static readonly TimeSpan Interval = TimeSpan.FromSeconds(1.0 / PerSecond);
 
     private readonly Lock _lock = new();
     private readonly Queue<float> _values = new(Length);

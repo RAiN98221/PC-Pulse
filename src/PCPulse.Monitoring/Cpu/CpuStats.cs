@@ -69,7 +69,7 @@ public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
 
     public uint HandleCount { get; private set; }
 
-    /// <summary>Gets the utilization history in percent, one sample per second.</summary>
+    /// <summary>Gets the utilization history in percent, one value per sample.</summary>
     public SampleHistory History { get; } = new();
 
     /// <summary>Gets each logical processor's utilization in percent; empty unless details are requested.</summary>
