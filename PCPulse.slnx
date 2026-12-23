@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/PCPulse.App/PCPulse.App.csproj" />
+    <Project Path="src/PCPulse.Clock/PCPulse.Clock.csproj" />
     <Project Path="src/PCPulse.Monitoring/PCPulse.Monitoring.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PCPulse.App.Tests/PCPulse.App.Tests.csproj" />
+    <Project Path="tests/PCPulse.Clock.Tests/PCPulse.Clock.Tests.csproj" />
     <Project Path="tests/PCPulse.Monitoring.Tests/PCPulse.Monitoring.Tests.csproj" />
   </Folder>
 </Solution>

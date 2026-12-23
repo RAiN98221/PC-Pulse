@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Progressive Day clock's logic: how far through the day or the shift it is, the
+       timeline's blocks and scale, alarms. A C# port of clock.mjs from the Progressive Day
+       browser extension, checked against the JavaScript by tests/PCPulse.Clock.Tests.
+       TargetFramework comes from Directory.Build.props. No UI dependencies. -->
+  <PropertyGroup>
+    <RootNamespace>PCPulse.Clock</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PCPulse.Clock.Tests" />
+  </ItemGroup>
+
+</Project>

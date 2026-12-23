@@ -19,7 +19,7 @@ monitor id `HJP7000`) running at 1920×1080.
 | 7 ✅ | **Detail pages: navigation + CPU page**. Tap a card to open its page, back arrow to return; the big-graph page layout. | The CPU page with the large graph, per-core bars and top processes. |
 | 8 ✅ | **Memory and GPU pages** | Both pages are live. |
 | 9 ✅ | **Disk, Network and Temperatures pages**, with previous / next and "Set as default" (the default network adapter is the first thing kept in `%LOCALAPPDATA%\PCPulse\settings.json`). The Temperatures page shows what can be read without administrator rights; step 15 completes it. | Step through your disks and network adapters; the Temperatures card opens its page. |
-| 10 | **Clock logic**: C# port of Progressive Day's `clock.mjs`, with parity tests against the JavaScript. No UI. | The tests pass. |
+| 10 ✅ | **Clock logic**: C# port of Progressive Day's `clock.mjs`, with parity tests against the JavaScript. No UI. | The tests pass. |
 | 11 | **Progressive Day panel on the dashboard**: LCD digits, timeline blocks, Day / Workday switch, key, all workday states. Uses the default 9–17 schedule until step 13. | The panel matches the extension side by side. |
 | 12 | **Clock details page and alarms**: banner, backlight, sounds. | An alarm set a minute ahead rings. |
 | 13 | **Settings window** (from the tray): schedule, theme, time format, which display, which disk and network, start with Windows. Saved in `%LOCALAPPDATA%\PCPulse`. | Change shift hours and the dashboard follows; after a restart of Windows PC Pulse starts on the 7" screen. |
