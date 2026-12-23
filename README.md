@@ -73,7 +73,25 @@ pwsh tools/Test-Smoke.ps1 -Exe publish/win-x64/PCPulse.exe
 
 # Unit tests, plus live checks of every collector on this machine
 dotnet test PCPulse.slnx
+
+# The zip to hand out: tests, a clean Release build, artifacts/PCPulse-<version>-win-x64.zip
+pwsh tools/New-Release.ps1
 ```
+
+## Install and remove
+
+There is no installer. Unzip `PCPulse-<version>-win-x64.zip` anywhere you like
+(it holds one folder, `PCPulse`) and run `PCPulse.exe`; the .NET runtime and the
+Windows App SDK are in the folder. To have it start with Windows, turn on
+**Start with Windows** in its settings. If you later move the folder, turn that
+switch off and on again.
+
+To remove it: turn **Start with Windows** off, choose **Quit** in the tray menu,
+then delete the folder and `%LOCALAPPDATA%\PCPulse` (the settings and logs).
+
+`tools/New-Release.ps1` takes the version from `Directory.Build.props`, or from
+`-Version 1.0.0`; `-Smoke` also runs the smoke test on the build before zipping
+it. It writes the zip's SHA-256 beside it and makes no tag and no GitHub release.
 
 Unhandled exceptions are written to `%LOCALAPPDATA%\PCPulse\crash.log`; problems
 the app survives, such as a performance counter that can't be read, go to
