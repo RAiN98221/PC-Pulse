@@ -6,14 +6,18 @@ using System.Text;
 namespace PCPulse.Monitoring;
 
 /// <summary>
-/// The part of PC Pulse that runs as administrator, and the only part that does. It reads the
-/// processor's temperature through PawnIO and the hard drives' from their SMART data, writes
-/// them to the dashboard's pipe once a second, and ends when the dashboard does. It takes no
-/// input: nothing is read from the pipe, from a file other than the PawnIO module, or from a window.
+/// What the sensor reader does. The reader is a program of its own, the only part of PC Pulse
+/// that runs as administrator. It reads the processor's temperature through PawnIO and the hard
+/// drives' from their SMART data, writes them to the dashboard's pipe once a second, and ends
+/// when the dashboard does or the pipe closes. It takes no input: nothing is read from the pipe,
+/// from a file other than the PawnIO module, or from a window.
 /// </summary>
 public static class SensorHelper
 {
-    /// <summary>The switch that starts PC Pulse as this reader: <c>--sensor-helper &lt;pipe&gt; &lt;dashboard's process id&gt;</c>.</summary>
+    /// <summary>The reader's file, beside the dashboard's.</summary>
+    public const string ReaderFileName = "PCPulseSensorReader.exe";
+
+    /// <summary>The reader's whole command line: <c>--sensor-helper &lt;pipe&gt; &lt;dashboard's process id&gt;</c>.</summary>
     public const string Switch = "--sensor-helper";
 
     /// <summary>Where the PawnIO module is, beside the program.</summary>
@@ -111,11 +115,15 @@ public static class SensorHelper
                         }
                     }
 
-                    if (text.Length > 0)
+                    // With nothing to report, an empty line: writing is how the reader learns that the
+                    // dashboard has closed the pipe, and it must not outlive the setting that started it.
+                    if (text.Length == 0)
                     {
-                        pipe.Write(Encoding.ASCII.GetBytes(text.ToString()));
-                        pipe.Flush();
+                        text.Append('\n');
                     }
+
+                    pipe.Write(Encoding.ASCII.GetBytes(text.ToString()));
+                    pipe.Flush();
 
                     dashboard.WaitForExit(1000);
                 }

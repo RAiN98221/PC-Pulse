@@ -45,6 +45,7 @@
     <Compile Include="..\..\src\PCPulse.App\Settings\WorldClock.cs" Link="App\WorldClock.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\WorldClockContent.cs" Link="App\WorldClockContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\StartupRegistration.cs" Link="App\StartupRegistration.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\ProgramFolder.cs" Link="App\ProgramFolder.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\SevenSegment.cs" Link="App\SevenSegment.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\TimelineContent.cs" Link="App\TimelineContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\PanelContent.cs" Link="App\PanelContent.cs" />

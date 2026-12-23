@@ -5,8 +5,9 @@ clean folder, and zips it as artifacts\PCPulse-<version>-<runtime>.zip with its
 SHA-256 beside it.
 
 .DESCRIPTION
-The zip holds one folder, PCPulse, with PCPulse.exe, the .NET runtime and the
-Windows App SDK next to it, the third-party notices and a short read-me. Nothing
+The zip holds one folder, PCPulse, with PCPulse.exe, the sensor reader, the .NET
+runtime and the Windows App SDK next to it, the third-party notices, the script
+that copies it to Program Files and a short read-me. Nothing
 has to be installed: unzip it anywhere and run PCPulse.exe. Debug symbols (.pdb)
 stay out of the zip.
 
@@ -62,6 +63,7 @@ Invoke-Step "Publish $Version for $Runtime" {
     dotnet publish (Join-Path $root 'src\PCPulse.App') -c Release -r $Runtime -o $publish "-p:Version=$Version" --nologo -v quiet
 }
 $exe = Join-Path $publish 'PCPulse.exe'
+if (-not (Test-Path (Join-Path $publish 'PCPulseSensorReader.exe'))) { throw 'The sensor reader was not published beside PCPulse.exe' }
 $built = (Get-Item $exe).VersionInfo.ProductVersion -replace '\+.*$', ''
 if ($built -ne $Version) { throw "PCPulse.exe says version $built, not $Version" }
 
@@ -87,6 +89,7 @@ New-Item $folder -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $publish '*') $folder -Recurse
 Get-ChildItem $folder -Recurse -Filter *.pdb | Remove-Item
 Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.md') $folder
+Copy-Item (Join-Path $PSScriptRoot 'Install-PCPulse.ps1') $folder
 @"
 PC Pulse $Version
 
@@ -101,9 +104,17 @@ same window has the work schedule, alarms, world clocks, the theme and
 
 Your settings are kept in %LOCALAPPDATA%\PCPulse\settings.json.
 
+"All temperature sensors" (the CPU's and hard drives' temperatures) needs
+administrator rights, and PC Pulse only asks for them from a folder that only
+administrators can change. To use it, right-click Install-PCPulse.ps1 in this
+folder and choose "Run with PowerShell": it copies this folder to
+C:\Program Files\PC Pulse (Windows asks for administrator rights once, for the
+copy). Then run PCPulse.exe from there. The CPU's temperature also needs the
+PawnIO driver from pawnio.eu (the official signed edition, 2.2.0 or newer).
+
 To remove PC Pulse: turn off "Start with Windows" in its settings, choose Quit
-from its icon in the notification area, then delete this folder and
-%LOCALAPPDATA%\PCPulse.
+from its icon in the notification area, then delete this folder (from Program
+Files: run Install-PCPulse.ps1 -Remove) and %LOCALAPPDATA%\PCPulse.
 
 If you move this folder, turn "Start with Windows" off and on again.
 

@@ -500,6 +500,22 @@ public sealed class GpuStats : PerformanceCounterSourceBase, IDisposable
     }
 
     /// <summary>Returns a copy of the utilization history in percent, oldest first.</summary>
+    /// <summary>Forgets the samples so far, for when sampling starts again after a pause.</summary>
+    public void ClearHistory()
+    {
+        lock (_statsLock)
+        {
+            foreach (var gpu in _adapters)
+            {
+                gpu.History.Clear();
+                foreach (var history in gpu.EngineHistories)
+                {
+                    history.Clear();
+                }
+            }
+        }
+    }
+
     public float[] GetHistory(int gpuIndex)
     {
         lock (_statsLock)

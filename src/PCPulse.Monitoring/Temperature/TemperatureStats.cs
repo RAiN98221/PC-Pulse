@@ -172,6 +172,15 @@ public sealed class TemperatureStats : IDisposable
         }
     }
 
+    /// <summary>Forgets the samples so far, for when sampling starts again after a pause.</summary>
+    public void ClearHistory()
+    {
+        foreach (var sensor in Sensors)
+        {
+            sensor.History.Clear();
+        }
+    }
+
     public void Dispose() => _gpuSource.Dispose();
 
     private static string[] ReadDiskInstanceNames()

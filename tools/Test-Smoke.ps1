@@ -71,6 +71,12 @@ $results = [System.Collections.Generic.List[string]]::new()
 function Check($name, $ok) { $results.Add(("{0}  {1}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name)) }
 
 Get-Process PCPulse -ErrorAction SilentlyContinue | ForEach-Object { throw "PCPulse already running (PID $($_.Id))" }
+
+# The program that reads the sensors with administrator rights is a file of its own beside
+# PC Pulse. The test only looks for it: it never starts it and never presses its switch,
+# either of which would bring up Windows' administrator prompt.
+$reader = Join-Path (Split-Path (Resolve-Path $Exe) -Parent) 'PCPulseSensorReader.exe'
+Check 'the sensor reader sits beside PC Pulse' (Test-Path $reader)
 $appArgs = @()
 if ($Windowed) { $appArgs += '--windowed' }
 if ($Display) { $appArgs += '--display', $Display }
@@ -394,10 +400,15 @@ Start-Sleep 1.5
 Check 'close hides the window' (-not [W]::IsWindowVisible($win))
 Check 'close keeps the app running' (-not (Get-Process -Id $id -ErrorAction SilentlyContinue).HasExited)
 
-# A second launch exits at once and brings the first copy's window back.
-$second = Start-Process $Exe -PassThru
+# A second launch exits at once and brings the first copy's window back. It gets the test's own
+# settings file and startup key too: should it ever fail to find the first copy and stay, it
+# must not read the user's settings (which may ask for administrator rights) or their Run key.
+$second = Start-Process $Exe -ArgumentList @('--mute', '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey) -PassThru
 $exited = $second.WaitForExit(5000)
+if (-not $exited) { Stop-Process -Id $second.Id -ErrorAction SilentlyContinue }
 Start-Sleep 1.5
+Remove-Item $settingsFile -ErrorAction SilentlyContinue
+Remove-Item "HKCU:\$startupKey" -Recurse -ErrorAction SilentlyContinue
 Check 'second launch exits' $exited
 Check 'second launch shows the hidden window' ([W]::IsWindowVisible($win))
 Check 'still one PCPulse process' (@(Get-Process PCPulse).Count -eq 1)
@@ -407,7 +418,7 @@ Stop-Process -Id $id
 
 # An alarm: PC Pulse is started with its clock a few seconds before one, and without its sound.
 '{ "clock": { "alarmTimes": ["15:00"] } }' | Set-Content $settingsFile
-$alarmArgs = @('--mute', '--clock-time', ((Get-Date).ToString('yyyy-MM-dd') + 'T14:59:50'), '--settings', ('"{0}"' -f $settingsFile))
+$alarmArgs = @('--mute', '--clock-time', ((Get-Date).ToString('yyyy-MM-dd') + 'T14:59:50'), '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey)
 if ($Windowed) { $alarmArgs += '--windowed' }
 if ($Display) { $alarmArgs += '--display', $Display }
 $main = Start-Process $Exe -ArgumentList $alarmArgs -PassThru
@@ -442,5 +453,6 @@ Check 'Dismiss puts the header back' ($null -ne $dismiss -and $null -eq (Find-Bu
 Check 'and closes the alarm''s window' ($null -eq (Find-Window 'PC Pulse alarm'))
 Check 'still running after the alarm' (-not $main.HasExited)
 Remove-Item $settingsFile -ErrorAction SilentlyContinue
+Remove-Item "HKCU:\$startupKey" -Recurse -ErrorAction SilentlyContinue
 if (-not $main.HasExited) { Stop-Process -Id $id }
 $results

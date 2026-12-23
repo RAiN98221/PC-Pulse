@@ -142,6 +142,18 @@ public sealed class NetworkStats
 
     public NetworkHistory GetHistory(int networkIndex) => Resolve(networkIndex).History;
 
+    /// <summary>Forgets the samples so far, for when sampling starts again after a pause. Called between samples.</summary>
+    public void ClearHistory()
+    {
+        _allAdaptersHistory.Sent.Clear();
+        _allAdaptersHistory.Received.Clear();
+        foreach (var history in _history.Values)
+        {
+            history.Sent.Clear();
+            history.Received.Clear();
+        }
+    }
+
     /// <summary>Gets the link speed in bits per second; for all adapters, the combined speed.</summary>
     public double GetLinkSpeed(int networkIndex) => Resolve(networkIndex).LinkSpeed;
 

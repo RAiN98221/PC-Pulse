@@ -808,7 +808,7 @@
                                 <TextBlock Style="{StaticResource RowIconStyle}" Text="&#xE9CA;" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
                                     <TextBlock Text="All temperature sensors" Style="{StaticResource LabelStyle}" />
-                                    <TextBlock Text="Shows the CPU and hard drives too. Windows asks for administrator rights each time PC Pulse starts; only a small reader gets them, not the dashboard. The CPU also needs the PawnIO driver (pawnio.eu)."
+                                    <TextBlock Text="Shows the CPU and hard drives too. Windows asks for administrator rights each time PC Pulse starts; only a small reader gets them, not the dashboard. PC Pulse has to be in a folder only administrators can change, such as Program Files. The CPU also needs the PawnIO driver (pawnio.eu)."
                                                Style="{StaticResource HintStyle}" />
                                 </StackPanel>
                                 <ToggleButton x:Name="SensorsSwitch" Grid.Column="2" Style="{StaticResource SwitchStyle}"

@@ -83,6 +83,13 @@ public sealed class SettingsStore(string path)
     public string Path { get; } = path;
 
     /// <summary>
+    /// Gets where the settings file was kept when <see cref="Load"/> couldn't make sense of it, as
+    /// after a slip in an edit by hand. The defaults are used then, and the next save would
+    /// otherwise be the end of what the file held. Null when the file was read or there was none.
+    /// </summary>
+    public string? UnreadableCopy { get; private set; }
+
+    /// <summary>
     /// The store for a run started with <paramref name="args"/>: the file after <c>--settings</c>,
     /// which tests use to leave the real settings alone, or else <see cref="DefaultPath"/>.
     /// </summary>
@@ -107,9 +114,28 @@ public sealed class SettingsStore(string path)
                 ? (JsonSerializer.Deserialize(File.ReadAllText(Path), AppSettingsJson.Default.AppSettings) ?? new AppSettings()).Normalized()
                 : new AppSettings();
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        catch (JsonException)
+        {
+            UnreadableCopy = KeepUnreadable();
+            return new AppSettings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return new AppSettings();
+        }
+    }
+
+    private string? KeepUnreadable()
+    {
+        try
+        {
+            var copy = Path + ".unreadable";
+            File.Copy(Path, copy, overwrite: true);
+            return copy;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

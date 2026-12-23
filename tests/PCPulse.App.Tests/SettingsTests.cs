@@ -215,6 +215,57 @@ public class AppSettingsTests
     }
 
     [TestMethod]
+    public void AFileThatCannotBeReadIsKeptBeforeTheDefaultsReplaceIt()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"pcpulse-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            // No file, or one that reads: nothing to keep.
+            var store = new SettingsStore(path);
+            Assert.AreEqual(new AppSettings(), store.Load());
+            Assert.IsNull(store.UnreadableCopy);
+            Assert.IsTrue(store.Save(new AppSettings { Theme = AppTheme.Dark }));
+            store = new SettingsStore(path);
+            Assert.AreEqual(AppTheme.Dark, store.Load().Theme);
+            Assert.IsNull(store.UnreadableCopy);
+
+            // A slip in an edit by hand: the defaults are used, and what the file held is kept beside it.
+            const string Damaged = """{ "theme": "Light", "clock": { "alarmTimes": ["07:00" } }""";
+            File.WriteAllText(path, Damaged);
+            store = new SettingsStore(path);
+            Assert.AreEqual(new AppSettings(), store.Load());
+            Assert.AreEqual(path + ".unreadable", store.UnreadableCopy);
+            Assert.IsTrue(store.Save(new AppSettings()));
+            Assert.AreEqual(Damaged, File.ReadAllText(path + ".unreadable"), "the next save doesn't touch the copy");
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(path + ".unreadable");
+        }
+    }
+
+    [TestMethod]
+    public void AScheduleWrittenByHandWithoutItsDaysStillLoads()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"pcpulse-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """{ "clock": { "schedule": { "start": "09:00", "end": "17:00" } } }""");
+            var schedule = new SettingsStore(path).Load().Clock.Schedule;
+            Assert.IsNotNull(schedule);
+            Assert.IsNotNull(schedule.Days);
+            Assert.IsEmpty(schedule.Days);
+            Assert.AreEqual(string.Empty, schedule.BreakStart);
+            Assert.AreEqual("Select at least one workday.", schedule.Error());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
     public void AnOlderFileLoadsWithTheDefaults()
     {
         var path = Path.Combine(Path.GetTempPath(), $"pcpulse-test-{Guid.NewGuid():N}.json");
@@ -255,6 +306,7 @@ public class AppSettingsTests
         finally
         {
             File.Delete(path);
+            File.Delete(path + ".unreadable");
         }
     }
 
@@ -374,7 +426,14 @@ public class DisplayChoicesTests
             using var parent = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\PCPulse.Tests");
             if (parent is { SubKeyCount: 0, ValueCount: 0 })
             {
-                Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\PCPulse.Tests", throwOnMissingSubKey: false);
+                try
+                {
+                    Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(@"Software\PCPulse.Tests", throwOnMissingSubKey: false);
+                }
+                catch (InvalidOperationException)
+                {
+                    // Another test made its key in here in the meantime; that one tidies up.
+                }
             }
         }
     }
@@ -399,7 +458,14 @@ public class StartupRegistrationTests
         using var parent = Registry.CurrentUser.OpenSubKey(@"Software\PCPulse.Tests");
         if (parent is { SubKeyCount: 0, ValueCount: 0 })
         {
-            Registry.CurrentUser.DeleteSubKey(@"Software\PCPulse.Tests", throwOnMissingSubKey: false);
+            try
+            {
+                Registry.CurrentUser.DeleteSubKey(@"Software\PCPulse.Tests", throwOnMissingSubKey: false);
+            }
+            catch (InvalidOperationException)
+            {
+                // Another test made its key in here in the meantime; that one tidies up.
+            }
         }
     }
 

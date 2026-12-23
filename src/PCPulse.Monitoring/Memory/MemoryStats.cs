@@ -79,6 +79,9 @@ public sealed class MemoryStats : PerformanceCounterSourceBase, IDisposable
     /// <summary>Gets the usage history in percent, one value per sample.</summary>
     public SampleHistory History { get; } = new();
 
+    /// <summary>Forgets the samples so far, for when sampling starts again after a pause.</summary>
+    public void ClearHistory() => History.Clear();
+
     public void GetData()
     {
         Windows.Win32.System.SystemInformation.MEMORYSTATUSEX memStatus = default;

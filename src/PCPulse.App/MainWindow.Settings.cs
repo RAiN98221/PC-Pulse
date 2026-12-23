@@ -69,7 +69,15 @@ public sealed partial class MainWindow
         UpdateSettings(settings => settings with { DisplayId = displayId, DisplayAt = moved ? null : settings.DisplayAt });
         if (moved && _wanted && !_quitting)
         {
-            Place(orInAWindow: false, activate: false);
+            if (_fullScreen)
+            {
+                Place(orInAWindow: false, activate: false);
+            }
+            else if (DisplayInfo.Find(Displays.GetAll(), displayId) is { } display)
+            {
+                // Out of full screen the choice moves the window there, and full screen then fills that display.
+                MoveWindowTo(display);
+            }
         }
     }
 

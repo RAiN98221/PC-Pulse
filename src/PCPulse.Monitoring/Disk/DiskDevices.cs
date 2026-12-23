@@ -29,6 +29,9 @@ public static class DiskDevices
     /// <summary>Returns the kind of disk <paramref name="diskNumber"/>. It's read once, since it doesn't change.</summary>
     public static DiskDeviceInfo Get(int diskNumber) => Cache.GetOrAdd(diskNumber, Read);
 
+    /// <summary>Forgets what was read: a disk was plugged in or out, and a number may now be another disk's.</summary>
+    public static void Forget() => Cache.Clear();
+
     /// <summary>Returns the name of a bus type, such as NVMe, or null for buses Task Manager doesn't name.</summary>
     internal static string? GetBusName(STORAGE_BUS_TYPE busType) => busType switch
     {

@@ -56,9 +56,10 @@ edition (2.2.0 or newer). PC Pulse ships the official signed IntelMSR module and
 reads two registers with it, the package temperature and its limit.
 
 **How administrator rights are used.** Nothing starts elevated by itself. With
-"All temperature sensors" on, the dashboard asks Windows to start a second copy
-of itself as a reader (`--sensor-helper`) through the administrator prompt, each
-time PC Pulse starts. The reader takes no input, writes no files, sends its
+"All temperature sensors" on, the dashboard asks Windows to start a reader
+through the administrator prompt, each time PC Pulse starts. Until 2026-12-23
+the reader was a second copy of PC Pulse; it is now a program of its own,
+`PCPulseSensorReader.exe`, compiled to native code (see After the plan). The reader takes no input, writes no files, sends its
 readings to the dashboard over a pipe and ends with it. The dashboard never has
 administrator rights. Hard drives are read from SMART data, once a minute, and
 not while spun down.
@@ -72,10 +73,38 @@ Memory was dropped from the temperature list on 2026-12-23: nothing in PC Pulse
 reads memory modules (it would take SMBus access, and many modules have no
 sensor), so a row that could only ever show a dash was removed.
 
-Still open: where PC Pulse should be installed, since a program that asks for
-administrator rights is safest in a folder only administrators can write to.
+**Decided 2026-12-23: where PC Pulse is installed.** A program that asks for
+administrator rights is only safe in a folder only administrators can write to.
+PC Pulse checks that itself and asks for nothing from any other folder;
+`tools/Install-PCPulse.ps1` copies a build to `C:\Program Files\PC Pulse`.
 
 ## After the plan
+
+- **2026-12-23, review of the whole code.** A code and security review found two
+  ways a program already running as the user could have got administrator
+  rights through PC Pulse's prompt, and twelve bugs. All are fixed:
+  - The reader with administrator rights is a separate program compiled to
+    native code, so nothing in the user's environment can make it load other
+    code, and PC Pulse.exe itself has no reader mode any more.
+  - PC Pulse asks for administrator rights only from a folder that only
+    administrators can change, and says so otherwise. `tools/Install-PCPulse.ps1`
+    copies a build to Program Files.
+  - A reader that can't be started or that stops is reported instead of leaving
+    two dashes without a word, and a reader whose dashboard has gone notices
+    within a second.
+  - Full screen: the button works on its first press in the window PC Pulse
+    opens when the dashboard's display is missing; "the main display" stays the
+    chosen screen after a round trip; choosing a screen in the settings moves
+    the ordinary window too; a window saved on a display with another scaling
+    comes back at its own size.
+  - Monitoring: histories start again after a view was hidden for a while;
+    drives plugged in or removed are picked up; the Disk and Network pages
+    remember the device, not its place in the list; sizes are written the same
+    in every region.
+  - Settings: a file that can't be read is kept as `settings.json.unreadable`
+    and reported; a schedule written by hand without its days no longer stops
+    the settings window from opening.
+  - The smoke test's second launch uses the test's own settings and startup key.
 
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the

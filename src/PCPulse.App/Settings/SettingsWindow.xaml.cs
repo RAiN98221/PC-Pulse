@@ -522,7 +522,20 @@ public sealed partial class SettingsWindow : Window
     {
         var on = SensorsSwitch.IsChecked == true;
         _dashboard.UpdateSettings(settings => settings with { AllTemperatureSensors = on });
-        ShowToast(on ? "Windows will ask for administrator rights" : "Only the sensors any program can read are shown");
+        if (!on)
+        {
+            ShowToast("Only the sensors any program can read are shown");
+            return;
+        }
+
+        // The app asks for nothing from a folder others than administrators can change; say which it is.
+        _ = Task.Run(() =>
+        {
+            var safe = ProgramFolder.FirstUnsafePath(AppContext.BaseDirectory) is null;
+            DispatcherQueue.TryEnqueue(() => ShowToast(safe
+                ? "Windows will ask for administrator rights"
+                : "Move PC Pulse to a folder only administrators can change first"));
+        });
     }
 
     private void OnDiskChosen(object sender, SelectionChangedEventArgs e)

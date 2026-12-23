@@ -32,11 +32,11 @@ public sealed partial class MainWindow
     private TemperaturesPage? _temperaturesPage;
     private ClockPage? _clockPage;
 
-    // Which disk and network their pages show. A page opens on the one its card shows, which
-    // is what None stands for until the disks and networks have been listed.
-    private const int None = -1;
-    private int _diskIndex = None;
-    private int _networkIndex = None;
+    // Which disk and network their pages show: the disk by its number and the network by its
+    // adapter's id, so that plugging a device in or out can't put another one on the page.
+    // Null stands for the one the card shows, which is what a page opens on.
+    private int? _diskShown;
+    private string? _networkShown;
 
     private bool LightTheme => Content is FrameworkElement { ActualTheme: ElementTheme.Light };
 
@@ -56,8 +56,8 @@ public sealed partial class MainWindow
         };
         var from = _view;
         _view = page is null ? DashboardView.Overview : view;
-        _diskIndex = None;
-        _networkIndex = None;
+        _diskShown = null;
+        _networkShown = null;
 
         PageHost.Children.Clear();
         if (page is not null)
@@ -104,7 +104,8 @@ public sealed partial class MainWindow
     {
         if (_monitor.Disk is { } disks)
         {
-            _diskIndex = step(disks, ShownDiskIndex(disks));
+            var index = step(disks, ShownDiskIndex(disks));
+            _diskShown = DiskVolumes.TryGetDiskNumber(disks.GetInstanceName(index), out var number) ? number : null;
             UpdateView();
         }
     }
@@ -129,7 +130,7 @@ public sealed partial class MainWindow
     {
         if (_monitor.Network is { } networks)
         {
-            _networkIndex = step(networks, ShownNetworkIndex(networks));
+            _networkShown = networks.GetNetworkId(step(networks, ShownNetworkIndex(networks)));
             UpdateView();
         }
     }
@@ -138,12 +139,40 @@ public sealed partial class MainWindow
     private int CardNetworkIndex(NetworkStats networks) =>
         _settings.NetworkAdapterId is { } id ? Math.Max(0, networks.GetNetworkIndex(id)) : 0;
 
-    // A disk or an adapter can be unplugged while its page is showing.
-    private int ShownDiskIndex(DiskStats disks) =>
-        _diskIndex = _diskIndex == None ? CardDiskIndex(disks) : Math.Clamp(_diskIndex, 0, Math.Max(0, disks.Count - 1));
+    // A disk or an adapter can be unplugged while its page is showing: the page then goes back to the card's.
+    private int ShownDiskIndex(DiskStats disks)
+    {
+        if (_diskShown is { } wanted)
+        {
+            for (var index = 0; index < disks.Count; index++)
+            {
+                if (DiskVolumes.TryGetDiskNumber(disks.GetInstanceName(index), out var number) && number == wanted)
+                {
+                    return index;
+                }
+            }
 
-    private int ShownNetworkIndex(NetworkStats networks) =>
-        _networkIndex = _networkIndex == None ? CardNetworkIndex(networks) : Math.Clamp(_networkIndex, 0, Math.Max(0, networks.Count - 1));
+            _diskShown = null;
+        }
+
+        return CardDiskIndex(disks);
+    }
+
+    private int ShownNetworkIndex(NetworkStats networks)
+    {
+        if (_networkShown is { } id)
+        {
+            var index = networks.GetNetworkIndex(id);
+            if (index >= 0)
+            {
+                return index;
+            }
+
+            _networkShown = null;
+        }
+
+        return CardNetworkIndex(networks);
+    }
 
     // These two run on a background thread: they ask Windows about the device and its volumes.
     private static DiskDetails ReadDiskDetails(string instanceName) => new(

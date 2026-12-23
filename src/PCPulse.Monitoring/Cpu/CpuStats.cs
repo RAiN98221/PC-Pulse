@@ -74,6 +74,9 @@ public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
     /// <summary>Gets the utilization history in percent, one value per sample.</summary>
     public SampleHistory History { get; } = new();
 
+    /// <summary>Forgets the samples so far, for when sampling starts again after a pause.</summary>
+    public void ClearHistory() => History.Clear();
+
     /// <summary>Gets each logical processor's utilization in percent; empty unless details are requested.</summary>
     public float[] CoreUsage { get; private set; } = [];
 

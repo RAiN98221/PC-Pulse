@@ -48,6 +48,11 @@ public partial class App : Application
         _tray = new Tray(ShowMainWindow, ShowSettings, () => _window.SetFullScreen(!_window.FullScreen), Quit, _window.FullScreen);
         _window.FullScreenChanged += (_, _) => _tray?.SetFullScreen(_window.FullScreen);
         _window.SettingsRequested += (_, _) => ShowSettings();
+        if (_settings.UnreadableCopy is { } copy)
+        {
+            CrashLog.Note($"The settings file could not be read; the defaults are used. It was kept as {copy}", null);
+            _tray.Notify("Settings", $"The settings file could not be read, so PC Pulse started with its defaults. What it held was kept as {Path.GetFileName(copy)}.");
+        }
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 
         // Besides the dashboard's banner, an alarm shows a notification and, unless turned off, a small window.
@@ -67,6 +72,8 @@ public partial class App : Application
         _subscriptions.Add(_monitor.Subscribe(Metric.Memory));
 
         _window.ShowAtStartup();
+
+        _sensors.Ended += (_, _) => _dispatcher.TryEnqueue(OnSensorReaderEnded);
 
         // "All temperature sensors": asked for now, and again whenever the setting is turned on.
         _window.SettingsChanged += (_, _) => ApplySensorsSetting();
@@ -143,14 +150,33 @@ public partial class App : Application
                 }
                 else if (outcome != ElevatedStart.Started)
                 {
-                    _tray?.Notify(
-                        "Temperature sensors",
-                        outcome == ElevatedStart.Declined
-                            ? "Windows' prompt was declined, so the CPU and hard drive temperatures stay hidden. PC Pulse asks again when it next starts."
-                            : "The reader for the CPU and hard drive temperatures couldn't be started.");
+                    _tray?.Notify("Temperature sensors", SensorsMessage(outcome));
                 }
             });
         });
+    }
+
+    private static string SensorsMessage(ElevatedStart outcome) => outcome switch
+    {
+        ElevatedStart.Declined =>
+            "Windows' prompt was declined, so the CPU and hard drive temperatures stay hidden. PC Pulse asks again when it next starts.",
+        ElevatedStart.UnsafeFolder =>
+            "PC Pulse has to be in a folder only administrators can change, such as Program Files, before it asks for administrator rights. The CPU and hard drive temperatures stay hidden.",
+        ElevatedStart.NoConnection =>
+            "The sensor reader started but could not reach the dashboard, so the CPU and hard drive temperatures stay hidden. The prompt has to be approved from your own account.",
+        _ => "The reader for the CPU and hard drive temperatures couldn't be started.",
+    };
+
+    // The reader went away while the setting is on: say so, since the readings stop without a sign.
+    private void OnSensorReaderEnded()
+    {
+        if (_sensorsOn)
+        {
+            _sensors.Stop();
+            _tray?.Notify(
+                "Temperature sensors",
+                "The sensor reader has stopped, so the CPU and hard drive temperatures are hidden. Turn All temperature sensors off and on again to restart it.");
+        }
     }
 
     private void ShowMainWindow() => _window?.ShowAndActivate();

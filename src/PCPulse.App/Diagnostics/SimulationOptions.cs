@@ -54,7 +54,16 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
 
     /// <summary>Returns the sensors as the dashboard is to show them.</summary>
     public IReadOnlyList<TemperatureSensor> Apply(IReadOnlyList<TemperatureSensor> sensors) =>
-        AddDegrees == 0
-            ? sensors
-            : sensors.Select(sensor => new TemperatureSensor(sensor.Kind, sensor.Index, sensor.Name, sensor.Limits, sensor.Availability, sensor.Celsius + AddDegrees) { Device = sensor.Device }).ToArray();
+        AddDegrees == 0 ? sensors : sensors.Select(Warmer).ToArray();
+
+    private TemperatureSensor Warmer(TemperatureSensor sensor)
+    {
+        var warmer = new TemperatureSensor(sensor.Kind, sensor.Index, sensor.Name, sensor.Limits, sensor.Availability, sensor.Celsius + AddDegrees) { Device = sensor.Device };
+        foreach (var celsius in sensor.History.Snapshot())
+        {
+            warmer.History.Add(celsius + AddDegrees);
+        }
+
+        return warmer;
+    }
 }

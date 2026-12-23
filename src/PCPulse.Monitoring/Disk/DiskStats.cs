@@ -102,6 +102,42 @@ public sealed class DiskStats : PerformanceCounterSourceBase, IDisposable
     /// <summary>Gets the number of physical disks.</summary>
     public int Count => _disks.Count;
 
+    /// <summary>
+    /// Lists the physical disks Windows has now, by their counter names such as <c>0 C: D:</c>, in
+    /// a fixed order. Null if they can't be listed.
+    /// </summary>
+    public static string[]? ReadInstanceNames()
+    {
+        try
+        {
+            if (!PerformanceCounterCategory.Exists("PhysicalDisk"))
+            {
+                return [];
+            }
+
+            var names = new PerformanceCounterCategory("PhysicalDisk").GetInstanceNames()
+                .Where(static name => !string.Equals(name, "_Total", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            Array.Sort(names, CompareInstanceNames);
+            return names;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Forgets the samples so far, for when sampling starts again after a pause.</summary>
+    public void ClearHistory()
+    {
+        foreach (var disk in _disks)
+        {
+            disk.History.ActiveTime.Clear();
+            disk.History.Read.Clear();
+            disk.History.Write.Clear();
+        }
+    }
+
     public void GetData()
     {
         foreach (var disk in _disks)

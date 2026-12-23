@@ -35,6 +35,9 @@ public sealed partial class MainWindow : Window
     // Whether the dashboard fills its display. The command line's --windowed wins over the saved
     // choice until the user picks another.
     private bool _fullScreen;
+
+    // What FullScreenChanged last told the button and the tray menu.
+    private bool _shownFullScreen;
     private bool _wanted = true;
     private bool _windowPlaced;
     private bool _quitting;
@@ -52,6 +55,7 @@ public sealed partial class MainWindow : Window
         _monitor = monitor;
         _displayId = options.DisplayFor(_settings.DisplayId);
         _fullScreen = !options.Windowed && _settings.FullScreen;
+        _shownFullScreen = _fullScreen;
         _theme = options.ThemeFor(_settings.Theme);
         InitializeComponent();
         ApplyTheme();
@@ -66,7 +70,7 @@ public sealed partial class MainWindow : Window
             {
                 if (e.Key == VirtualKey.F11)
                 {
-                    SetFullScreen(!_fullScreen);
+                    SetFullScreen(!FullScreen);
                     e.Handled = true;
                 }
                 else
@@ -117,6 +121,11 @@ public sealed partial class MainWindow : Window
                 ShowClock();
             }
 
+            if (args.DidVisibilityChange || args.DidPresenterChange)
+            {
+                ReportFullScreen();
+            }
+
             // The ordinary window is remembered where the user leaves it, once it has stopped moving.
             if ((args.DidPositionChange || args.DidSizeChange) && IsOrdinaryWindow)
             {
@@ -136,8 +145,11 @@ public sealed partial class MainWindow : Window
     /// <summary>Gets whether the dashboard is on screen, not closed to the notification area.</summary>
     public bool IsShowing => AppWindow.IsVisible;
 
-    /// <summary>Gets whether the dashboard is set to fill its display, as opposed to being an ordinary window.</summary>
-    public bool FullScreen => _fullScreen;
+    /// <summary>
+    /// Gets whether the dashboard fills a display: as it shows now, or while it is hidden, as it is
+    /// set to. The two differ when it was opened in a window because its display is away.
+    /// </summary>
+    public bool FullScreen => AppWindow.IsVisible && !_quitting ? IsFullScreen : _fullScreen;
 
     /// <summary>Raised when the dashboard has gone into or out of full screen.</summary>
     public event EventHandler? FullScreenChanged;
@@ -154,7 +166,8 @@ public sealed partial class MainWindow : Window
     /// </summary>
     public void SetFullScreen(bool on)
     {
-        if (on == _fullScreen)
+        // Asked to fill the display while set to but showing in a window, it still has to act.
+        if (on == _fullScreen && on == FullScreen)
         {
             return;
         }
@@ -162,19 +175,24 @@ public sealed partial class MainWindow : Window
         _fullScreen = on;
         if (on)
         {
-            // The display the window is on becomes the dashboard's display.
+            // The display the window is on becomes the dashboard's display. If that is the one
+            // chosen already, the choice stays as it was made, "primary" included.
             var window = IsOrdinaryWindow ? CurrentBounds() : null;
-            var display = AppWindow.IsVisible ? DisplayInfo.At(Displays.GetAll(), CurrentBounds().Centre) : null;
-            if (display is { SavedId.Length: > 0 })
+            var displays = Displays.GetAll();
+            var display = AppWindow.IsVisible ? DisplayInfo.At(displays, CurrentBounds().Centre) : null;
+            var other = display is { SavedId.Length: > 0 } && display != DisplayInfo.Find(displays, _displayId, _settings.DisplayAt)
+                ? display
+                : null;
+            if (other is not null)
             {
-                _displayId = display.SavedId;
+                _displayId = other.SavedId;
             }
 
             UpdateSettings(settings => settings with
             {
                 FullScreen = true,
-                DisplayId = display is { SavedId.Length: > 0 } ? display.SavedId : settings.DisplayId,
-                DisplayAt = display is null ? settings.DisplayAt : new ScreenPoint(display.X, display.Y),
+                DisplayId = other is null ? settings.DisplayId : other.SavedId,
+                DisplayAt = other is null ? settings.DisplayAt : new ScreenPoint(other.X, other.Y),
                 Window = window ?? settings.Window,
             });
         }
@@ -189,7 +207,25 @@ public sealed partial class MainWindow : Window
             Place(orInAWindow: false, activate: true);
         }
 
-        FullScreenChanged?.Invoke(this, EventArgs.Empty);
+        ReportFullScreen();
+    }
+
+    private void ReportFullScreen()
+    {
+        if (FullScreen != _shownFullScreen)
+        {
+            _shownFullScreen = FullScreen;
+            FullScreenChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Moves the ordinary window to a display chosen in the settings, to the middle of it.</summary>
+    private void MoveWindowTo(DisplayInfo display)
+    {
+        if (IsOrdinaryWindow && DisplayInfo.At(Displays.GetAll(), CurrentBounds().Centre) != display)
+        {
+            CentreOn(display);
+        }
     }
 
     private WindowBounds CurrentBounds() => new(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
@@ -278,6 +314,8 @@ public sealed partial class MainWindow : Window
         {
             AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         }
+
+        ReportFullScreen();
     }
 
     /// <summary>Puts the window over the display, without a frame, ready to go full screen there.</summary>
@@ -322,26 +360,37 @@ public sealed partial class MainWindow : Window
         if (_settings.Window is { } saved && saved.IsReachableOn(displays)
             && (here is null || DisplayInfo.At(displays, saved.Centre) == here))
         {
-            // Where it was left.
-            AppWindow.MoveAndResize(new RectInt32(saved.X, saved.Y, saved.Width, saved.Height));
+            // Where it was left. On the way to a display with another scaling Windows resizes the
+            // window to match; asked again once it is there, the window takes the size as given.
+            var bounds = new RectInt32(saved.X, saved.Y, saved.Width, saved.Height);
+            AppWindow.MoveAndResize(bounds);
+            if (AppWindow.Size != new SizeInt32(bounds.Width, bounds.Height) || AppWindow.Position != new PointInt32(bounds.X, bounds.Y))
+            {
+                AppWindow.MoveAndResize(bounds);
+            }
         }
         else
         {
-            // Centred on that display, or on the main one, and no larger than nine tenths of the room there.
-            var area = here is null
-                ? DisplayArea.Primary.WorkArea
-                : DisplayArea.GetFromPoint(new PointInt32(here.X + (here.Width / 2), here.Y + (here.Height / 2)), DisplayAreaFallback.Primary).WorkArea;
-            AppWindow.Move(new PointInt32(area.X, area.Y));
-            var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
-            var fit = Math.Min(1.0, Math.Min(area.Width * 0.9 / (WindowedWidth * scale), area.Height * 0.9 / (WindowedHeight * scale)));
-            AppWindow.ResizeClient(new SizeInt32((int)(WindowedWidth * scale * fit), (int)(WindowedHeight * scale * fit)));
-            var size = AppWindow.Size;
-            AppWindow.Move(new PointInt32(
-                area.X + Math.Max(0, (area.Width - size.Width) / 2),
-                area.Y + Math.Max(0, (area.Height - size.Height) / 2)));
+            CentreOn(here);
         }
 
         _windowPlaced = true;
+    }
+
+    /// <summary>Centres the window on a display, or on the main one, no larger than nine tenths of the room there.</summary>
+    private void CentreOn(DisplayInfo? display)
+    {
+        var area = display is null
+            ? DisplayArea.Primary.WorkArea
+            : DisplayArea.GetFromPoint(new PointInt32(display.X + (display.Width / 2), display.Y + (display.Height / 2)), DisplayAreaFallback.Primary).WorkArea;
+        AppWindow.Move(new PointInt32(area.X, area.Y));
+        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        var fit = Math.Min(1.0, Math.Min(area.Width * 0.9 / (WindowedWidth * scale), area.Height * 0.9 / (WindowedHeight * scale)));
+        AppWindow.ResizeClient(new SizeInt32((int)(WindowedWidth * scale * fit), (int)(WindowedHeight * scale * fit)));
+        var size = AppWindow.Size;
+        AppWindow.Move(new PointInt32(
+            area.X + Math.Max(0, (area.Width - size.Width) / 2),
+            area.Y + Math.Max(0, (area.Height - size.Height) / 2)));
     }
 
     [DllImport("user32.dll")]

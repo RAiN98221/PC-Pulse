@@ -14,7 +14,9 @@ public sealed class ElevatedSensorFeed : IElevatedReadings, IDisposable
     private readonly ElevatedReadingTable _table;
     private readonly CancellationTokenSource _stop = new();
     private readonly NamedPipeServerStream _pipe;
+    private readonly ManualResetEventSlim _settled = new(false);
     private volatile bool _connected;
+    private volatile bool _closing;
 
     public ElevatedSensorFeed()
     {
@@ -33,6 +35,12 @@ public sealed class ElevatedSensorFeed : IElevatedReadings, IDisposable
     /// <summary>Gets whether the administrator part was connected and has gone.</summary>
     public bool HasEnded { get; private set; }
 
+    /// <summary>Raised, on another thread, when the administrator part goes away while the dashboard still listens.</summary>
+    public event EventHandler? Ended;
+
+    /// <summary>Waits for the administrator part to connect; false if it has not by then, or has already gone.</summary>
+    public bool WaitForConnection(TimeSpan timeout) => _settled.Wait(timeout) && _connected;
+
     public bool TryGet(TemperatureSensorKind kind, int index, out ElevatedReading reading)
     {
         reading = default;
@@ -41,6 +49,7 @@ public sealed class ElevatedSensorFeed : IElevatedReadings, IDisposable
 
     public void Dispose()
     {
+        _closing = true;
         _stop.Cancel();
         _pipe.Dispose();
         _stop.Dispose();
@@ -52,6 +61,7 @@ public sealed class ElevatedSensorFeed : IElevatedReadings, IDisposable
         {
             await _pipe.WaitForConnectionAsync(_stop.Token).ConfigureAwait(false);
             _connected = true;
+            _settled.Set();
 
             // Lines are put together by hand so that a sender can't make this grow without end.
             var buffer = new byte[256];
@@ -99,9 +109,15 @@ public sealed class ElevatedSensorFeed : IElevatedReadings, IDisposable
         }
         finally
         {
-            HasEnded = _connected;
+            var wasConnected = _connected;
+            HasEnded = wasConnected;
             _connected = false;
             _table.Clear();
+            _settled.Set();
+            if (wasConnected && !_closing)
+            {
+                Ended?.Invoke(this, EventArgs.Empty);
+            }
         }
     }
 }

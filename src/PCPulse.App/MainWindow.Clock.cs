@@ -72,8 +72,8 @@ public sealed partial class MainWindow
         ProgressDay.AlarmDismissed += (_, _) => DismissAlarm();
         ProgressDay.SettingsRequested += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
         ProgressDay.FullScreenRequested += (_, on) => SetFullScreen(on);
-        ProgressDay.IsFullScreen = _fullScreen;
-        FullScreenChanged += (_, _) => ProgressDay.IsFullScreen = _fullScreen;
+        ProgressDay.IsFullScreen = FullScreen;
+        FullScreenChanged += (_, _) => ProgressDay.IsFullScreen = FullScreen;
         SystemEvents.TimeChanged += OnTimeChanged;
         CheckAlarms();
         ShowClock();

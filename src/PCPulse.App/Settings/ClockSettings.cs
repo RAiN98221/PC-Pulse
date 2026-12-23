@@ -44,8 +44,20 @@ public sealed record ClockSettings
     public ClockSettings Normalized()
     {
         var worldClocks = WorldClockList.Normalized(WorldClocks);
-        return AlarmTimes is null || AlarmSound is null || !ReferenceEquals(worldClocks, WorldClocks)
-            ? this with { AlarmTimes = AlarmTimes ?? Array.Empty<string>(), AlarmSound = AlarmSound ?? "classic", WorldClocks = worldClocks }
+
+        // A schedule written by hand may lack its days or a time; the pages expect them to be there.
+        var schedule = Schedule is { } set && (set.Days is null || set.Start is null || set.End is null || set.BreakStart is null || set.BreakEnd is null)
+            ? set with
+            {
+                Days = set.Days ?? Array.Empty<int>(),
+                Start = set.Start ?? string.Empty,
+                End = set.End ?? string.Empty,
+                BreakStart = set.BreakStart ?? string.Empty,
+                BreakEnd = set.BreakEnd ?? string.Empty,
+            }
+            : Schedule;
+        return AlarmTimes is null || AlarmSound is null || !ReferenceEquals(worldClocks, WorldClocks) || !ReferenceEquals(schedule, Schedule)
+            ? this with { AlarmTimes = AlarmTimes ?? Array.Empty<string>(), AlarmSound = AlarmSound ?? "classic", WorldClocks = worldClocks, Schedule = schedule }
             : this;
     }
 

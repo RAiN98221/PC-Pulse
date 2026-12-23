@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The only part of PC Pulse that runs as administrator: a small program of its own that reads
+       the processor's and the hard drives' temperatures and writes them to the dashboard's pipe.
+       It is compiled to native code, so it has no .NET runtime that could be told, through a
+       variable in the user's environment, to load other code into an administrator's process. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>PCPulseSensorReader</AssemblyName>
+    <RootNamespace>PCPulse.SensorReader</RootNamespace>
+    <AssemblyTitle>PC Pulse sensor reader</AssemblyTitle>
+    <Description>PC Pulse sensor reader</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\PCPulse.App\Assets\PCPulse.ico</ApplicationIcon>
+
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <StackTraceSupport>false</StackTraceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PCPulse.Monitoring\PCPulse.Monitoring.csproj" />
+  </ItemGroup>
+
+</Project>

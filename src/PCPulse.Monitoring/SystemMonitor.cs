@@ -29,11 +29,21 @@ public sealed class SystemMonitor : IDisposable
 {
     private static readonly int MetricCount = Enum.GetValues<Metric>().Length;
 
+    // A history holds a minute of samples in a row. One that was left alone for longer than this, as
+    // while the dashboard was closed, would show old samples joined to new ones, so it starts again.
+    private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(5);
+
+    // How often the list of disks is compared with the one the collectors were made from.
+    private static readonly TimeSpan DiskListInterval = TimeSpan.FromSeconds(10);
+
     private readonly TimeSpan _interval;
     private readonly Lock _gate = new();
     private readonly Lock _sampleLock = new();
     private readonly int[] _subscribers = new int[MetricCount];
     private readonly bool[] _creationFailed = new bool[MetricCount];
+    private readonly long[] _lastSampled = new long[MetricCount];
+    private string[]? _diskNames;
+    private long _diskListRead;
     private readonly Timer _timer;
     private int _cpuDetailRequests;
     private bool _running;
@@ -207,6 +217,18 @@ public sealed class SystemMonitor : IDisposable
     {
         try
         {
+            var last = _lastSampled[(int)metric];
+            _lastSampled[(int)metric] = Stopwatch.GetTimestamp();
+            if (last != 0 && Stopwatch.GetElapsedTime(last) > Longest(LongestPause, _interval * 4))
+            {
+                ClearHistory(metric);
+            }
+
+            if (metric is Metric.Disk or Metric.Temperature)
+            {
+                RefreshDisks();
+            }
+
             switch (metric)
             {
                 case Metric.Cpu:
@@ -245,6 +267,69 @@ public sealed class SystemMonitor : IDisposable
             MonitorLog.Error($"Unexpected failure while sampling {metric}.", ex);
             return false;
         }
+    }
+
+    private static TimeSpan Longest(TimeSpan one, TimeSpan other) => one > other ? one : other;
+
+    private void ClearHistory(Metric metric)
+    {
+        switch (metric)
+        {
+            case Metric.Cpu:
+                _cpu?.ClearHistory();
+                break;
+            case Metric.Memory:
+                _memory?.ClearHistory();
+                break;
+            case Metric.Disk:
+                _disk?.ClearHistory();
+                break;
+            case Metric.Network:
+                _network?.ClearHistory();
+                break;
+            case Metric.Gpu:
+                _gpu?.ClearHistory();
+                break;
+            case Metric.Temperature:
+                _temperature?.ClearHistory();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The disk collectors list the disks when they are made. Plugging a drive in or out changes
+    /// that list, and a disk number can pass to another drive, so when the list has changed the
+    /// collectors are dropped here and made again from the new one by the sample that follows.
+    /// </summary>
+    private void RefreshDisks()
+    {
+        if (_diskListRead != 0 && Stopwatch.GetElapsedTime(_diskListRead) < DiskListInterval)
+        {
+            return;
+        }
+
+        _diskListRead = Stopwatch.GetTimestamp();
+        if (DiskStats.ReadInstanceNames() is not { } names)
+        {
+            return;
+        }
+
+        var changed = _diskNames is not null && !names.SequenceEqual(_diskNames, StringComparer.OrdinalIgnoreCase);
+        _diskNames = names;
+        if (!changed)
+        {
+            return;
+        }
+
+        DiskDevices.Forget();
+        var disk = _disk;
+        var temperature = _temperature;
+        Volatile.Write(ref _disk, null);
+        Volatile.Write(ref _temperature, null);
+        disk?.Dispose();
+        temperature?.Dispose();
+        _creationFailed[(int)Metric.Disk] = false;
+        _creationFailed[(int)Metric.Temperature] = false;
     }
 
     private static bool SampleWith<T>(T? collector, Action<T> sample)

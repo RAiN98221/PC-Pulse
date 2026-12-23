@@ -83,7 +83,8 @@ public static class MetricFormat
             unit++;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, value >= 100 || unit == 0 ? "{0:0} {1}" : "{0:0.#} {1}", value, SizeUnits[unit]);
+        // As every other figure on the pages: with a point, whatever the PC's region.
+        return string.Format(CultureInfo.InvariantCulture, value >= 100 || unit == 0 ? "{0:0} {1}" : "{0:0.#} {1}", value, SizeUnits[unit]);
     }
 
     /// <summary>Formats an uptime as Task Manager does: days, hours, minutes, seconds, such as <c>3:04:05:06</c>.</summary>

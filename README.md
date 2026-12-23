@@ -75,6 +75,9 @@ the dashboard (Alt+F4) keeps PC Pulse in the tray.
 - Windows 10 version 2004 (build 19041) or later; x64 (ARM64 is configured but untested)
 - To build: .NET SDK 11.0.101 or later (see `global.json`); the Windows App SDK
   and Windows SDK build tools come from NuGet
+- To publish: also Visual Studio's "Desktop development with C++" tools (the
+  Build Tools edition is enough), which .NET needs to compile the sensor reader
+  to native code. Building and testing work without them.
 
 ## Build and run
 
@@ -83,8 +86,12 @@ the dashboard (Alt+F4) keeps PC Pulse in the tray.
 dotnet build src/PCPulse.App
 src/PCPulse.App/bin/Debug/net11.0-windows10.0.26100.0/win-x64/PCPulse.exe
 
-# Release: the folder to ship, with PCPulse.exe inside
+# Release: the folder to ship, with PCPulse.exe and PCPulseSensorReader.exe inside
 dotnet publish src/PCPulse.App -c Release -r win-x64 -o publish/win-x64
+
+# Copy that folder to C:\Program Files\PC Pulse (one administrator prompt, for the copy).
+# Needed for "All temperature sensors" only; see Install and remove.
+pwsh tools/Install-PCPulse.ps1
 
 # Smoke test a build (PC Pulse must not already be running).
 # Add -Windowed on a PC without the dashboard's display.
@@ -99,14 +106,25 @@ pwsh tools/New-Release.ps1
 
 ## Install and remove
 
-There is no installer. Unzip `PCPulse-<version>-win-x64.zip` anywhere you like
-(it holds one folder, `PCPulse`) and run `PCPulse.exe`; the .NET runtime and the
-Windows App SDK are in the folder. To have it start with Windows, turn on
-**Start with Windows** in its settings. If you later move the folder, turn that
-switch off and on again.
+Unzip `PCPulse-<version>-win-x64.zip` anywhere you like (it holds one folder,
+`PCPulse`) and run `PCPulse.exe`; the .NET runtime and the Windows App SDK are
+in the folder. To have it start with Windows, turn on **Start with Windows** in
+its settings. If you later move the folder, turn that switch off and on again.
+
+**All temperature sensors** is the one thing that doesn't work from just any
+folder: before PC Pulse asks Windows for administrator rights it checks that
+only administrators could have changed its files (see Settings). For that,
+run `Install-PCPulse.ps1` from the unzipped folder (in the repository:
+`tools/Install-PCPulse.ps1`, which takes the build in `publish/win-x64`). It
+copies PC Pulse to `C:\Program Files\PC Pulse`; Windows asks for administrator
+rights once, for the copy. The script starts nothing with those rights and sets
+up nothing else: no service, no scheduled task, no registry key. Start
+`C:\Program Files\PC Pulse\PCPulse.exe` yourself afterwards. A newer version
+is installed the same way, after choosing **Quit** in the old one's tray menu.
 
 To remove it: turn **Start with Windows** off, choose **Quit** in the tray menu,
-then delete the folder and `%LOCALAPPDATA%\PCPulse` (the settings and logs).
+then delete the folder (from Program Files: `Install-PCPulse.ps1 -Remove`) and
+`%LOCALAPPDATA%\PCPulse` (the settings and logs).
 
 `tools/New-Release.ps1` takes the version from `Directory.Build.props`, or from
 `-Version 1.0.0`; `-Smoke` also runs the smoke test on the build before zipping
@@ -192,10 +210,17 @@ settings or Task Manager is respected.
 **All temperature sensors** adds the temperatures only an administrator can
 read: the CPU's and SATA drives'. It is off unless you turn it on. While it is
 on, PC Pulse asks Windows for administrator rights each time it starts, with
-Windows' own prompt; answer No and it runs as before. The rights go to a second
-copy of PC Pulse started as a reader, not to the dashboard: the reader has no
-window, takes no input, writes no files, sends its readings to the dashboard
-and ends with it. Nothing is set up that could start it without the prompt.
+Windows' own prompt; answer No and it runs as before. The rights go to a small
+program of its own, `PCPulseSensorReader.exe` ("PC Pulse sensor reader" in the
+prompt), not to the dashboard: the reader has no window, takes no input, writes
+no files, sends its readings to the dashboard and ends with it. Nothing is set
+up that could start it without the prompt. If the reader can't be started, or
+stops while PC Pulse runs, a notification says so and the two temperatures go
+back to a dash.
+
+The reader is compiled to native code and has no .NET runtime in it, so the
+settings that can make a .NET program load other code as it starts (environment
+variables of your account, for one) mean nothing to it.
 
 - **SATA drives** are read from their SMART data, once a minute, and not while
   the drive is spun down, so reading never wakes it.
@@ -209,15 +234,24 @@ and ends with it. Nothing is set up that could start it without the prompt.
   only, for now. Without the driver the CPU row says so.
 - **Memory** modules are not read and have no row; many have no sensor.
 
-Because PC Pulse asks for administrator rights in this mode, keep it in a
-folder that only administrators can change, such as one under Program Files: a
-program that could replace `PCPulse.exe` would otherwise be what you approve.
+PC Pulse only asks for administrator rights from a folder that only
+administrators can change, such as `C:\Program Files\PC Pulse` (see Install and
+remove). Anywhere else, a program running as you could replace the reader or
+the files beside it, and that is what you would then approve at the prompt. So
+PC Pulse looks first: at its folder, at every file in it, and at the folders
+above it. Each must belong to Windows or the Administrators group, and nobody
+else may be allowed to change it. If one fails, PC Pulse asks for nothing, says
+why in a notification, and the two temperatures stay a dash; `app.log` names
+the file or folder.
 
 Two monitors of the same model have the same hardware id, so the list of
 displays shows them as one; the dashboard then goes to the main display if that
 is one of them, or else the first.
 
-The settings are kept in `%LOCALAPPDATA%\PCPulse\settings.json`. To try things
+The settings are kept in `%LOCALAPPDATA%\PCPulse\settings.json`. If that file
+can't be read (a slip while editing it by hand, say), PC Pulse starts with its
+defaults, says so in a notification and first copies the file to
+`settings.json.unreadable` beside it, so nothing in it is lost. To try things
 without changing it, name another file: `PCPulse.exe --settings C:\Temp\test-settings.json`.
 To try the **Start with Windows** switch without changing what starts with
 Windows, give it a registry key of its own under your account:
@@ -297,7 +331,10 @@ sources Task Manager does: `% Processor Time`, the memory list counters,
 `GPU Engine` / `GPU Adapter Memory` counters with DXGI adapter names.
 
 `SystemMonitor` samples twice a second on a background thread, and only the
-metrics something has subscribed to, so a hidden view costs nothing:
+metrics something has subscribed to, so a hidden view costs nothing. A metric
+nobody watched for a while starts its history again instead of joining old
+readings to new ones, and the list of disks is looked at every ten seconds, so
+a drive plugged in or taken out shows up without a restart:
 
 ```csharp
 using var cpu = monitor.Subscribe(Metric.Cpu);
@@ -353,11 +390,12 @@ src/PCPulse.App/Assets/Sounds/ the alarm sounds, from the Progressive Day extens
 src/PCPulse.App/Settings/  what is remembered between runs; the settings window; starting with Windows
 src/PCPulse.App/Diagnostics/ saving pictures of the app's windows, simulated readings
 src/PCPulse.App/Themes/    dark and light colours, shared styles
+src/PCPulse.SensorReader/  the reader that runs with administrator rights, compiled to native code
 src/PCPulse.Monitoring/    collectors: CPU, memory, disk, network, GPU, battery, temperatures (no UI)
 src/PCPulse.Clock/         the Progressive Day clock's logic (no UI)
 tests/                     unit tests
 docs/ROADMAP.md            the build plan, one feature per step
-tools/                     icon generator, smoke test
+tools/                     icon generator, smoke test, release zip, copy to Program Files
 ```
 
 ## Plan
