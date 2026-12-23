@@ -101,15 +101,16 @@ public sealed class ProgressClock(TimeZoneInfo zone)
     /// The blocks of the timeline bar over <paramref name="from"/> to <paramref name="to"/>.
     /// With a <paramref name="pause"/>, the blocks in it are marked and the colours follow time worked.
     /// </summary>
-    public static IReadOnlyList<TimelineBlock> TimelineBlocksFor(long now, double from, double to, TimeRange? pause = null)
+    /// <param name="count">How many blocks the bar has.</param>
+    public static IReadOnlyList<TimelineBlock> TimelineBlocksFor(long now, double from, double to, TimeRange? pause = null, int count = TimelineBlockCount)
     {
         var span = to - from;
         var total = WorkedBy(to, from, to, pause);
-        var blocks = new TimelineBlock[TimelineBlockCount];
+        var blocks = new TimelineBlock[Math.Max(1, count)];
         for (var index = 0; index < blocks.Length; index++)
         {
-            var start = from + (span * index / TimelineBlockCount);
-            var end = from + (span * (index + 1) / TimelineBlockCount);
+            var start = from + (span * index / blocks.Length);
+            var end = from + (span * (index + 1) / blocks.Length);
             var middle = (start + end) / 2;
             blocks[index] = new(
                 start,

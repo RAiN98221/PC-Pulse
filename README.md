@@ -10,8 +10,11 @@ has to be installed first.
 **Status:** step 14 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Across its top is the
 Progressive Day panel: how far through the day or the working shift it is, on
-seven-segment digits, the time, and a timeline of 48 blocks that fill up as the
-time passes, with the block the present is in blinking. **Day** and **Workday**
+seven-segment digits, the time, and a timeline of blocks that fill up as the
+time passes, with the block the present is in blinking. The day has 48 blocks
+and a tick every half hour. A shift is drawn finer where the bar has room: a
+tick every ten minutes from 72 px an hour, and from 120 px an hour (a shift of
+up to 15 hours on this display) a tick every five minutes and 96 blocks. **Day** and **Workday**
 switch between the whole day and the shift (the choice is remembered), and
 **?** opens a key to the timeline's marks. A tap or click on the reading or the
 timeline opens the Progressive Day page: the workday and the day one above the
@@ -30,15 +33,23 @@ at the top right of the main display, with its own **Dismiss**. The gear in the
 panel's header, or **Settings** in the tray menu, opens the settings window (see
 [Settings](#settings)). Until work hours are set there the shift is Monday to
 Friday, 9 to 5, and there are no alarms. Below the panel, the CPU, Memory, GPU, Disk
-and Network cards are live: the reading, a chart of the last minute with a
-labelled scale, and the minute's average and peak. A card blinks while its
-reading is at 85% or more. The Disk card shows the disk Windows is on and the
+and Network cards are live: the reading in the colour of its chart's line, a
+chart of the last minute with a labelled scale, and the minute's average and
+peak. Beside the reading the card says what the device is: the processor's
+model, cores and threads; the memory installed, its kind, speed and slots; the
+graphics adapter and its memory; the disk's model, kind and size; the network
+adapter, its kind and link speed. A card blinks red while its
+reading has averaged 85% or more over the last five seconds, so a load that
+stays high sets it off and a half-second spike doesn't. The Disk card shows the disk Windows is on and the
 Network card all adapters together, unless the settings choose another.
 Temperatures are read without administrator rights where Windows allows it:
-NVIDIA GPUs and NVMe drives. They show on their device's card and on the
-Temperatures card, in a colour that goes from cold through green to the
-warning and limit colours of that device, and the Temperatures card blinks
-while a device is past its warning level. The CPU, memory and SATA drives
+NVIDIA GPUs and NVMe drives. They show on the Temperatures card, each on a
+bar that runs from 20 °C to its device's limit, with those two numbers at its
+ends and a mark at the warning level. The bar and the reading have one of three
+colours, picked from the Progressive Day palette: blue while the device is
+normal, purple from its warning level and red from its limit; the card's last
+line names them. While a device is past its warning level its bar and reading blink,
+and the Temperatures card with them, all on one beat. The CPU, memory and SATA drives
 need administrator rights (step 15) and show a dash until then. With the mouse
 over a card it lightens, its edge takes the accent colour and the pointer
 becomes a hand. A tap or click
@@ -247,6 +258,12 @@ monitor.Sampled += (_, _) => dispatcher.TryEnqueue(() => Show(monitor.Cpu!.Usage
 
 Each collector keeps a 60-second history for charts.
 
+What the hardware is, for the cards, is read once and without administrator
+rights: the processor's core count (`CpuStats.CoreCount`), the memory's kind
+such as DDR4 from the firmware's SMBIOS table (`MemoryHardware.Modules`), and
+each disk's model and size (`DiskDevices.Get`). The model, size and core count
+are not from PowerToys.
+
 `Metric.Temperature` lists every sensor of the PC (`monitor.Temperature.Sensors`):
 the CPU, each GPU, memory and each disk, each with its reading, whether it can
 be read, and the device's usual, warning and limit temperatures. This part is
@@ -265,7 +282,7 @@ your PC" the first time; choose **More info → Run anyway**.
 
 `src/PCPulse.Clock` is a C# port of `clock.mjs` from the Progressive Day
 browser extension: how far through the day or the working shift it is, the
-timeline's 48 blocks and its scale, alarms, the wording of time left and the
+timeline's blocks and its scale, alarms, the wording of time left and the
 line an alarm's notification carries (from the extension's `toolbar.mjs`). `AlarmWatcher`
 beside it decides when an alarm rings, as the extension's `alarms.mjs` does. It has
 no UI and takes the time zone as a parameter. To be sure it answers as the

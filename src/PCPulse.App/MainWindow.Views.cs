@@ -22,6 +22,7 @@ public sealed partial class MainWindow
     private readonly SettingsStore _settingsStore;
     private readonly BackgroundCache<string, DiskDetails> _diskDetails;
     private readonly BackgroundCache<string, NetworkConnectionDetails?> _networkDetails;
+    private readonly BackgroundCache<int, DiskDeviceInfo> _diskDevices;
     private AppSettings _settings;
     private CpuPage? _cpuPage;
     private MemoryPage? _memoryPage;
@@ -400,22 +401,31 @@ public sealed partial class MainWindow
         if (_monitor.Cpu is { } cpu)
         {
             CpuCard.Show(CardContent.Percent("CPU", cpu.Usage * 100, CardText.Speed(cpu.Speed), cpu.History.Snapshot())
-                with { Temperature = Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Cpu, 0)) });
+                with { Spec = DeviceSpec.Cpu(CpuStats.ProcessorName, CpuStats.CoreCount, CpuStats.LogicalProcessorCount) });
         }
 
         if (_monitor.Memory is { } memory)
         {
             MemoryCard.Show(CardContent.Percent("Memory", memory.Usage * 100, CardText.MemoryInUse(memory.Used, memory.Total), memory.History.Snapshot())
-                with { Temperature = Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Memory, 0)) });
+                with { Spec = DeviceSpec.Memory(MemoryHardware.InstalledBytes, memory.Total, MemoryHardware.Modules) });
         }
 
         if (_monitor.Gpu is { } gpu)
         {
-            // The first adapter; PCs with several get a choice on the GPU page.
-            GpuCard.Show(gpu.Count > 0
-                ? CardContent.Percent("GPU", gpu.GetUsage(0) * 100, gpu.GetDisplayInfo(0).ShortName, gpu.GetHistory(0))
-                    with { Temperature = Read(TemperatureSensors.ForGpu(sensors, gpu.GetDisplayInfo(0).Name)) }
-                : CardContent.Unavailable("GPU", "No GPU found"));
+            // The first adapter; PCs with several get a choice on the GPU page. Its name is
+            // beside the reading, so the top of the card has room for the memory it has in use.
+            if (gpu.Count > 0)
+            {
+                var info = gpu.GetDisplayInfo(0);
+                var gpuMemory = gpu.GetMemory(0);
+                var inUse = DeviceSpec.GpuMemoryInUse(gpuMemory);
+                GpuCard.Show(CardContent.Percent("GPU", gpu.GetUsage(0) * 100, inUse.Length > 0 ? inUse : info.ShortName, gpu.GetHistory(0))
+                    with { Spec = DeviceSpec.Gpu(info.Name, gpuMemory) });
+            }
+            else
+            {
+                GpuCard.Show(CardContent.Unavailable("GPU", "No GPU found"));
+            }
         }
 
         var windowsDisk = -1;
@@ -431,9 +441,11 @@ public sealed partial class MainWindow
                     windowsDisk = number;
                 }
 
+                // What kind of disk it is comes from the device, which is asked on a background thread.
+                var spec = windowsDisk >= 0 && _diskDevices.TryGet(windowsDisk, out var device) ? DeviceSpec.Disk(device) : DeviceSpec.None;
                 DiskCard.Title = name;
                 DiskCard.Show(CardContent.Percent(name + " active time", disks.GetUsage(disk).ActiveTime * 100, "Active time", disks.GetHistory(disk).ActiveTime.Snapshot())
-                    with { Temperature = Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Disk, windowsDisk)) });
+                    with { Spec = spec });
             }
             else
             {
@@ -448,13 +460,23 @@ public sealed partial class MainWindow
             var usage = network.GetNetworkUsage(index);
             var history = network.GetHistory(index);
             var name = "Network";
-            if (index > 0 && _networkDetails.TryGet(network.GetNetworkId(index), out var details) && details is { ConnectionName.Length: > 0 })
+
+            // The adapter beside the reading: the card's own, or with all adapters together
+            // the first that is connected.
+            var adapter = index > 0 ? index : ConnectedAdapterIndex(network);
+            var type = (string?)null;
+            if (adapter > 0 && _networkDetails.TryGet(network.GetNetworkId(adapter), out var details) && details is not null)
             {
-                name = details.ConnectionName;
+                type = details.TypeName;
+                if (index > 0 && details.ConnectionName.Length > 0)
+                {
+                    name = details.ConnectionName;
+                }
             }
 
             NetworkCard.Title = name;
-            NetworkCard.Show(CardContent.Rates(name, usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), usage.Usage * 100));
+            NetworkCard.Show(CardContent.Rates(name, usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), network.GetLinkSpeed(index))
+                with { Spec = adapter > 0 ? DeviceSpec.Network(network.GetNetworkName(adapter), type, network.GetLinkSpeed(adapter)) : DeviceSpec.None });
         }
 
         if (_monitor.Temperature is not null)
@@ -462,6 +484,20 @@ public sealed partial class MainWindow
             // The Disk card's disk comes before the other disks.
             TemperaturesCard.Show(TemperatureList.From(sensors, windowsDisk, LightTheme));
         }
+    }
+
+    /// <summary>The first adapter with a link, or else the first adapter; 0 if there is none. Entry 0 is all of them together.</summary>
+    private static int ConnectedAdapterIndex(NetworkStats networks)
+    {
+        for (var i = 1; i < networks.Count; i++)
+        {
+            if (networks.GetLinkSpeed(i) > 0)
+            {
+                return i;
+            }
+        }
+
+        return networks.Count > 1 ? 1 : 0;
     }
 
     /// <summary>What the Disk page shows of a disk beyond its counters.</summary>

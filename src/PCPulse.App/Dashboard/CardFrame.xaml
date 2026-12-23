@@ -30,11 +30,12 @@
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="Levels">
                 <VisualState x:Name="Normal" />
+                <!-- Both levels blink red; yellow read as too mild for a card that asks to be looked at. -->
                 <VisualState x:Name="Warning">
                     <VisualState.Setters>
-                        <Setter Target="AlertGlow.BorderBrush" Value="{ThemeResource PulseWarningGlowBrush}" />
-                        <Setter Target="AlertFill.Background" Value="{ThemeResource PulseWarningFillBrush}" />
-                        <Setter Target="AlertEdge.BorderBrush" Value="{ThemeResource PulseWarningBrush}" />
+                        <Setter Target="AlertGlow.BorderBrush" Value="{ThemeResource PulseAttentionGlowBrush}" />
+                        <Setter Target="AlertFill.Background" Value="{ThemeResource PulseAttentionFillBrush}" />
+                        <Setter Target="AlertEdge.BorderBrush" Value="{ThemeResource PulseAttentionBrush}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Attention">

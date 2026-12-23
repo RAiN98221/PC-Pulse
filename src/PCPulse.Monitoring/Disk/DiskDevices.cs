@@ -12,9 +12,16 @@ using Windows.Win32.System.Ioctl;
 namespace PCPulse.Monitoring;
 
 /// <summary>The kind of a physical disk: whether it's solid state, and the name of its bus, such as NVMe.</summary>
-public readonly record struct DiskDeviceInfo(bool? IsSolidState, string? BusName);
+public readonly record struct DiskDeviceInfo(bool? IsSolidState, string? BusName)
+{
+    /// <summary>Gets the disk's model as it names itself, such as <c>Samsung SSD 980 PRO 1TB</c>; empty if unknown.</summary>
+    public string Model { get; init; } = string.Empty;
 
-/// <summary>Reads what kind of disk a physical disk is, as Task Manager shows it, such as SSD (NVMe).</summary>
+    /// <summary>Gets the disk's size in bytes; 0 if unknown.</summary>
+    public ulong SizeBytes { get; init; }
+}
+
+/// <summary>Reads what kind of disk a physical disk is, as Task Manager shows it, such as SSD (NVMe), with its model and size.</summary>
 public static class DiskDevices
 {
     private static readonly ConcurrentDictionary<int, DiskDeviceInfo> Cache = new();
@@ -74,12 +81,57 @@ public static class DiskDevices
         query.PropertyId = STORAGE_PROPERTY_ID.StorageDeviceProperty;
         var buffer = stackalloc byte[1024];
         var busType = STORAGE_BUS_TYPE.BusTypeUnknown;
+        var model = string.Empty;
         if (PInvoke.DeviceIoControl(device, PInvoke.IOCTL_STORAGE_QUERY_PROPERTY, &query, (uint)sizeof(STORAGE_PROPERTY_QUERY), buffer, 1024, &returned, null)
             && returned >= sizeof(STORAGE_DEVICE_DESCRIPTOR) - 1)
         {
-            busType = ((STORAGE_DEVICE_DESCRIPTOR*)buffer)->BusType;
+            var descriptor = (STORAGE_DEVICE_DESCRIPTOR*)buffer;
+            busType = descriptor->BusType;
+            var data = new ReadOnlySpan<byte>(buffer, (int)Math.Min(returned, 1024));
+            model = GetModel(ReadText(data, descriptor->VendorIdOffset), ReadText(data, descriptor->ProductIdOffset));
         }
 
-        return new(isSolidState, GetBusName(busType));
+        // Asking for the geometry needs no access rights either; the size follows the geometry.
+        ulong size = 0;
+        DISK_GEOMETRY_EX geometry = default;
+        if (PInvoke.DeviceIoControl(device, PInvoke.IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, null, 0, &geometry, (uint)sizeof(DISK_GEOMETRY_EX), &returned, null)
+            && geometry.DiskSize > 0)
+        {
+            size = (ulong)geometry.DiskSize;
+        }
+
+        return new(isSolidState, GetBusName(busType)) { Model = model, SizeBytes = size };
+    }
+
+    /// <summary>
+    /// The text at <paramref name="offset"/> in a device descriptor: single-byte characters up
+    /// to a zero byte. An offset of 0 means the device doesn't give that text.
+    /// </summary>
+    internal static string ReadText(ReadOnlySpan<byte> descriptor, uint offset)
+    {
+        if (offset == 0 || offset >= descriptor.Length)
+        {
+            return string.Empty;
+        }
+
+        var text = descriptor[(int)offset..];
+        var end = text.IndexOf((byte)0);
+        return System.Text.Encoding.ASCII.GetString(end < 0 ? text : text[..end]).Trim();
+    }
+
+    /// <summary>
+    /// A disk's model from its vendor and product texts. Many disks leave the vendor empty or
+    /// repeat it in the product, and NVMe disks give their bus as the vendor.
+    /// </summary>
+    internal static string GetModel(string vendor, string product)
+    {
+        vendor = string.Join(' ', vendor.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        product = string.Join(' ', product.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return vendor.Length == 0
+            || vendor.Equals("NVMe", StringComparison.OrdinalIgnoreCase)
+            || vendor.Equals("ATA", StringComparison.OrdinalIgnoreCase)
+            || product.StartsWith(vendor, StringComparison.OrdinalIgnoreCase)
+            ? product
+            : product.Length == 0 ? vendor : vendor + " " + product;
     }
 }

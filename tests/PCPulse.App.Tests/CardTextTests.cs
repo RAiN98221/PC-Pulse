@@ -70,17 +70,72 @@ public class CardContentTests
     }
 
     [TestMethod]
-    public void AHighPercentageMakesTheCardBlink()
+    public void APercentageThatStaysHighMakesTheCardBlink()
     {
-        Assert.AreEqual(UsageLevel.Warning, CardContent.Percent("Memory", 87, string.Empty, []).Level);
-        Assert.AreEqual(UsageLevel.Attention, CardContent.Percent("Memory", 96, string.Empty, []).Level);
+        Assert.AreEqual(UsageLevel.Warning, CardContent.Percent("Memory", 87, string.Empty, Held(87)).Level);
+        Assert.AreEqual(UsageLevel.Attention, CardContent.Percent("Memory", 96, string.Empty, Held(96)).Level);
+        Assert.AreEqual("Memory 87 percent, high", CardContent.Percent("Memory", 87, string.Empty, Held(87)).Description);
     }
+
+    [TestMethod]
+    public void AShortSpikeDoesNotMakeTheCardBlink()
+    {
+        // What a disk does all day: idle, and at 100% for one half-second sample.
+        var spike = Held(2);
+        spike[^1] = 100;
+        var card = CardContent.Percent("Disk 1 (C:) active time", 100, "Active time", spike);
+
+        Assert.AreEqual("100%", card.Reading);
+        Assert.AreEqual(UsageLevel.Normal, card.Level);
+        Assert.AreEqual("Disk 1 (C:) active time 100 percent", card.Description);
+
+        // Two seconds at 100% in an otherwise quiet five: still not high.
+        var burst = Held(30);
+        burst[^1] = burst[^2] = burst[^3] = burst[^4] = 100;
+        Assert.AreEqual(UsageLevel.Normal, CardContent.Percent("CPU", 100, string.Empty, burst).Level);
+    }
+
+    [TestMethod]
+    public void ALoadThatStaysHighKeepsBlinkingThroughADip()
+    {
+        var busy = Held(97);
+        busy[^1] = 70;
+
+        Assert.AreEqual(UsageLevel.Warning, CardContent.Percent("CPU", 70, string.Empty, busy).Level);
+    }
+
+    [TestMethod]
+    public void TheLevelLooksAtTheLastFiveSecondsOnly()
+    {
+        // High a while ago, quiet for the last five seconds.
+        var over = Enumerable.Repeat(100f, 50).Concat(Held(20)).ToArray();
+        Assert.AreEqual(UsageLevel.Normal, UsageLevels.ForLastSeconds(over));
+
+        // Quiet for most of the minute, high for the last five seconds.
+        var started = Enumerable.Repeat(5f, 110).Concat(Held(90)).ToArray();
+        Assert.AreEqual(UsageLevel.Warning, UsageLevels.ForLastSeconds(started));
+
+        // Exactly at the level counts.
+        Assert.AreEqual(UsageLevel.Warning, UsageLevels.ForLastSeconds(Held(85)));
+        Assert.AreEqual(UsageLevel.Attention, UsageLevels.ForLastSeconds(Held(95)));
+    }
+
+    [TestMethod]
+    public void BeforeFiveSecondsAreMeasuredNothingIsHigh()
+    {
+        Assert.AreEqual(UsageLevel.Normal, UsageLevels.ForLastSeconds([]));
+        Assert.AreEqual(UsageLevel.Normal, UsageLevels.ForLastSeconds(Enumerable.Repeat(100f, 9).ToArray()));
+        Assert.AreEqual(UsageLevel.Attention, UsageLevels.ForLastSeconds(Enumerable.Repeat(100f, 10).ToArray()));
+    }
+
+    // Five seconds of samples at one value.
+    private static float[] Held(float percent) => Enumerable.Repeat(percent, UsageLevels.HeldSamples).ToArray();
 
     [TestMethod]
     public void ARateCardShowsBothDirectionsInOneUnit()
     {
         // 26 500 B/s received is 212 Kbps; 7 425 B/s sent is 59.4 Kbps.
-        var card = CardContent.Rates("Network", 26_500, 7_425, new float[] { 12_500, 66_625, 26_500 }, new float[] { 2_500, 13_375, 7_425 }, usedPercent: 0.02);
+        var card = CardContent.Rates("Network", 26_500, 7_425, new float[] { 12_500, 66_625, 26_500 }, new float[] { 2_500, 13_375, 7_425 }, linkBitsPerSecond: 1e9);
 
         Assert.AreEqual("↓ 212 Kbps", card.Reading);
         Assert.AreEqual("↑ 59.4 Kbps", card.Detail);
@@ -98,7 +153,7 @@ public class CardContentTests
     public void AFastTransferSwitchesTheChartToALargerUnit()
     {
         // 25 MB/s is 200 Mbps.
-        var card = CardContent.Rates("Network", 25_000_000, 125_000, new float[] { 0, 25_000_000 }, new float[] { 0, 125_000 }, usedPercent: 20);
+        var card = CardContent.Rates("Network", 25_000_000, 125_000, new float[] { 0, 25_000_000 }, new float[] { 0, 125_000 }, linkBitsPerSecond: 1e9);
 
         Assert.AreEqual("↓ 200 Mbps", card.Reading);
         Assert.AreEqual("↑ 1.0 Mbps", card.Detail);
@@ -110,7 +165,7 @@ public class CardContentTests
     [TestMethod]
     public void AnIdleRateCardStillHasAScale()
     {
-        var card = CardContent.Rates("Network", 0, 0, [], [], usedPercent: 0);
+        var card = CardContent.Rates("Network", 0, 0, [], [], linkBitsPerSecond: 0);
 
         Assert.AreEqual("↓ 0.0 Kbps", card.Reading);
         Assert.AreEqual("Peak ↓ 0 · ↑ 0", card.Stats);
@@ -118,12 +173,26 @@ public class CardContentTests
     }
 
     [TestMethod]
-    public void ANearlyFullLinkMakesTheCardBlink()
+    public void ALinkThatStaysNearlyFullMakesTheCardBlink()
     {
-        var card = CardContent.Rates("Network", 1, 1, [], [], usedPercent: 90);
+        // A 100 Mbps link carries 12.5 MB a second; 11 MB down and 0.25 MB up is 90% of it.
+        var card = CardContent.Rates("Network", 11_000_000, 250_000, Held(11_000_000), Held(250_000), linkBitsPerSecond: 100e6);
 
         Assert.AreEqual(UsageLevel.Warning, card.Level);
         Assert.IsTrue(card.Description.EndsWith(", high", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void AShortBurstOnTheLinkDoesNotMakeTheCardBlink()
+    {
+        var received = Held(20_000);
+        received[^1] = 12_500_000;
+        var card = CardContent.Rates("Network", 12_500_000, 0, received, Held(0), linkBitsPerSecond: 100e6);
+
+        Assert.AreEqual(UsageLevel.Normal, card.Level);
+
+        // A link whose speed isn't known is never called full.
+        Assert.AreEqual(UsageLevel.Normal, CardContent.Rates("Network", 11_000_000, 0, Held(11_000_000), Held(0), linkBitsPerSecond: 0).Level);
     }
 
     [TestMethod]

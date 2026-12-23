@@ -12,6 +12,25 @@ namespace PCPulse.Monitoring.Tests;
 public class CpuStatsTests
 {
     [TestMethod]
+    public void CoresAreCountedByTheirRecords()
+    {
+        // Three records of 48, 32 and 48 bytes: relationship, then size. A fourth is cut short.
+        var buffer = new byte[48 + 32 + 48 + 6];
+        BitConverter.TryWriteBytes(buffer.AsSpan(4), 48u);
+        BitConverter.TryWriteBytes(buffer.AsSpan(48 + 4), 32u);
+        BitConverter.TryWriteBytes(buffer.AsSpan(48 + 32 + 4), 48u);
+
+        Assert.AreEqual(3, CpuStats.CountRecords(buffer));
+        Assert.AreEqual(0, CpuStats.CountRecords([]));
+
+        // A record that claims more than is there, or less than its own header, ends the count.
+        BitConverter.TryWriteBytes(buffer.AsSpan(48 + 4), 4000u);
+        Assert.AreEqual(1, CpuStats.CountRecords(buffer));
+        BitConverter.TryWriteBytes(buffer.AsSpan(48 + 4), 0u);
+        Assert.AreEqual(1, CpuStats.CountRecords(buffer));
+    }
+
+    [TestMethod]
     public void BaseSpeedIsTheFastestClustersRating()
     {
         // Two core clusters rated 2808 and 4004 MHz. Current speeds don't matter.

@@ -46,8 +46,9 @@ public readonly record struct BlockView(BlockKind Kind, bool Current, ClockColor
 public readonly record struct ShiftSegment(double Position, double Width, bool Break);
 
 /// <summary>
-/// The timeline: the scale with its ticks and numbers, the bar's 48 blocks, and in Day mode a
-/// line under the bar for each shift. Positions run from 0 at the left end to 1 at the right.
+/// The timeline: the scale with its ticks and numbers, the bar's blocks, and in Day mode a
+/// line under the bar for each shift. A shift with room for five-minute ticks has 96 blocks;
+/// every other bar has 48. Positions run from 0 at the left end to 1 at the right.
 /// </summary>
 public sealed record TimelineContent(
     IReadOnlyList<ScaleTick> Ticks,
@@ -59,8 +60,14 @@ public sealed record TimelineContent(
     /// <summary>The width the bar is drawn at, which decides how fine a scale fits.</summary>
     public const double BarWidth = 1808;
 
-    // With at least this much bar per hour, a shift's scale gets ten-minute ticks and :30 labels.
+    /// <summary>The blocks of a bar whose scale has five-minute ticks: twice the usual.</summary>
+    public const int FineBlockCount = 2 * ProgressClock.TimelineBlockCount;
+
+    // With at least this much bar per hour, a shift's scale gets ten-minute ticks and :30 labels,
     private const double FineScale = 72;
+
+    // and with this much, five-minute ticks and twice the blocks.
+    private const double FinestScale = 120;
     private const double MillisecondsPerHour = 3_600_000;
 
     /// <summary>The timeline over <paramref name="from"/> to <paramref name="to"/> at <paramref name="now"/>.</summary>
@@ -81,12 +88,13 @@ public sealed record TimelineContent(
         double Position(double time) => (time - from) / (to - from);
         var perHour = BarWidth * MillisecondsPerHour / (to - from);
         var fine = !day && perHour >= FineScale;
+        var step = !fine ? 30 : perHour >= FinestScale ? 5 : 10;
         bool Edge(long time) => !day && (time == from || time == to);
         var alarms = clock.AlarmsBetween(alarmTimes, from, to);
 
         var ticks = new List<ScaleTick>();
         var labels = new List<ScaleLabel>();
-        foreach (var mark in clock.ScaleMarks(from, to, fine ? 10 : 30))
+        foreach (var mark in clock.ScaleMarks(from, to, step))
         {
             var past = mark.Time <= now;
             if (Edge(mark.Time))
@@ -95,7 +103,7 @@ public sealed record TimelineContent(
             }
             else
             {
-                ticks.Add(new(Position(mark.Time), 2, mark.Minute switch { 0 => 12, 30 => 7, _ => 4 }, past ? ScaleColor.TickPast : ScaleColor.Tick));
+                ticks.Add(new(Position(mark.Time), 2, mark.Minute switch { 0 => 12, 30 => 8, _ => mark.Minute % 10 == 0 ? 5 : 3 }, past ? ScaleColor.TickPast : ScaleColor.Tick));
             }
 
             if (mark.Minute == 30 && fine)
@@ -122,7 +130,7 @@ public sealed record TimelineContent(
             ticks.Add(new(Position(alarm), 4, 18, ScaleColor.Alarm));
         }
 
-        var blocks = ProgressClock.TimelineBlocksFor(now, from, to, day ? null : pause)
+        var blocks = ProgressClock.TimelineBlocksFor(now, from, to, day ? null : pause, step == 5 ? FineBlockCount : ProgressClock.TimelineBlockCount)
             .Select(block => block.Paused
                 ? new BlockView(block.Current ? BlockKind.BreakNow : block.Lit > 0 ? BlockKind.BreakPassed : BlockKind.Break, block.Current, default, 0)
                 : new BlockView(

@@ -23,6 +23,7 @@
     <Compile Include="..\..\src\PCPulse.App\Dashboard\UsageLevel.cs" Link="App\UsageLevel.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardText.cs" Link="App\CardText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardContent.cs" Link="App\CardContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\DeviceSpec.cs" Link="App\DeviceSpec.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\TemperatureColor.cs" Link="App\TemperatureColor.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\TemperatureReading.cs" Link="App\TemperatureReading.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\DashboardView.cs" Link="App\DashboardView.cs" />

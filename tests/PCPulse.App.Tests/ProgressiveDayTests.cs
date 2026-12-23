@@ -212,8 +212,8 @@ public class TimelineContentTests
 
         Assert.HasCount(49, timeline.Ticks);
         Assert.AreEqual(new ScaleTick(0, 2, 12, ScaleColor.TickPast), timeline.Ticks[0]);
-        Assert.AreEqual(new ScaleTick(0.5 / 24, 2, 7, ScaleColor.TickPast), timeline.Ticks[1]);
-        Assert.AreEqual(new ScaleTick(14.5 / 24, 2, 7, ScaleColor.TickPast), timeline.Ticks[29]);
+        Assert.AreEqual(new ScaleTick(0.5 / 24, 2, 8, ScaleColor.TickPast), timeline.Ticks[1]);
+        Assert.AreEqual(new ScaleTick(14.5 / 24, 2, 8, ScaleColor.TickPast), timeline.Ticks[29]);
         Assert.AreEqual(new ScaleTick(15.0 / 24, 2, 12, ScaleColor.Tick), timeline.Ticks[30]);
         Assert.AreEqual(new ScaleTick(1, 2, 12, ScaleColor.Tick), timeline.Ticks[48]);
 
@@ -281,14 +281,19 @@ public class TimelineContentTests
     {
         var timeline = Workday(At(13));
 
-        // Every ten minutes from 9 to 5.
-        Assert.HasCount(49, timeline.Ticks);
+        // Eight hours is 226 px an hour: a tick every five minutes from 9 to 5, the shortest
+        // between the ten-minute ones, and a block for each five minutes.
+        Assert.HasCount(97, timeline.Ticks);
         Assert.AreEqual(new ScaleTick(0, 4, 18, ScaleColor.ShiftPast), timeline.Ticks[0]);
-        Assert.AreEqual(new ScaleTick(1.0 / 48, 2, 4, ScaleColor.TickPast), timeline.Ticks[1]);
-        Assert.AreEqual(new ScaleTick(3.0 / 48, 2, 7, ScaleColor.TickPast), timeline.Ticks[3]);
-        Assert.AreEqual(new ScaleTick(6.0 / 48, 2, 12, ScaleColor.TickPast), timeline.Ticks[6]);
-        Assert.AreEqual(new ScaleTick(25.0 / 48, 2, 4, ScaleColor.Tick), timeline.Ticks[25]);
-        Assert.AreEqual(new ScaleTick(1, 4, 18, ScaleColor.Shift), timeline.Ticks[48]);
+        Assert.AreEqual(new ScaleTick(1.0 / 96, 2, 3, ScaleColor.TickPast), timeline.Ticks[1]);
+        Assert.AreEqual(new ScaleTick(2.0 / 96, 2, 5, ScaleColor.TickPast), timeline.Ticks[2]);
+        Assert.AreEqual(new ScaleTick(6.0 / 96, 2, 8, ScaleColor.TickPast), timeline.Ticks[6]);
+        Assert.AreEqual(new ScaleTick(12.0 / 96, 2, 12, ScaleColor.TickPast), timeline.Ticks[12]);
+        Assert.AreEqual(new ScaleTick(49.0 / 96, 2, 3, ScaleColor.Tick), timeline.Ticks[49]);
+        Assert.AreEqual(new ScaleTick(50.0 / 96, 2, 5, ScaleColor.Tick), timeline.Ticks[50]);
+        Assert.AreEqual(new ScaleTick(1, 4, 18, ScaleColor.Shift), timeline.Ticks[96]);
+        Assert.HasCount(TimelineContent.FineBlockCount, timeline.Blocks);
+        Assert.IsTrue(timeline.Blocks[48].Current, "13:00 starts the 49th five-minute block.");
 
         var halves = timeline.Labels.Where(label => label.Text == ":30").ToArray();
         Assert.HasCount(8, halves);
@@ -308,22 +313,22 @@ public class TimelineContentTests
     [TestMethod]
     public void AShiftsBreakIsStriped()
     {
-        // Ten-minute blocks: the break is blocks 18 to 23, and 12:30 is in block 21.
+        // Five-minute blocks: the break is blocks 36 to 47, and 12:30 starts block 42.
         var timeline = Workday(At(12, 30), WithBreak);
         var kinds = timeline.Blocks.Select(block => block.Kind).ToArray();
 
-        Assert.IsTrue(kinds.Take(18).All(kind => kind == BlockKind.Fill));
-        CollectionAssert.AreEqual(
-            new[] { BlockKind.BreakPassed, BlockKind.BreakPassed, BlockKind.BreakPassed, BlockKind.BreakNow, BlockKind.Break, BlockKind.Break },
-            kinds.Skip(18).Take(6).ToArray());
-        Assert.IsTrue(kinds.Skip(24).All(kind => kind == BlockKind.Fill));
-        Assert.IsTrue(timeline.Blocks[21].Current);
-        Assert.IsTrue(timeline.Blocks.Take(18).All(block => block.FillOpacity == 1));
-        Assert.IsTrue(timeline.Blocks.Skip(24).All(block => block.FillOpacity == 0));
+        Assert.IsTrue(kinds.Take(36).All(kind => kind == BlockKind.Fill));
+        Assert.IsTrue(kinds.Skip(36).Take(6).All(kind => kind == BlockKind.BreakPassed));
+        Assert.AreEqual(BlockKind.BreakNow, kinds[42]);
+        Assert.IsTrue(kinds.Skip(43).Take(5).All(kind => kind == BlockKind.Break));
+        Assert.IsTrue(kinds.Skip(48).All(kind => kind == BlockKind.Fill));
+        Assert.IsTrue(timeline.Blocks[42].Current);
+        Assert.IsTrue(timeline.Blocks.Take(36).All(block => block.FillOpacity == 1));
+        Assert.IsTrue(timeline.Blocks.Skip(48).All(block => block.FillOpacity == 0));
 
-        // The colour follows time worked, so across the break it moves on by one block's worth, not seven.
-        var step = timeline.Blocks[17].Fill.R - timeline.Blocks[16].Fill.R;
-        Assert.AreEqual(step, timeline.Blocks[24].Fill.R - timeline.Blocks[17].Fill.R, 1.0);
+        // The colour follows time worked, so across the break it moves on by two blocks' worth, not fourteen.
+        var step = timeline.Blocks[35].Fill.R - timeline.Blocks[33].Fill.R;
+        Assert.AreEqual(step, timeline.Blocks[49].Fill.R - timeline.Blocks[35].Fill.R, 1.0);
         Assert.IsGreaterThan(0, step);
     }
 
@@ -332,11 +337,11 @@ public class TimelineContentTests
     {
         var timeline = Workday(At(13), alarms: ["15:00", "10:20", "20:00"]);
 
-        // Two more ticks than the scale's own 49; the alarm at 20:00 is outside the shift.
-        Assert.HasCount(51, timeline.Ticks);
-        Assert.AreEqual(80.0 / 480, timeline.Ticks[49].Position, 1e-9);
-        Assert.AreEqual(new ScaleTick(timeline.Ticks[49].Position, 4, 18, ScaleColor.Alarm), timeline.Ticks[49]);
-        Assert.AreEqual(new ScaleTick(6.0 / 8, 4, 18, ScaleColor.Alarm), timeline.Ticks[50]);
+        // Two more ticks than the scale's own 97; the alarm at 20:00 is outside the shift.
+        Assert.HasCount(99, timeline.Ticks);
+        Assert.AreEqual(80.0 / 480, timeline.Ticks[97].Position, 1e-9);
+        Assert.AreEqual(new ScaleTick(timeline.Ticks[97].Position, 4, 18, ScaleColor.Alarm), timeline.Ticks[97]);
+        Assert.AreEqual(new ScaleTick(6.0 / 8, 4, 18, ScaleColor.Alarm), timeline.Ticks[98]);
         Assert.AreEqual(ScaleColor.Alarm, timeline.Labels.Single(label => label.Text == "15").Color);
         Assert.AreEqual(ScaleColor.LabelPast, timeline.Labels.Single(label => label.Text == "10").Color);
     }
@@ -348,8 +353,11 @@ public class TimelineContentTests
         var panel = PanelContent.From(Clock, At(13), new ClockSettings { Mode = ClockMode.Workday });
         var timeline = panel.Timeline(At(4, 30) - 7_000, At(20, 30) + 7_000, dark: false);
 
-        // Sixteen hours is 113 px an hour: ten-minute ticks, and no tick is at an end of this range.
+        // Sixteen hours is 113 px an hour: ten-minute ticks and the usual 48 blocks, and no
+        // tick is at an end of this range.
         Assert.HasCount(97, timeline.Ticks);
+        Assert.IsTrue(timeline.Ticks.All(tick => tick.Height is 12 or 8 or 5));
+        Assert.HasCount(ProgressClock.TimelineBlockCount, timeline.Blocks);
         Assert.IsTrue(timeline.Ticks.All(tick => tick.Width == 2));
         Assert.IsTrue(timeline.Ticks.All(tick => tick.Position is >= 0 and <= 1));
         Assert.AreEqual(1, timeline.Blocks.Count(block => block.Current));
@@ -363,6 +371,7 @@ public class TimelineContentTests
 
         Assert.HasCount(53, timeline.Ticks);
         Assert.IsFalse(timeline.Labels.Any(label => label.Text == ":30"));
+        Assert.HasCount(ProgressClock.TimelineBlockCount, timeline.Blocks);
     }
 
     private static void AssertSegment(double position, double width, bool isBreak, ShiftSegment actual)

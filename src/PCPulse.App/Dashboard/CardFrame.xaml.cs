@@ -84,7 +84,7 @@ public sealed partial class CardFrame : UserControl
         else if (UserSettings.AnimationsEnabled)
         {
             AlertFill.Visibility = Visibility.Visible;
-            Blink.Begin();
+            BlinkBeat.Begin(Blink);
         }
         else
         {

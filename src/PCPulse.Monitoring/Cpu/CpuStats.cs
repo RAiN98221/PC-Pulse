@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Windows.Win32;
 using Windows.Win32.System.Power;
+using Windows.Win32.System.SystemInformation;
 
 namespace PCPulse.Monitoring;
 
@@ -16,6 +17,7 @@ namespace PCPulse.Monitoring;
 public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
 {
     private static readonly Lazy<string> CachedProcessorName = new(ReadProcessorName);
+    private static readonly Lazy<int> CachedCoreCount = new(ReadCoreCount);
 
     // A processor's rated speed doesn't change while it runs, so it's read once.
     private static readonly Lazy<uint> CachedBaseSpeed = new(ReadBaseSpeed);
@@ -81,6 +83,9 @@ public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
     public static string ProcessorName => CachedProcessorName.Value;
 
     public static int LogicalProcessorCount => Environment.ProcessorCount;
+
+    /// <summary>Gets the number of processor cores, or 0 if Windows doesn't say.</summary>
+    public static int CoreCount => CachedCoreCount.Value;
 
     public static TimeSpan Uptime => TimeSpan.FromMilliseconds(Environment.TickCount64);
 
@@ -280,6 +285,63 @@ public sealed class CpuStats : PerformanceCounterSourceBase, IDisposable
         {
             return string.Empty;
         }
+    }
+
+    /// <summary>Reads the number of processor cores in every processor group, or 0 if it can't be read.</summary>
+    private static unsafe int ReadCoreCount()
+    {
+        try
+        {
+            // The first call, with no buffer, returns the size needed.
+            uint length = 0;
+            PInvoke.GetLogicalProcessorInformationEx(LOGICAL_PROCESSOR_RELATIONSHIP.RelationProcessorCore, null, &length);
+            if (length == 0)
+            {
+                return 0;
+            }
+
+            var buffer = new byte[length];
+            fixed (byte* pointer = buffer)
+            {
+                if (!PInvoke.GetLogicalProcessorInformationEx(
+                    LOGICAL_PROCESSOR_RELATIONSHIP.RelationProcessorCore,
+                    (SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*)pointer,
+                    &length))
+                {
+                    return 0;
+                }
+            }
+
+            return CountRecords(buffer.AsSpan(0, (int)Math.Min(length, (uint)buffer.Length)));
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// Counts the records GetLogicalProcessorInformationEx returned, one for each core. Records
+    /// differ in length; each starts with its relationship and its size, four bytes each.
+    /// </summary>
+    internal static int CountRecords(ReadOnlySpan<byte> buffer)
+    {
+        const int SizeOffset = 4, HeaderLength = 8;
+        var count = 0;
+        var offset = 0;
+        while (offset + HeaderLength <= buffer.Length)
+        {
+            var size = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(buffer[(offset + SizeOffset)..]);
+            if (size < HeaderLength || size > buffer.Length - offset)
+            {
+                break;
+            }
+
+            count++;
+            offset += (int)size;
+        }
+
+        return count;
     }
 
     /// <summary>

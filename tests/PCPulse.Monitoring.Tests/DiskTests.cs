@@ -19,6 +19,30 @@ public class DiskTests
     }
 
     [TestMethod]
+    [DataRow("", "NVME 512GB", "NVME 512GB")]
+    [DataRow("NVMe", "Samsung SSD 980 PRO 1TB", "Samsung SSD 980 PRO 1TB")]
+    [DataRow("ATA", "ST2000DM001-1ER164", "ST2000DM001-1ER164")]
+    [DataRow("Samsung", "Samsung SSD 870", "Samsung SSD 870")]
+    [DataRow("SanDisk ", " Ultra   Fit", "SanDisk Ultra Fit")]
+    [DataRow("Kingston", "", "Kingston")]
+    [DataRow("", "", "")]
+    public void ADisksModelLeavesOutAVendorThatSaysNothing(string vendor, string product, string expected)
+    {
+        Assert.AreEqual(expected, DiskDevices.GetModel(vendor, product));
+    }
+
+    [TestMethod]
+    public void DescriptorTextEndsAtTheZeroByte()
+    {
+        byte[] descriptor = [9, 9, 9, 9, (byte)'W', (byte)'D', (byte)' ', 0, (byte)'x', 0];
+
+        Assert.AreEqual("WD", DiskDevices.ReadText(descriptor, 4));
+        Assert.AreEqual("x", DiskDevices.ReadText(descriptor, 8));
+        Assert.AreEqual(string.Empty, DiskDevices.ReadText(descriptor, 0), "Offset 0 means the device doesn't give the text.");
+        Assert.AreEqual(string.Empty, DiskDevices.ReadText(descriptor, 40), "An offset past the data is ignored.");
+    }
+
+    [TestMethod]
     public void ActiveTimeStaysBetweenZeroAndOneHundred()
     {
         Assert.AreEqual(0f, DiskStats.GetActiveTimePercent(104.2f, hasPreviousSample: true));

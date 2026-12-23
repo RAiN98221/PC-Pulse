@@ -1,3 +1,4 @@
+using PCPulse.Clock;
 using PCPulse.Dashboard;
 using PCPulse.Monitoring;
 
@@ -6,61 +7,61 @@ namespace PCPulse.App.Tests;
 [TestClass]
 public class TemperatureColorTests
 {
-    private static readonly TemperatureLimits Gpu = new(60, 83, 93);
-
     [TestMethod]
-    public void TheColourIsExactAtEachStop()
+    public void EachStatusHasOneColourOfTheProgressiveDayPalette()
     {
-        Assert.AreEqual("#3DD6C6", TemperatureColor.For(30, Gpu, lightTheme: false).ToString());
-        Assert.AreEqual("#6CCB5F", TemperatureColor.For(60, Gpu, lightTheme: false).ToString());
-        Assert.AreEqual("#FCE100", TemperatureColor.For(83, Gpu, lightTheme: false).ToString());
-        Assert.AreEqual("#FF99A4", TemperatureColor.For(93, Gpu, lightTheme: false).ToString());
+        // Blue, purple and red: the start, middle and end of the timeline's palette.
+        Assert.AreEqual(new Rgb(66, 133, 255), TemperatureColor.For(UsageLevel.Normal, lightTheme: false));
+        Assert.AreEqual(new Rgb(161, 95, 235), TemperatureColor.For(UsageLevel.Warning, lightTheme: false));
+        Assert.AreEqual(new Rgb(255, 69, 79), TemperatureColor.For(UsageLevel.Attention, lightTheme: false));
     }
 
     [TestMethod]
     public void TheLightThemeHasItsOwnColours()
     {
-        Assert.AreEqual("#038387", TemperatureColor.For(30, Gpu, lightTheme: true).ToString());
-        Assert.AreEqual("#0F7B0F", TemperatureColor.For(60, Gpu, lightTheme: true).ToString());
-        Assert.AreEqual("#9D5D00", TemperatureColor.For(83, Gpu, lightTheme: true).ToString());
-        Assert.AreEqual("#C42B1C", TemperatureColor.For(93, Gpu, lightTheme: true).ToString());
+        Assert.AreEqual(new Rgb(29, 93, 191), TemperatureColor.For(UsageLevel.Normal, lightTheme: true));
+        Assert.AreEqual(new Rgb(116, 58, 191), TemperatureColor.For(UsageLevel.Warning, lightTheme: true));
+        Assert.AreEqual(new Rgb(197, 32, 52), TemperatureColor.For(UsageLevel.Attention, lightTheme: true));
     }
 
     [TestMethod]
-    public void BelowRoomTemperatureIsColdAndPastTheLimitIsAttention()
+    public void TheColoursAreTheOnesTheTimelineUses()
     {
-        Assert.AreEqual("#3DD6C6", TemperatureColor.For(12, Gpu, lightTheme: false).ToString());
-        Assert.AreEqual("#3DD6C6", TemperatureColor.For(float.NaN, Gpu, lightTheme: false).ToString());
-        Assert.AreEqual("#FF99A4", TemperatureColor.For(120, Gpu, lightTheme: false).ToString());
+        foreach (var dark in new[] { true, false })
+        {
+            var start = ProgressClock.ProgressColor(0, dark);
+            var end = ProgressClock.ProgressColor(1, dark);
+
+            Assert.AreEqual(new Rgb(start.R, start.G, start.B), TemperatureColor.For(UsageLevel.Normal, lightTheme: !dark));
+            Assert.AreEqual(new Rgb(end.R, end.G, end.B), TemperatureColor.For(UsageLevel.Attention, lightTheme: !dark));
+        }
     }
 
     [TestMethod]
-    public void BetweenStopsTheColoursAreMixed()
+    public void AReadingChangesColourAtItsDevicesLevelsAndNowhereElse()
     {
-        // Halfway from cold (30) to good (60).
-        Assert.AreEqual(Rgb.FromHex(0x3DD6C6).Mix(Rgb.FromHex(0x6CCB5F), 0.5), TemperatureColor.For(45, Gpu, lightTheme: false));
-        Assert.AreEqual("#55D193", TemperatureColor.For(45, Gpu, lightTheme: false).ToString());
+        // The GPU warns at 83 and is at its limit at 93.
+        static string At(float celsius) =>
+            TemperatureReading.From(new TemperatureSensor(TemperatureSensorKind.Gpu, 0, "GPU", TemperatureLimits.Gpu(93), TemperatureAvailability.Available, celsius), lightTheme: false).Color.ToString()!;
 
-        // The mockup's GPU at 42 °C: 40% of the way.
-        Assert.AreEqual("#50D29D", TemperatureColor.For(42, Gpu, lightTheme: false).ToString());
+        Assert.AreEqual("#4285FF", At(25));
+        Assert.AreEqual("#4285FF", At(60));
+        Assert.AreEqual("#4285FF", At(82));
+        Assert.AreEqual("#A15FEB", At(83));
+        Assert.AreEqual("#A15FEB", At(92));
+        Assert.AreEqual("#FF454F", At(93));
+        Assert.AreEqual("#FF454F", At(120));
     }
 
     [TestMethod]
-    public void TheSameTemperatureIsWarmerOnADeviceWithLowerLimits()
+    public void TheSameTemperatureIsAnotherStatusOnADeviceWithLowerLimits()
     {
-        var hardDisk = TemperatureLimits.HardDisk;
+        // A hard disk warns at 50 °C, where a GPU is still normal.
+        var disk = TemperatureReading.From(new TemperatureSensor(TemperatureSensorKind.Disk, 0, "Disk 0", TemperatureLimits.HardDisk, TemperatureAvailability.Available, 50), lightTheme: false);
+        var gpu = TemperatureReading.From(new TemperatureSensor(TemperatureSensorKind.Gpu, 0, "GPU", TemperatureLimits.Gpu(93), TemperatureAvailability.Available, 50), lightTheme: false);
 
-        Assert.AreEqual("#FCE100", TemperatureColor.For(50, hardDisk, lightTheme: false).ToString());
-        Assert.AreNotEqual(TemperatureColor.For(50, Gpu, lightTheme: false), TemperatureColor.For(50, hardDisk, lightTheme: false));
-    }
-
-    [TestMethod]
-    public void LimitsThatCoincideDoNotDivideByZero()
-    {
-        var odd = new TemperatureLimits(30, 30, 30);
-
-        Assert.AreEqual("#3DD6C6", TemperatureColor.For(30, odd, lightTheme: false).ToString());
-        Assert.AreEqual("#FF99A4", TemperatureColor.For(31, odd, lightTheme: false).ToString());
+        Assert.AreEqual(TemperatureColor.For(UsageLevel.Warning, lightTheme: false), disk.Color);
+        Assert.AreEqual(TemperatureColor.For(UsageLevel.Normal, lightTheme: false), gpu.Color);
     }
 }
 
@@ -74,10 +75,13 @@ public class TemperatureReadingTests
 
         Assert.AreEqual("GPU", reading.Name);
         Assert.AreEqual("42 °C", reading.Text);
-        Assert.AreEqual("#50D29D", reading.Color.ToString());
+        Assert.AreEqual("#4285FF", reading.Color.ToString());
         Assert.AreEqual(UsageLevel.Normal, reading.Level);
-        Assert.AreEqual(42 / 93d, reading.Bar, 1e-6);
-        Assert.AreEqual(83 / 93d, reading.WarningMark, 1e-6);
+        // The bar runs from 20 °C to the GPU's limit of 93.
+        Assert.AreEqual(22 / 73d, reading.Bar, 1e-6);
+        Assert.AreEqual(63 / 73d, reading.WarningMark, 1e-6);
+        Assert.AreEqual(93, reading.BarLimit);
+        Assert.IsFalse(reading.IsHot);
         Assert.AreEqual("GPU 42 degrees", reading.Description);
         Assert.IsTrue(reading.IsAvailable);
         Assert.AreEqual(string.Empty, reading.Note);
@@ -94,6 +98,10 @@ public class TemperatureReadingTests
         Assert.AreEqual(UsageLevel.Attention, From(84.5f, limits).Level);
         Assert.AreEqual(UsageLevel.Attention, From(101, limits).Level);
         Assert.AreEqual(1, From(101, limits).Bar);
+        Assert.AreEqual(0, From(12, limits).Bar, "Colder than the bar's start.");
+        Assert.IsFalse(From(82, limits).IsHot);
+        Assert.IsTrue(From(83, limits).IsHot);
+        Assert.IsTrue(From(101, limits).IsHot);
         Assert.AreEqual("Disk 91 degrees, hot", From(91, limits).Description);
 
         static TemperatureReading From(float celsius, TemperatureLimits limits) =>
@@ -110,7 +118,9 @@ public class TemperatureReadingTests
         Assert.IsNull(cpu.Color);
         Assert.IsFalse(cpu.IsAvailable);
         Assert.AreEqual(0, cpu.Bar);
-        Assert.AreEqual(0.85, cpu.WarningMark, 1e-6);
+        Assert.AreEqual(65 / 80d, cpu.WarningMark, 1e-6);
+        Assert.AreEqual(100, cpu.BarLimit);
+        Assert.IsFalse(cpu.IsHot);
         Assert.AreEqual("CPU temperature needs administrator", cpu.Description);
         Assert.AreEqual("Needs administrator", cpu.Note);
         Assert.AreEqual("No sensor", gpu.Note);
@@ -186,14 +196,14 @@ public class TemperatureReadingTests
     }
 
     [TestMethod]
-    public void ACardShowsItsDevicesTemperatureOnlyWhenGivenOne()
+    public void ALimitThatMakesNoBarLeavesItEmpty()
     {
-        var card = CardContent.Percent("GPU", 12, "RTX 3060", [10f, 12f]);
+        // A limit at or under the bar's start: nothing to draw a share of.
+        var reading = TemperatureReading.From(Sensor(TemperatureSensorKind.Disk, 0, "Disk", new TemperatureLimits(10, 15, 20), 18), lightTheme: false);
 
-        Assert.IsNull(card.Temperature);
-
-        var withTemperature = card with { Temperature = TemperatureReading.From(ThisPc()[1], lightTheme: true) };
-        Assert.AreEqual("42 °C", withTemperature.Temperature!.Text);
+        Assert.AreEqual(0, reading.Bar);
+        Assert.AreEqual(1, reading.WarningMark);
+        Assert.AreEqual(20, reading.BarLimit);
     }
 
     private static TemperatureSensor[] ThisPc() =>

@@ -10,7 +10,11 @@ using Windows.Win32.System.SystemInformation;
 namespace PCPulse.Monitoring;
 
 /// <summary>Memory modules as the firmware describes them.</summary>
-public readonly record struct MemoryModules(int SlotsUsed, int SlotCount, uint SpeedMegaTransfers, byte FormFactor);
+public readonly record struct MemoryModules(int SlotsUsed, int SlotCount, uint SpeedMegaTransfers, byte FormFactor)
+{
+    /// <summary>Gets the SMBIOS memory type of the modules, such as 0x1A for DDR4; 0 if unknown.</summary>
+    public byte MemoryType { get; init; }
+}
 
 /// <summary>
 /// Reads the memory hardware details that Task Manager shows: speed, slots, form factor, and
@@ -46,6 +50,7 @@ public static class MemoryHardware
     // structure's Length covers it, since older SMBIOS versions have shorter structures.
     internal const int SizeOffset = 0x0C;                     // WORD, 2.1+. 0 = no module in the slot; 0xFFFF = unknown.
     internal const int FormFactorOffset = 0x0E;               // BYTE, 2.1+. See section 7.18.1 and GetFormFactorName.
+    internal const int MemoryTypeOffset = 0x12;               // BYTE, 2.1+. See section 7.18.2 and GetMemoryTypeName.
     internal const int SpeedOffset = 0x15;                    // WORD, 2.3+. Rated speed in MT/s; 0 = unknown.
     internal const int ConfiguredSpeedOffset = 0x20;          // WORD, 2.7+. Speed the memory runs at, in MT/s; 0 = unknown.
     internal const int ExtendedSpeedOffset = 0x54;            // DWORD, 3.3+. Rated speed when Speed is 0xFFFF.
@@ -84,6 +89,22 @@ public static class MemoryHardware
         _ => null,
     };
 
+    /// <summary>Returns the name of an SMBIOS memory type (section 7.18.2), such as DDR4, or null to hide it.</summary>
+    public static string? GetMemoryTypeName(byte memoryType) => memoryType switch
+    {
+        0x12 => "DDR",
+        0x13 or 0x14 => "DDR2",
+        0x18 => "DDR3",
+        0x1A => "DDR4",
+        0x1B => "LPDDR",
+        0x1C => "LPDDR2",
+        0x1D => "LPDDR3",
+        0x1E => "LPDDR4",
+        0x22 => "DDR5",
+        0x23 => "LPDDR5",
+        _ => null,
+    };
+
     /// <summary>
     /// Parses SMBIOS structures for memory devices (type 17). Each device is a slot; a device
     /// with a size is a used slot. Speed is the configured speed in MT/s, or the rated speed.
@@ -94,6 +115,7 @@ public static class MemoryHardware
         var used = 0;
         uint speed = 0;
         byte formFactor = 0;
+        byte memoryType = 0;
         var offset = 0;
         while (offset + StructureHeaderLength <= table.Length)
         {
@@ -117,6 +139,11 @@ public static class MemoryHardware
                         formFactor = device[FormFactorOffset];
                     }
 
+                    if (memoryType == 0)
+                    {
+                        memoryType = device[MemoryTypeOffset];
+                    }
+
                     speed = Math.Max(speed, ReadSpeed(device));
                 }
             }
@@ -133,7 +160,7 @@ public static class MemoryHardware
             offset = next + 2;
         }
 
-        return slots == 0 ? null : new MemoryModules(used, slots, speed, formFactor);
+        return slots == 0 ? null : new MemoryModules(used, slots, speed, formFactor) { MemoryType = memoryType };
     }
 
     private static uint ReadSpeed(ReadOnlySpan<byte> device)

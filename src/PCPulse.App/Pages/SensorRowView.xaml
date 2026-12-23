@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One sensor on the Temperatures page: its name, a bar from 0 °C to the device's limit,
+<!-- One sensor on the Temperatures page: its name, a bar from 20 °C to the device's limit,
      the reading, and under them its peak and limits or why it can't be read. -->
 <UserControl
     x:Class="PCPulse.Pages.SensorRowView"

@@ -11,7 +11,7 @@ namespace PCPulse.Dashboard;
 /// <param name="Axis">The chart's scale.</param>
 /// <param name="Span">What the chart covers, such as <c>Last 60 s</c>.</param>
 /// <param name="Stats">The minute's statistics, such as <c>Avg 24% · Peak 54%</c>.</param>
-/// <param name="Level">Whether the reading is high; the card blinks while it is.</param>
+/// <param name="Level">Whether the reading has been high for the last few seconds; the card blinks while it has.</param>
 /// <param name="Description">What a screen reader says for the card.</param>
 public sealed record CardContent(
     string Reading,
@@ -23,8 +23,11 @@ public sealed record CardContent(
     UsageLevel Level,
     string Description)
 {
-    /// <summary>Gets the temperature of the device the card is about; none on cards that show no temperature.</summary>
-    public TemperatureReading? Temperature { get; init; }
+    /// <summary>Gets what the card's device is, shown beside the reading.</summary>
+    public DeviceSpec Spec { get; init; } = DeviceSpec.None;
+
+    /// <summary>Gets whether there is a reading; without one the card shows a dash.</summary>
+    public bool HasReading => Reading != NoReading;
 
     public const string LastMinute = "Last 60 s";
 
@@ -34,7 +37,7 @@ public sealed record CardContent(
     /// <summary>A card for a percentage: the reading, and the last minute with its average and peak.</summary>
     public static CardContent Percent(string name, double percent, string detail, IReadOnlyList<float> history)
     {
-        var level = UsageLevels.ForPercent(percent);
+        var level = UsageLevels.ForLastSeconds(history);
         return new CardContent(
             CardText.Percent(percent),
             detail,
@@ -51,14 +54,14 @@ public sealed record CardContent(
     /// receiving is the reading and the first line, sending the detail and the second line.
     /// The chart uses one unit for both, picked from the minute's peak.
     /// </summary>
-    /// <param name="usedPercent">How much of the link's capacity is in use, for the blink.</param>
+    /// <param name="linkBitsPerSecond">The link's speed, for the blink: the card blinks while the last few seconds used most of it. Zero if unknown.</param>
     public static CardContent Rates(
         string name,
         double receivedPerSecond,
         double sentPerSecond,
         IReadOnlyList<float> received,
         IReadOnlyList<float> sent,
-        double usedPercent,
+        double linkBitsPerSecond,
         SpeedUnit unit = SpeedUnit.BitsPerSecond)
     {
         var (divisor, unitName) = MetricFormat.GetRateScale(unit, Math.Max(Peak(received), Peak(sent)));
@@ -66,7 +69,7 @@ public sealed record CardContent(
         var sentInUnit = Scale(sent, divisor);
         var receivedText = MetricFormat.FormatRate((float)receivedPerSecond, unit);
         var sentText = MetricFormat.FormatRate((float)sentPerSecond, unit);
-        var level = UsageLevels.ForPercent(usedPercent);
+        var level = linkBitsPerSecond > 0 ? UsageLevels.ForLastSeconds(LinkUse(received, sent, linkBitsPerSecond)) : UsageLevel.Normal;
         return new CardContent(
             "↓ " + receivedText,
             "↑ " + sentText,
@@ -81,6 +84,18 @@ public sealed record CardContent(
     /// <summary>A card with nothing to measure: no reading, an empty chart.</summary>
     public static CardContent Unavailable(string name, string detail) =>
         new(NoReading, detail, Array.Empty<IReadOnlyList<float>>(), ChartScale.ForCard(0, percent: true), LastMinute, string.Empty, UsageLevel.Normal, name + ", " + detail);
+
+    // How much of the link each sample used, in percent, both directions together.
+    private static float[] LinkUse(IReadOnlyList<float> received, IReadOnlyList<float> sent, double linkBitsPerSecond)
+    {
+        var use = new float[Math.Min(received.Count, sent.Count)];
+        for (int i = 0, r = received.Count - use.Length, s = sent.Count - use.Length; i < use.Length; i++)
+        {
+            use[i] = (float)Math.Min(100, 800.0 * (received[r + i] + sent[s + i]) / linkBitsPerSecond);
+        }
+
+        return use;
+    }
 
     private static float Peak(IReadOnlyList<float> samples)
     {

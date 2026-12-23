@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One dashboard card: icon, name and a detail at the top, the reading with the device's
-     temperature, a chart of the last minute with its scale, and the minute's statistics.
+<!-- One dashboard card: icon, name and a detail at the top, the reading in the colour of the
+     chart's line with what the device is beside it, a chart of the last minute with its
+     scale, and the minute's statistics.
      Sizes are the mockup's, for a 1920×1080 layout: PowerToys' overview card drawn at 2.6
      times its size. -->
 <UserControl
@@ -38,27 +39,37 @@
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </Grid>
 
-            <Grid Grid.Row="1" ColumnSpacing="20.8">
+            <Grid x:Name="ReadingRow" Grid.Row="1" ColumnSpacing="20.8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+                <!-- The reading has the colour of the chart's line. A dash, where there is
+                     nothing to read, stays muted. -->
                 <TextBlock x:Name="Reading" FontSize="72.8" FontWeight="SemiBold"
-                           Foreground="{ThemeResource PulseTextBrush}"
+                           Foreground="{x:Bind Stroke, Mode=OneWay}"
                            LineHeight="80" LineStackingStrategy="BlockLineHeight"
                            VerticalAlignment="Bottom" Margin="0,0,0,-4" TextWrapping="NoWrap" />
-
-                <!-- The device's temperature, in the colour of how warm that is for it;
-                     a dash where it can't be read. -->
-                <TextBlock x:Name="Temperature" Grid.Column="1" FontSize="41.6" FontWeight="SemiBold"
-                           LineHeight="48" LineStackingStrategy="BlockLineHeight"
-                           VerticalAlignment="Bottom" Margin="0,0,0,-2" TextWrapping="NoWrap"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="NoTemperature" Grid.Column="1" Text="—" FontSize="41.6" FontWeight="SemiBold"
+                <TextBlock x:Name="NoReading" Text="—" FontSize="72.8" FontWeight="SemiBold"
                            Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                           LineHeight="48" LineStackingStrategy="BlockLineHeight"
-                           VerticalAlignment="Bottom" Margin="0,0,0,-2" TextWrapping="NoWrap"
+                           LineHeight="80" LineStackingStrategy="BlockLineHeight"
+                           VerticalAlignment="Bottom" Margin="0,0,0,-4" TextWrapping="NoWrap"
                            Visibility="Collapsed" />
+
+                <!-- What the device is: its model, and under it a detail such as its cores.
+                     The reading keeps its width; these give way where there isn't room. -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                    <TextBlock x:Name="SpecName" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{ThemeResource PulseTextBrush}"
+                               LineHeight="30" LineStackingStrategy="BlockLineHeight"
+                               HorizontalAlignment="Right" TextAlignment="Right"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <TextBlock x:Name="SpecDetail" FontSize="21"
+                               Foreground="{ThemeResource PulseTextSecondaryBrush}"
+                               LineHeight="28" LineStackingStrategy="BlockLineHeight"
+                               HorizontalAlignment="Right" TextAlignment="Right"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                </StackPanel>
             </Grid>
 
             <charts:LineChart x:Name="Chart" Grid.Row="3"

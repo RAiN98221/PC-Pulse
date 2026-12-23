@@ -22,3 +22,6 @@ GetPhysicallyInstalledSystemMemory
 NtQuerySystemInformation
 SYSTEM_PROCESS_INFORMATION
 STORAGE_PROPERTY_ID
+GetLogicalProcessorInformationEx
+IOCTL_DISK_GET_DRIVE_GEOMETRY_EX
+DISK_GEOMETRY_EX

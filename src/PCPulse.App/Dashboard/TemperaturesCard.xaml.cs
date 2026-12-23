@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace PCPulse.Dashboard;
 
@@ -9,9 +10,19 @@ public sealed partial class TemperaturesCard : UserControl
     // The card has room for five full-size rows; more of them are drawn smaller.
     private const int FullSizeRows = 5;
 
+    private readonly SolidColorBrush _normal = new();
+    private readonly SolidColorBrush _warning = new();
+    private readonly SolidColorBrush _critical = new();
+
     public TemperaturesCard()
     {
         InitializeComponent();
+        NormalDot.Fill = _normal;
+        WarningDot.Fill = _warning;
+        CriticalDot.Fill = _critical;
+        ActualThemeChanged += (_, _) => ColorLegend();
+        Loaded += (_, _) => ColorLegend();
+        ColorLegend();
     }
 
     /// <summary>Raised when the card is chosen, to open its page.</summary>
@@ -21,6 +32,15 @@ public sealed partial class TemperaturesCard : UserControl
         remove => Card.Click -= value;
     }
 
+    // The legend's dots are the colours the rows use, in the theme the card is shown in.
+    private void ColorLegend()
+    {
+        var light = ActualTheme == ElementTheme.Light;
+        _normal.Color = TemperatureColor.For(UsageLevel.Normal, light).ToColor();
+        _warning.Color = TemperatureColor.For(UsageLevel.Warning, light).ToColor();
+        _critical.Color = TemperatureColor.For(UsageLevel.Attention, light).ToColor();
+    }
+
     /// <summary>Moves the keyboard to the card.</summary>
     public void TakeFocus() => Card.TakeFocus();
 
@@ -28,7 +48,7 @@ public sealed partial class TemperaturesCard : UserControl
     public void Show(TemperatureList list)
     {
         Summary.Text = list.Summary;
-        LegendEnd.Text = list.More > 0 ? $"warning · {list.More} more not shown" : "warning";
+        LegendEnd.Text = list.More > 0 ? $"warning level · {list.More} more not shown" : "warning level";
         Card.Level = list.Level;
         Card.Description = list.Description;
 

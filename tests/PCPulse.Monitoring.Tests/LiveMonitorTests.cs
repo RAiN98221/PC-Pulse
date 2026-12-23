@@ -62,11 +62,12 @@ public class LiveMonitorTests
         }
 
         var cpu = monitor.Cpu!;
-        TestContext.WriteLine($"CPU {CpuStats.ProcessorName}: {cpu.Usage:P0}, {cpu.Speed:0} MHz (base {cpu.BaseSpeed:0}), " +
+        TestContext.WriteLine($"CPU {CpuStats.ProcessorName} ({CpuStats.CoreCount} cores, {CpuStats.LogicalProcessorCount} threads): {cpu.Usage:P0}, {cpu.Speed:0} MHz (base {cpu.BaseSpeed:0}), " +
             $"{cpu.ProcessCount} processes, {cpu.ThreadCount} threads, {cpu.CoreUsage.Length} cores, " +
             $"top: {string.Join(", ", cpu.TopProcesses.Select(static p => $"{p.Name} {p.Percent:0.#}%"))}");
         Assert.IsInRange(0f, 1f, cpu.Usage);
         Assert.IsGreaterThan(0u, cpu.ProcessCount);
+        Assert.IsInRange(1, Environment.ProcessorCount, CpuStats.CoreCount, "A core has one thread or more.");
         Assert.AreEqual(Environment.ProcessorCount, cpu.CoreUsage.Length, "Details were requested, so every processor has a value.");
         Assert.IsGreaterThan(4, cpu.History.Snapshot().Length);
 
@@ -74,7 +75,7 @@ public class LiveMonitorTests
         TestContext.WriteLine($"Memory: {MetricFormat.FormatBytes(memory.Used)} of {MetricFormat.FormatBytes(memory.Total)} ({memory.Usage:P0}), " +
             $"in use {MetricFormat.FormatBytes(memory.InUse)}, cached {MetricFormat.FormatBytes(memory.Cached)}, " +
             $"committed {MetricFormat.FormatBytes(memory.Committed)} / {MetricFormat.FormatBytes(memory.CommitLimit)}, " +
-            $"modules {MemoryHardware.Modules}");
+            $"modules {MemoryHardware.Modules}, type {MemoryHardware.GetMemoryTypeName(MemoryHardware.Modules?.MemoryType ?? 0)}");
         Assert.IsGreaterThan(0UL, memory.Total);
         Assert.IsInRange(0f, 1f, memory.Usage);
         Assert.IsGreaterThan(0UL, memory.Committed);
@@ -85,7 +86,8 @@ public class LiveMonitorTests
             var name = disk.GetInstanceName(i);
             DiskVolumes.TryGetDiskNumber(name, out var number);
             var usage = disk.GetUsage(i);
-            TestContext.WriteLine($"{DiskVolumes.GetDisplayName(name)} [{DiskVolumes.GetTypeText(DiskDevices.Get(number))}]: " +
+            var device = DiskDevices.Get(number);
+            TestContext.WriteLine($"{DiskVolumes.GetDisplayName(name)} [{DiskVolumes.GetTypeText(device)}, model '{device.Model}', {MetricFormat.FormatBytes(device.SizeBytes)}]: " +
                 $"active {usage.ActiveTime:P0}, read {MetricFormat.FormatRate(usage.Read, SpeedUnit.BytesPerSecond)}, " +
                 $"write {MetricFormat.FormatRate(usage.Written, SpeedUnit.BytesPerSecond)}, " +
                 $"volumes: {string.Join(", ", DiskVolumes.GetVolumes(name).Select(static v => $"{v.Name} {v.UsedPercent}%"))}");

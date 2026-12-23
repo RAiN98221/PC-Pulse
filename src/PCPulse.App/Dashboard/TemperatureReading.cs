@@ -6,9 +6,9 @@ namespace PCPulse.Dashboard;
 /// <summary>One temperature as the dashboard shows it.</summary>
 /// <param name="Name">The device, such as <c>GPU</c>.</param>
 /// <param name="Text">The reading, such as <c>42 °C</c>, or a dash where it can't be read.</param>
-/// <param name="Color">The reading's colour; none where it can't be read.</param>
+/// <param name="Color">The colour of the reading and its bar, which is its <paramref name="Level"/>'s; none where it can't be read.</param>
 /// <param name="Level">Whether the device is past its warning level or at its limit.</param>
-/// <param name="Bar">How far the reading is from 0 °C to the device's limit, 0 to 1.</param>
+/// <param name="Bar">How far the reading is from <see cref="BarFloor"/> to the device's limit, 0 to 1.</param>
 /// <param name="WarningMark">Where the warning level is on that bar, 0 to 1.</param>
 /// <param name="Description">What a screen reader says, such as <c>GPU 42 degrees</c>.</param>
 public sealed record TemperatureReading(
@@ -20,7 +20,19 @@ public sealed record TemperatureReading(
     double WarningMark,
     string Description)
 {
+    /// <summary>
+    /// Where every bar starts, in °C. A PC is never colder than its room, so a bar from zero
+    /// would spend a fifth of its length on temperatures that don't happen.
+    /// </summary>
+    public const int BarFloor = 20;
+
     public bool IsAvailable => Color is not null;
+
+    /// <summary>Gets where the bar ends: the device's limit in whole °C.</summary>
+    public int BarLimit { get; init; }
+
+    /// <summary>Gets whether the device is past its warning level; its bar and reading blink while it is.</summary>
+    public bool IsHot => IsAvailable && Level != UsageLevel.Normal;
 
     /// <summary>Gets why there is no reading, such as <c>Needs administrator</c>; empty when there is one.</summary>
     public string Note { get; init; } = string.Empty;
@@ -28,13 +40,17 @@ public sealed record TemperatureReading(
     public static TemperatureReading From(TemperatureSensor sensor, bool lightTheme)
     {
         var limits = sensor.Limits;
-        var mark = limits.Critical > 0 ? Math.Clamp(limits.Warning / limits.Critical, 0, 1) : 1;
+        var range = limits.Critical - BarFloor;
+        double Share(double celsius) => range > 0 ? Math.Clamp((celsius - BarFloor) / range, 0, 1) : 0;
+        var mark = range > 0 ? Share(limits.Warning) : 1;
+        var limit = (int)Math.Round(limits.Critical, MidpointRounding.AwayFromZero);
         if (!sensor.IsAvailable || !float.IsFinite(sensor.Celsius))
         {
             var reason = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "needs administrator" : "not available";
             return new(sensor.Name, CardContent.NoReading, null, UsageLevel.Normal, 0, mark, $"{sensor.Name} temperature {reason}")
             {
                 Note = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "Needs administrator" : "No sensor",
+                BarLimit = limit,
             };
         }
 
@@ -46,11 +62,14 @@ public sealed record TemperatureReading(
         return new(
             sensor.Name,
             number + " °C",
-            TemperatureColor.For(degrees, limits, lightTheme),
+            TemperatureColor.For(level, lightTheme),
             level,
-            limits.Critical > 0 ? Math.Clamp(degrees / limits.Critical, 0, 1) : 0,
+            Share(degrees),
             mark,
-            $"{sensor.Name} {number} degrees" + (level == UsageLevel.Normal ? string.Empty : ", hot"));
+            $"{sensor.Name} {number} degrees" + (level == UsageLevel.Normal ? string.Empty : ", hot"))
+        {
+            BarLimit = limit,
+        };
     }
 }
 

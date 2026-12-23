@@ -27,6 +27,21 @@ public class MemoryHardwareTests
     }
 
     [TestMethod]
+    public void ReadsTheMemoryTypeOfTheModules()
+    {
+        // The empty slot in front has no type worth reading.
+        var empty = MemoryDevice(0, 0x09, 0, 0);
+        empty[MemoryHardware.MemoryTypeOffset] = 0x02;
+        var modules = MemoryHardware.Parse(Table(empty, MemoryDevice(16384, 0x09, 4800, 4800), EndOfTable()));
+
+        Assert.AreEqual((byte)0x22, modules!.Value.MemoryType);
+        Assert.AreEqual("DDR5", MemoryHardware.GetMemoryTypeName(0x22));
+        Assert.AreEqual("DDR4", MemoryHardware.GetMemoryTypeName(0x1A));
+        Assert.AreEqual("LPDDR5", MemoryHardware.GetMemoryTypeName(0x23));
+        Assert.IsNull(MemoryHardware.GetMemoryTypeName(0x02), "'Unknown' isn't shown.");
+    }
+
+    [TestMethod]
     public void FallsBackToTheRatedSpeed()
     {
         var modules = MemoryHardware.Parse(Table(MemoryDevice(8192, 0x09, ratedSpeed: 3200, configuredSpeed: 0), EndOfTable()));
@@ -92,6 +107,7 @@ public class MemoryHardwareTests
         device[1] = 0x28;
         BitConverter.TryWriteBytes(device.AsSpan(MemoryHardware.SizeOffset), sizeMegabytes);
         device[MemoryHardware.FormFactorOffset] = formFactor;
+        device[MemoryHardware.MemoryTypeOffset] = 0x22;
         BitConverter.TryWriteBytes(device.AsSpan(MemoryHardware.SpeedOffset), ratedSpeed);
         BitConverter.TryWriteBytes(device.AsSpan(MemoryHardware.ConfiguredSpeedOffset), configuredSpeed);
         return device;

@@ -14,7 +14,7 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 namespace PCPulse.ProgressiveDay;
 
 /// <summary>
-/// The Progressive Day timeline: a scale of ticks and hours, the bar of 48 blocks with the one
+/// The Progressive Day timeline: a scale of ticks and hours, the bar of 48 or 96 blocks with the one
 /// the present is in blinking, and under the day's bar a line for each shift.
 /// </summary>
 public sealed class TimelineView : UserControl
@@ -26,7 +26,7 @@ public sealed class TimelineView : UserControl
     private const double LabelNudge = 1.5;
     private const double MeterHeight = 52;
     private const double ShiftLineHeight = 20;
-    private const double BlockMargin = 3;
+    private const int MostBlocks = TimelineContent.FineBlockCount;
     private const double BlinkMilliseconds = 1200;
 
     private static readonly UISettings UserSettings = new();
@@ -40,10 +40,10 @@ public sealed class TimelineView : UserControl
     private readonly List<Rectangle> _segments = [];
     private readonly List<Path> _dotted = [];
     private readonly List<Rectangle> _caps = [];
-    private readonly Border[] _blocks = new Border[Clock.ProgressClock.TimelineBlockCount];
-    private readonly Border[] _fills = new Border[Clock.ProgressClock.TimelineBlockCount];
-    private readonly Path?[] _stripes = new Path?[Clock.ProgressClock.TimelineBlockCount];
-    private readonly double[] _stripeWidths = new double[Clock.ProgressClock.TimelineBlockCount];
+    private readonly Border[] _blocks = new Border[MostBlocks];
+    private readonly Border[] _fills = new Border[MostBlocks];
+    private readonly Path?[] _stripes = new Path?[MostBlocks];
+    private readonly double[] _stripeWidths = new double[MostBlocks];
     private readonly Dictionary<(string Text, double Size, bool Bold), Size> _labelSizes = [];
     private readonly Storyboard _blink = new() { RepeatBehavior = RepeatBehavior.Forever };
     private readonly DoubleAnimationUsingKeyFrames _blinkFrames = new();
@@ -52,6 +52,7 @@ public sealed class TimelineView : UserControl
     private PanelPalette? _palette;
     private double _width;
     private int _blinking = -1;
+    private int _laidOut;
 
     public TimelineView()
     {
@@ -70,7 +71,7 @@ public sealed class TimelineView : UserControl
             _fills[i] = new Border { Opacity = 0 };
             var layers = new Grid();
             layers.Children.Add(_fills[i]);
-            _blocks[i] = new Border { Height = MeterHeight, CornerRadius = new CornerRadius(5), Child = layers };
+            _blocks[i] = new Border { Height = MeterHeight, Child = layers, Visibility = Visibility.Collapsed };
             _meter.Children.Add(_blocks[i]);
         }
 
@@ -197,16 +198,28 @@ public sealed class TimelineView : UserControl
 
     private void DrawBlocks(TimelineContent content, PanelPalette palette, bool everything)
     {
-        var each = _width / _blocks.Length;
-        for (var i = 0; i < _blocks.Length && i < content.Blocks.Count; i++)
+        // Twice the blocks are each half as wide, so they sit closer and are rounded less.
+        var count = Math.Min(_blocks.Length, content.Blocks.Count);
+        var fine = count > Clock.ProgressClock.TimelineBlockCount;
+        var margin = fine ? 2 : 3;
+        var each = count > 0 ? _width / count : 0;
+        var width = Math.Max(0, each - (2 * margin));
+        if (everything || count != _laidOut)
+        {
+            _laidOut = count;
+            var corners = new CornerRadius(fine ? 4 : 5);
+            for (var i = 0; i < _blocks.Length; i++)
+            {
+                _blocks[i].Visibility = i < count ? Visibility.Visible : Visibility.Collapsed;
+                _blocks[i].Width = width;
+                _blocks[i].CornerRadius = corners;
+                Canvas.SetLeft(_blocks[i], (i * each) + margin);
+            }
+        }
+
+        for (var i = 0; i < count; i++)
         {
             var block = content.Blocks[i];
-            var width = Math.Max(0, each - (2 * BlockMargin));
-            if (everything)
-            {
-                _blocks[i].Width = width;
-                Canvas.SetLeft(_blocks[i], (i * each) + BlockMargin);
-            }
 
             if (block.Kind == BlockKind.Fill)
             {

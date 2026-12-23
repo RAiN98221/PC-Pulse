@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Temperatures card: every sensor of the PC with its reading. It blinks while a
-     device is past its warning level. -->
+     device is past its warning level, and so do that device's bar and reading. -->
 <UserControl
     x:Class="PCPulse.Dashboard.TemperaturesCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -36,12 +36,43 @@
 
             <StackPanel x:Name="Rows" Grid.Row="2" />
 
-            <TextBlock Grid.Row="4" FontSize="20" Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
-                <Run Text="Bars: 0 °C to critical ·" />
-                <Run Text="|" FontWeight="SemiBold" Foreground="{ThemeResource PulseTextBrush}" />
-                <Run x:Name="LegendEnd" Text="warning" />
-            </TextBlock>
+            <!-- What the three colours of a bar mean, and the mark on it. -->
+            <Grid Grid.Row="4" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.Resources>
+                    <Style TargetType="Ellipse">
+                        <Setter Property="Width" Value="12" />
+                        <Setter Property="Height" Value="12" />
+                        <Setter Property="Margin" Value="0,2,7,0" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="20" />
+                        <Setter Property="Foreground" Value="{ThemeResource PulseTextSecondaryBrush}" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                        <Setter Property="TextWrapping" Value="NoWrap" />
+                    </Style>
+                </Grid.Resources>
+                <Ellipse x:Name="NormalDot" />
+                <TextBlock Grid.Column="1" Text="Normal" Margin="0,0,18,0" />
+                <Ellipse x:Name="WarningDot" Grid.Column="2" />
+                <TextBlock Grid.Column="3" Text="Warning" Margin="0,0,18,0" />
+                <Ellipse x:Name="CriticalDot" Grid.Column="4" />
+                <TextBlock Grid.Column="5" Text="Critical" />
+                <TextBlock Grid.Column="6" TextTrimming="CharacterEllipsis">
+                    <Run Text=" ·" />
+                    <Run Text="|" FontWeight="SemiBold" Foreground="{ThemeResource PulseTextBrush}" />
+                    <Run x:Name="LegendEnd" Text="warning level" />
+                </TextBlock>
+            </Grid>
         </Grid>
     </local:CardFrame>
 </UserControl>

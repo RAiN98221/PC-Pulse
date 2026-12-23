@@ -40,6 +40,9 @@ public sealed partial class MainWindow : Window
         _settings = settingsStore.Load();
         _diskDetails = new(ReadDiskDetails, DetailsAge, RedrawSoon);
         _networkDetails = new(ReadNetworkDetails, DetailsAge, RedrawSoon);
+
+        // A disk's model and size don't change, so they are asked for once.
+        _diskDevices = new(DiskDevices.Get, TimeSpan.FromDays(3650), RedrawSoon);
         _options = options;
         _monitor = monitor;
         _displayId = options.DisplayFor(_settings.DisplayId);
