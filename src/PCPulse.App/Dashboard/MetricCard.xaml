@@ -1,65 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One dashboard card: icon, name and a detail at the top, the reading, a chart of the last
-     minute with its scale, and the minute's statistics. Sizes are the mockup's, for a
-     1920×1080 layout: PowerToys' overview card drawn at 2.6 times its size. -->
+<!-- One dashboard card: icon, name and a detail at the top, the reading with the device's
+     temperature, a chart of the last minute with its scale, and the minute's statistics.
+     Sizes are the mockup's, for a 1920×1080 layout: PowerToys' overview card drawn at 2.6
+     times its size. -->
 <UserControl
     x:Class="PCPulse.Dashboard.MetricCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:charts="using:PCPulse.Charts"
+    xmlns:local="using:PCPulse.Dashboard"
     IsTabStop="False">
 
-    <Grid>
-        <Grid.Resources>
-            <!-- The high-usage blink: 1.2 seconds, in and out. -->
-            <Storyboard x:Name="Blink" RepeatBehavior="Forever">
-                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Alert" Storyboard.TargetProperty="Opacity">
-                    <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0" />
-                    <EasingDoubleKeyFrame KeyTime="0:0:0.6" Value="1">
-                        <EasingDoubleKeyFrame.EasingFunction>
-                            <SineEase EasingMode="EaseInOut" />
-                        </EasingDoubleKeyFrame.EasingFunction>
-                    </EasingDoubleKeyFrame>
-                    <EasingDoubleKeyFrame KeyTime="0:0:1.2" Value="0">
-                        <EasingDoubleKeyFrame.EasingFunction>
-                            <SineEase EasingMode="EaseInOut" />
-                        </EasingDoubleKeyFrame.EasingFunction>
-                    </EasingDoubleKeyFrame>
-                </DoubleAnimationUsingKeyFrames>
-            </Storyboard>
-        </Grid.Resources>
-
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="Levels">
-                <VisualState x:Name="Normal" />
-                <VisualState x:Name="Warning">
-                    <VisualState.Setters>
-                        <Setter Target="AlertGlow.BorderBrush" Value="{ThemeResource PulseWarningGlowBrush}" />
-                        <Setter Target="AlertFill.Background" Value="{ThemeResource PulseWarningFillBrush}" />
-                        <Setter Target="AlertEdge.BorderBrush" Value="{ThemeResource PulseWarningBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Attention">
-                    <VisualState.Setters>
-                        <Setter Target="AlertGlow.BorderBrush" Value="{ThemeResource PulseAttentionGlowBrush}" />
-                        <Setter Target="AlertFill.Background" Value="{ThemeResource PulseAttentionFillBrush}" />
-                        <Setter Target="AlertEdge.BorderBrush" Value="{ThemeResource PulseAttentionBrush}" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-
-        <Border Background="{ThemeResource PulseCardBackgroundBrush}"
-                BorderBrush="{ThemeResource PulseCardStrokeBrush}"
-                BorderThickness="2" CornerRadius="20.8" />
-
-        <!-- Shown, blinking, while the reading is high. Under the content, so the text stays clear. -->
-        <Grid x:Name="Alert" Opacity="0" IsHitTestVisible="False">
-            <Border x:Name="AlertGlow" Margin="-4" BorderThickness="4" CornerRadius="24.8" />
-            <Border x:Name="AlertFill" CornerRadius="20.8" />
-            <Border x:Name="AlertEdge" BorderThickness="2" CornerRadius="20.8" />
-        </Grid>
-
+    <local:CardFrame x:Name="Card">
         <Grid Padding="22">
             <Grid.RowDefinitions>
                 <RowDefinition Height="41.6" />
@@ -86,10 +38,28 @@
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </Grid>
 
-            <TextBlock x:Name="Reading" Grid.Row="1" FontSize="72.8" FontWeight="SemiBold"
-                       Foreground="{ThemeResource PulseTextBrush}"
-                       LineHeight="80" LineStackingStrategy="BlockLineHeight"
-                       VerticalAlignment="Bottom" Margin="0,0,0,-4" TextWrapping="NoWrap" />
+            <Grid Grid.Row="1" ColumnSpacing="20.8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="Reading" FontSize="72.8" FontWeight="SemiBold"
+                           Foreground="{ThemeResource PulseTextBrush}"
+                           LineHeight="80" LineStackingStrategy="BlockLineHeight"
+                           VerticalAlignment="Bottom" Margin="0,0,0,-4" TextWrapping="NoWrap" />
+
+                <!-- The device's temperature, in the colour of how warm that is for it;
+                     a dash where it can't be read. -->
+                <TextBlock x:Name="Temperature" Grid.Column="1" FontSize="41.6" FontWeight="SemiBold"
+                           LineHeight="48" LineStackingStrategy="BlockLineHeight"
+                           VerticalAlignment="Bottom" Margin="0,0,0,-2" TextWrapping="NoWrap"
+                           Visibility="Collapsed" />
+                <TextBlock x:Name="NoTemperature" Grid.Column="1" Text="—" FontSize="41.6" FontWeight="SemiBold"
+                           Foreground="{ThemeResource PulseTextSecondaryBrush}"
+                           LineHeight="48" LineStackingStrategy="BlockLineHeight"
+                           VerticalAlignment="Bottom" Margin="0,0,0,-2" TextWrapping="NoWrap"
+                           Visibility="Collapsed" />
+            </Grid>
 
             <charts:LineChart x:Name="Chart" Grid.Row="3"
                               Stroke="{x:Bind Stroke, Mode=OneWay}"
@@ -112,5 +82,5 @@
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </Grid>
         </Grid>
-    </Grid>
+    </local:CardFrame>
 </UserControl>

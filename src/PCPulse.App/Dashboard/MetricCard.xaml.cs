@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Windows.UI.ViewManagement;
 
 namespace PCPulse.Dashboard;
 
@@ -15,14 +14,12 @@ public sealed partial class MetricCard : UserControl
     public static readonly DependencyProperty StrokeProperty = Register<Brush?>(nameof(Stroke), null);
     public static readonly DependencyProperty SecondStrokeProperty = Register<Brush?>(nameof(SecondStroke), null);
 
-    private static readonly UISettings UserSettings = new();
-    private UsageLevel _level;
+    private readonly SolidColorBrush _temperatureBrush = new();
 
     public MetricCard()
     {
         InitializeComponent();
-        Loaded += (_, _) => ApplyLevel();
-        Unloaded += (_, _) => Blink.Stop();
+        Temperature.Foreground = _temperatureBrush;
     }
 
     /// <summary>Gets or sets the card's icon, a Segoe Fluent Icons glyph.</summary>
@@ -67,35 +64,30 @@ public sealed partial class MetricCard : UserControl
         Span = content.Span;
         Stats.Text = content.Stats;
         Chart.Show(content.Series, content.Axis);
-        AutomationProperties.SetName(this, content.Description);
-        if (content.Level != _level)
+        Card.Level = content.Level;
+
+        var description = content.Description;
+        if (content.Temperature is { } temperature)
         {
-            _level = content.Level;
-            ApplyLevel();
+            description += ", " + (temperature.IsAvailable ? temperature.Text : "temperature not available");
+            if (temperature.Color is { } color)
+            {
+                Temperature.Text = temperature.Text;
+                _temperatureBrush.Color = color.ToColor();
+            }
+
+            Temperature.Visibility = temperature.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+            NoTemperature.Visibility = temperature.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
         }
+        else
+        {
+            Temperature.Visibility = Visibility.Collapsed;
+            NoTemperature.Visibility = Visibility.Collapsed;
+        }
+
+        AutomationProperties.SetName(this, description);
     }
 
     private static DependencyProperty Register<T>(string name, T defaultValue) =>
         DependencyProperty.Register(name, typeof(T), typeof(MetricCard), new PropertyMetadata(defaultValue));
-
-    private void ApplyLevel()
-    {
-        VisualStateManager.GoToState(this, _level.ToString(), useTransitions: false);
-        Blink.Stop();
-        if (_level == UsageLevel.Normal)
-        {
-            Alert.Opacity = 0;
-        }
-        else if (UserSettings.AnimationsEnabled)
-        {
-            AlertFill.Visibility = Visibility.Visible;
-            Blink.Begin();
-        }
-        else
-        {
-            // With animations turned off in Windows: a steady edge and glow, no tint.
-            AlertFill.Visibility = Visibility.Collapsed;
-            Alert.Opacity = 1;
-        }
-    }
 }

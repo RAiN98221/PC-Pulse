@@ -1,0 +1,101 @@
+using System.Globalization;
+using PCPulse.Monitoring;
+
+namespace PCPulse.Dashboard;
+
+/// <summary>One temperature as the dashboard shows it.</summary>
+/// <param name="Name">The device, such as <c>GPU</c>.</param>
+/// <param name="Text">The reading, such as <c>42 °C</c>, or a dash where it can't be read.</param>
+/// <param name="Color">The reading's colour; none where it can't be read.</param>
+/// <param name="Level">Whether the device is past its warning level or at its limit.</param>
+/// <param name="Bar">How far the reading is from 0 °C to the device's limit, 0 to 1.</param>
+/// <param name="WarningMark">Where the warning level is on that bar, 0 to 1.</param>
+/// <param name="Description">What a screen reader says, such as <c>GPU 42 degrees</c>.</param>
+public sealed record TemperatureReading(
+    string Name,
+    string Text,
+    Rgb? Color,
+    UsageLevel Level,
+    double Bar,
+    double WarningMark,
+    string Description)
+{
+    public bool IsAvailable => Color is not null;
+
+    public static TemperatureReading From(TemperatureSensor sensor, bool lightTheme)
+    {
+        var limits = sensor.Limits;
+        var mark = limits.Critical > 0 ? Math.Clamp(limits.Warning / limits.Critical, 0, 1) : 1;
+        if (!sensor.IsAvailable || !float.IsFinite(sensor.Celsius))
+        {
+            var reason = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "needs administrator" : "not available";
+            return new(sensor.Name, CardContent.NoReading, null, UsageLevel.Normal, 0, mark, $"{sensor.Name} temperature {reason}");
+        }
+
+        var degrees = (int)Math.Round(sensor.Celsius, MidpointRounding.AwayFromZero);
+        var level = degrees >= limits.Critical ? UsageLevel.Attention
+            : degrees >= limits.Warning ? UsageLevel.Warning
+            : UsageLevel.Normal;
+        var number = degrees.ToString(CultureInfo.InvariantCulture);
+        return new(
+            sensor.Name,
+            number + " °C",
+            TemperatureColor.For(degrees, limits, lightTheme),
+            level,
+            limits.Critical > 0 ? Math.Clamp(degrees / limits.Critical, 0, 1) : 0,
+            mark,
+            $"{sensor.Name} {number} degrees" + (level == UsageLevel.Normal ? string.Empty : ", hot"));
+    }
+}
+
+/// <summary>What the Temperatures card shows.</summary>
+/// <param name="Rows">The sensors, in the order shown.</param>
+/// <param name="Summary">How many there are, such as <c>5 sensors</c> or <c>2 of 5 sensors</c>.</param>
+/// <param name="More">How many sensors don't fit on the card.</param>
+/// <param name="Level">The hottest sensor's level; the card blinks while it isn't normal.</param>
+/// <param name="Description">What a screen reader says for the card.</param>
+public sealed record TemperatureList(
+    IReadOnlyList<TemperatureReading> Rows,
+    string Summary,
+    int More,
+    UsageLevel Level,
+    string Description)
+{
+    /// <summary>The most rows the card has room for.</summary>
+    public const int MaxRows = 8;
+
+    public static readonly TemperatureList Empty = new(Array.Empty<TemperatureReading>(), string.Empty, 0, UsageLevel.Normal, "Temperatures");
+
+    /// <param name="sensors">Every sensor, as <see cref="TemperatureStats.Sensors"/> lists them.</param>
+    /// <param name="windowsDisk">The number of the disk Windows is on, which is listed before the other disks; -1 if unknown.</param>
+    public static TemperatureList From(IReadOnlyList<TemperatureSensor> sensors, int windowsDisk, bool lightTheme)
+    {
+        var all = sensors
+            .OrderBy(sensor => sensor.Kind == TemperatureSensorKind.Disk && sensor.Index != windowsDisk)
+            .Select(sensor => TemperatureReading.From(sensor, lightTheme))
+            .ToArray();
+        var readable = all.Where(static reading => reading.IsAvailable).ToArray();
+        var hot = readable.Where(static reading => reading.Level != UsageLevel.Normal).ToArray();
+
+        var summary = all.Length == 0 ? "No sensors"
+            : readable.Length == all.Length ? Count(all.Length)
+            : $"{readable.Length} of {Count(all.Length)}";
+        var description = readable.Length == 0
+            ? "Temperatures, no sensor can be read"
+            : "Temperatures: " + string.Join(", ", readable.Select(static reading => reading.Description));
+        if (readable.Length > 0 && readable.Length < all.Length)
+        {
+            description += $", {all.Length - readable.Length} not available";
+        }
+
+        return new(
+            all.Length > MaxRows ? all[..MaxRows] : all,
+            summary,
+            Math.Max(0, all.Length - MaxRows),
+            hot.Length == 0 ? UsageLevel.Normal : hot.Max(static reading => reading.Level),
+            description);
+    }
+
+    private static string Count(int sensors) =>
+        sensors == 1 ? "1 sensor" : sensors.ToString(CultureInfo.InvariantCulture) + " sensors";
+}

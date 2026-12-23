@@ -23,6 +23,9 @@ public sealed record CardContent(
     UsageLevel Level,
     string Description)
 {
+    /// <summary>Gets the temperature of the device the card is about; none on cards that show no temperature.</summary>
+    public TemperatureReading? Temperature { get; init; }
+
     public const string LastMinute = "Last 60 s";
 
     /// <summary>Shown where there is nothing to read, such as a PC without a GPU.</summary>

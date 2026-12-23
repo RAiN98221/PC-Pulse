@@ -9,31 +9,6 @@
     <!-- The dashboard is laid out for 1920×1080 and scaled as a whole to the window,
          so it looks the same at any resolution or Windows display scale. -->
     <Grid Background="{ThemeResource PulsePageBackgroundBrush}">
-        <Grid.Resources>
-            <Style x:Key="CardStyle" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource PulseCardBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource PulseCardStrokeBrush}" />
-                <Setter Property="BorderThickness" Value="2" />
-                <Setter Property="CornerRadius" Value="20.8" />
-                <Setter Property="Padding" Value="20" />
-            </Style>
-            <Style x:Key="CardHeaderStyle" TargetType="StackPanel">
-                <Setter Property="Orientation" Value="Horizontal" />
-                <Setter Property="Spacing" Value="10.4" />
-                <Setter Property="VerticalAlignment" Value="Top" />
-            </Style>
-            <Style x:Key="CardIconStyle" TargetType="FontIcon">
-                <Setter Property="FontSize" Value="41.6" />
-                <Setter Property="Foreground" Value="{ThemeResource PulseTextBrush}" />
-            </Style>
-            <Style x:Key="CardTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="31.2" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{ThemeResource PulseTextBrush}" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-            </Style>
-        </Grid.Resources>
-
         <Viewbox Stretch="Uniform">
             <Grid Width="1920" Height="1080" Padding="28" RowSpacing="20">
                 <Grid.RowDefinitions>
@@ -71,12 +46,7 @@
                     <dashboard:MetricCard x:Name="NetworkCard" Grid.Row="1" Grid.Column="1" Glyph="&#xE839;" Title="Network"
                                           Stroke="{ThemeResource PulseChartReceiveBrush}"
                                           SecondStroke="{ThemeResource PulseChartSendBrush}" />
-                    <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}">
-                        <StackPanel Style="{StaticResource CardHeaderStyle}">
-                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xF42F;" />
-                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Temperatures" />
-                        </StackPanel>
-                    </Border>
+                    <dashboard:TemperaturesCard x:Name="TemperaturesCard" Grid.Row="1" Grid.Column="2" />
                 </Grid>
             </Grid>
         </Viewbox>

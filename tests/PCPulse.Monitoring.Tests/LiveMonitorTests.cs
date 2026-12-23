@@ -116,6 +116,11 @@ public class LiveMonitorTests
             Assert.IsInRange(0f, 1f, gpu.GetUsage(i));
         }
 
+        var temperature = monitor.Temperature!;
+        TestContext.WriteLine("Temperatures: " + string.Join(", ", temperature.Sensors.Select(static s =>
+            $"{s.Name} {(s.IsAvailable ? s.Celsius + " °C" : s.Availability.ToString())}")));
+        Assert.IsGreaterThanOrEqualTo(3, temperature.Sensors.Count, "The CPU, a GPU and memory are always listed.");
+
         var battery = monitor.Battery!;
         TestContext.WriteLine($"Battery: present {battery.HasBattery}, charge {battery.ChargePercent:P0}, AC {battery.IsOnAcPower}");
     }

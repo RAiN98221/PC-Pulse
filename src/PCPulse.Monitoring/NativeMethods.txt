@@ -21,3 +21,4 @@ GetSystemFirmwareTable
 GetPhysicallyInstalledSystemMemory
 NtQuerySystemInformation
 SYSTEM_PROCESS_INFORMATION
+STORAGE_PROPERTY_ID

@@ -11,6 +11,7 @@ public enum Metric
     Network,
     Gpu,
     Battery,
+    Temperature,
 }
 
 /// <summary>
@@ -43,6 +44,7 @@ public sealed class SystemMonitor : IDisposable
     private NetworkStats? _network;
     private GpuStats? _gpu;
     private BatteryStats? _battery;
+    private TemperatureStats? _temperature;
 
     public SystemMonitor()
         : this(TimeSpan.FromSeconds(1))
@@ -70,6 +72,8 @@ public sealed class SystemMonitor : IDisposable
     public GpuStats? Gpu => Volatile.Read(ref _gpu);
 
     public BatteryStats? Battery => Volatile.Read(ref _battery);
+
+    public TemperatureStats? Temperature => Volatile.Read(ref _temperature);
 
     /// <summary>Starts sampling <paramref name="metric"/> until the returned subscription is disposed.</summary>
     public IDisposable Subscribe(Metric metric)
@@ -213,6 +217,8 @@ public sealed class SystemMonitor : IDisposable
                     return SampleWith(Ensure(ref _gpu, metric, static () => new GpuStats()), static g => g.GetData());
                 case Metric.Battery:
                     return SampleWith(Ensure(ref _battery, metric, static () => new BatteryStats()), static b => b.GetData());
+                case Metric.Temperature:
+                    return SampleWith(Ensure(ref _temperature, metric, static () => new TemperatureStats()), static t => t.GetData());
                 default:
                     return false;
             }
@@ -279,6 +285,7 @@ public sealed class SystemMonitor : IDisposable
             _memory?.Dispose();
             _disk?.Dispose();
             _gpu?.Dispose();
+            _temperature?.Dispose();
         }
     }
 
