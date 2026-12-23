@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PCPulse.Clock;
 
 /// <summary>
@@ -13,7 +15,16 @@ public sealed record WorkSchedule(IReadOnlyList<int> Days, string Start, string 
     /// <summary>The schedule offered to someone who hasn't set one: Monday to Friday, 9 to 5, no break.</summary>
     public static WorkSchedule Suggested { get; } = new([1, 2, 3, 4, 5], "09:00", "17:00");
 
+    /// <summary>Two schedules with the same days and times are equal.</summary>
+    public bool Equals(WorkSchedule? other) =>
+        other is not null
+        && Start == other.Start && End == other.End && BreakStart == other.BreakStart && BreakEnd == other.BreakEnd
+        && (Days ?? []).SequenceEqual(other.Days ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(Start, End, BreakStart, BreakEnd, Days?.Count ?? 0);
+
     /// <summary>Gets whether <see cref="Error"/> finds nothing wrong.</summary>
+    [JsonIgnore]
     public bool IsValid => Error().Length == 0;
 
     /// <summary>Says what is wrong with the schedule, in words for the person setting it, or returns an empty string.</summary>

@@ -7,6 +7,34 @@ namespace PCPulse.App.Tests;
 public class SimulationOptionsTests
 {
     [TestMethod]
+    public void TheClockCanStartAtAGivenLocalTime()
+    {
+        Assert.AreEqual(new DateTime(2026, 6, 17, 14, 37, 5), SimulationOptions.Parse(["--clock-time", "2026-06-17T14:37:05"]).ClockTime);
+        Assert.AreEqual(new DateTime(2026, 6, 17, 7, 5, 0), SimulationOptions.Parse(["--CLOCK-TIME", "2026-06-17T07:05"]).ClockTime);
+        Assert.AreEqual(DateTimeKind.Unspecified, SimulationOptions.Parse(["--clock-time", "2026-06-17T07:05"]).ClockTime!.Value.Kind);
+
+        // With degrees as well, in either order.
+        var both = SimulationOptions.Parse(["--clock-time", "2026-06-17T07:05", "--add-degrees", "20"]);
+        Assert.AreEqual(20, both.AddDegrees);
+        Assert.AreEqual(new DateTime(2026, 6, 17, 7, 5, 0), both.ClockTime);
+        Assert.AreEqual(both, SimulationOptions.Parse(["--add-degrees", "20", "--clock-time", "2026-06-17T07:05"]));
+
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--clock-time", "tomorrow"]));
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--clock-time", "2026-06-17 07:05"]));
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--clock-time"]));
+        Assert.IsNull(SimulationOptions.Parse(["--add-degrees", "20"]).ClockTime);
+    }
+
+    [TestMethod]
+    public void TheSimulatedClockRunsOnFromItsStart()
+    {
+        // Started at 1,000 when the real time was 400: 600 is added to the real time from then on.
+        Assert.AreEqual(600, SimulationOptions.ClockOffset(1_000, 400));
+        Assert.AreEqual(-600, SimulationOptions.ClockOffset(400, 1_000));
+        Assert.AreEqual(0, SimulationOptions.ClockOffset(null, 400));
+    }
+
+    [TestMethod]
     public void NothingIsChangedUnlessAskedFor()
     {
         Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse([]));

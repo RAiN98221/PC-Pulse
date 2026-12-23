@@ -37,10 +37,15 @@
     <Compile Include="..\..\src\PCPulse.App\Pages\TemperaturePageContent.cs" Link="App\TemperaturePageContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\BackgroundCache.cs" Link="App\BackgroundCache.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\AppSettings.cs" Link="App\AppSettings.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\ClockSettings.cs" Link="App\ClockSettings.cs" />
+    <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\SevenSegment.cs" Link="App\SevenSegment.cs" />
+    <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\TimelineContent.cs" Link="App\TimelineContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\PanelContent.cs" Link="App\PanelContent.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PCPulse.Monitoring\PCPulse.Monitoring.csproj" />
+    <ProjectReference Include="..\..\src\PCPulse.Clock\PCPulse.Clock.csproj" />
   </ItemGroup>
 
   <ItemGroup>

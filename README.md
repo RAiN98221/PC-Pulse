@@ -7,8 +7,15 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 10 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
-fills its own display with no border or title bar. Its CPU, Memory, GPU, Disk
+**Status:** step 11 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+fills its own display with no border or title bar. Across its top is the
+Progressive Day panel: how far through the day or the working shift it is, on
+seven-segment digits, the time, and a timeline of 48 blocks that fill up as the
+time passes, with the block the present is in blinking. **Day** and **Workday**
+switch between the whole day and the shift (the choice is remembered), and
+**?** opens a key to the timeline's marks. Until the settings window exists
+(step 13) the shift is Monday to Friday, 9 to 5, unless the settings file says
+otherwise. Below the panel, the CPU, Memory, GPU, Disk
 and Network cards are live: the reading, a chart of the last minute with a
 labelled scale, and the minute's average and peak. A card blinks while its
 reading is at 85% or more. The Disk card shows the disk Windows is on. The Network
@@ -29,9 +36,7 @@ receive and send rates, link speed and addresses, with buttons to step through
 the adapters and to set the one showing as the Network card's; the
 Temperatures page every sensor's reading, peak and limits, with the readable
 ones on one chart. The back arrow, Escape or a mouse's Back button returns to
-the dashboard. The
-Progressive Day panel is still empty; its clock logic is ported and tested
-(`src/PCPulse.Clock`) and the panel itself is step 11. A tray icon (Open, Quit) shows live CPU
+the dashboard. A tray icon (Open, Quit) shows live CPU
 and memory use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
 keeps PC Pulse in the tray.
 
@@ -90,9 +95,30 @@ PCPulse.exe --theme light        # light or dark; without it, follows Windows
 PCPulse.exe --page cpu           # open on a card's page: cpu, memory, gpu, disk, network or temperatures
 ```
 
-The default network adapter is remembered in
-`%LOCALAPPDATA%\PCPulse\settings.json`. To try things without changing it,
-name another file: `PCPulse.exe --settings C:\Temp\test-settings.json`.
+The default network adapter and the Progressive Day clock's settings are
+remembered in `%LOCALAPPDATA%\PCPulse\settings.json`. To try things without
+changing it, name another file: `PCPulse.exe --settings C:\Temp\test-settings.json`.
+
+Until the settings window exists, the clock's settings other than Day / Workday
+can only be changed in that file, with PC Pulse closed (Quit in the tray menu):
+
+```jsonc
+{
+  "clock": {
+    "mode": "Workday",            // or "Day"
+    "hour12": true,               // false for a 24-hour clock
+    "autoDay": false,             // true: Workday shows the whole day after the shift and on days off
+    "schedule": {
+      "days": [1, 2, 3, 4, 5],    // 0 is Sunday
+      "start": "09:00",
+      "end": "17:00",             // at or before the start means the next day
+      "breakStart": "12:00",      // leave both out for no break
+      "breakEnd": "13:00"
+    },
+    "alarmTimes": ["10:30"]       // marked on the timeline; they ring from step 12
+  }
+}
+```
 
 To save a picture of the dashboard, which also works while the PC is locked or
 the display is off (a screen capture would be black):
@@ -108,6 +134,13 @@ temperature that is read:
 
 ```powershell
 PCPulse.exe --add-degrees 50
+```
+
+To see the Progressive Day panel at another time of day or week, start its
+clock at a local time; it runs on from there:
+
+```powershell
+PCPulse.exe --clock-time 2026-06-17T12:20:00    # a Wednesday, during the lunch break above
 ```
 
 To list the hardware ids of your monitors (the part after `DISPLAY\`):
@@ -168,6 +201,7 @@ src/PCPulse.App/Kiosk/     finding the dashboard's display; command-line options
 src/PCPulse.App/Charts/    the line and bar charts, and their scale and curve maths
 src/PCPulse.App/Dashboard/ the dashboard's cards
 src/PCPulse.App/Pages/     the cards' detail pages
+src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline and key
 src/PCPulse.App/Settings/  what is remembered between runs
 src/PCPulse.App/Diagnostics/ saving a picture of the dashboard, simulated readings
 src/PCPulse.App/Themes/    dark and light colours, shared styles

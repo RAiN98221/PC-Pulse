@@ -69,6 +69,7 @@ public sealed partial class MainWindow
         _pageSampling?.Dispose();
         _pageSampling = _sampling.Count > 0 ? SubscribeFor(_view) : null;
         UpdateView();
+        ShowClock();
 
         // The keyboard goes to the page's back button, and back to the card it was opened from.
         if (page is IDetailPage opened)

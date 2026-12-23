@@ -70,6 +70,7 @@ public sealed partial class MainWindow : Window
         DiskCard.Click += (_, _) => Open(DashboardView.Disk);
         NetworkCard.Click += (_, _) => Open(DashboardView.Network);
         TemperaturesCard.Click += (_, _) => Open(DashboardView.Temperatures);
+        StartClock();
         Open(options.StartView);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));
@@ -92,6 +93,7 @@ public sealed partial class MainWindow : Window
             if (args.DidVisibilityChange)
             {
                 SetSampling(sender.IsVisible && !_quitting);
+                RunClock(sender.IsVisible && !_quitting);
             }
         };
 
@@ -145,6 +147,7 @@ public sealed partial class MainWindow : Window
         _quitting = true;
         _monitor.Sampled -= OnSampled;
         SetSampling(false);
+        StopClock();
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _displaysSettled.Stop();
         Close();

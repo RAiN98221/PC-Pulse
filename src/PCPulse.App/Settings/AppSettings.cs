@@ -11,9 +11,22 @@ public sealed record AppSettings
     /// <c>NetworkStats.GetNetworkId</c> gives it. Null, or an adapter that is gone, means all adapters together.
     /// </summary>
     public string? NetworkAdapterId { get; init; }
+
+    /// <summary>Gets what the Progressive Day clock remembers.</summary>
+    public ClockSettings Clock { get; init; } = new();
+
+    /// <summary>Returns these settings with anything a hand-edited file left out filled in.</summary>
+    public AppSettings Normalized() => this with { Clock = (Clock ?? new()).Normalized() };
 }
 
-[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSourceGenerationOptions(
+    WriteIndented = true,
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    UseStringEnumConverter = true,
+    ReadCommentHandling = JsonCommentHandling.Skip,
+    AllowTrailingCommas = true)]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class AppSettingsJson : JsonSerializerContext;
 
@@ -48,7 +61,7 @@ public sealed class SettingsStore(string path)
         try
         {
             return File.Exists(Path)
-                ? JsonSerializer.Deserialize(File.ReadAllText(Path), AppSettingsJson.Default.AppSettings) ?? new AppSettings()
+                ? (JsonSerializer.Deserialize(File.ReadAllText(Path), AppSettingsJson.Default.AppSettings) ?? new AppSettings()).Normalized()
                 : new AppSettings();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)

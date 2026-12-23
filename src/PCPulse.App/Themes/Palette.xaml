@@ -14,6 +14,26 @@
             <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#060D16" />
             <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#2B4157" />
             <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#D6DEE8" />
+            <!-- The rest of the Progressive Day panel: quiet text, unlit segments and AM/PM, the bar's
+                 blocks, the scale, shift and alarm marks, a break's stripes, and the key. -->
+            <SolidColorBrush x:Key="PulsePanelMutedBrush" Color="#B6C6D8" />
+            <SolidColorBrush x:Key="PulsePanelGhostBrush" Color="#12E6EEF5" />
+            <SolidColorBrush x:Key="PulsePanelGhostTextBrush" Color="#40E6EEF5" />
+            <SolidColorBrush x:Key="PulsePanelBlockBrush" Color="#1C2D42" />
+            <SolidColorBrush x:Key="PulsePanelLabelBrush" Color="#F5F9FF" />
+            <SolidColorBrush x:Key="PulsePanelLabelPastBrush" Color="#7D8CA3" />
+            <SolidColorBrush x:Key="PulsePanelTickBrush" Color="#C9D6E6" />
+            <SolidColorBrush x:Key="PulsePanelTickPastBrush" Color="#5D6F88" />
+            <SolidColorBrush x:Key="PulsePanelShiftBrush" Color="#8FB4FF" />
+            <SolidColorBrush x:Key="PulsePanelShiftPastBrush" Color="#86A0D1" />
+            <SolidColorBrush x:Key="PulsePanelAlarmBrush" Color="#FF5A64" />
+            <SolidColorBrush x:Key="PulsePanelStripeBrush" Color="#3A4F66" />
+            <SolidColorBrush x:Key="PulsePanelStripeGapBrush" Color="#1C2D42" />
+            <SolidColorBrush x:Key="PulsePanelStripeLitBrush" Color="#7088A3" />
+            <SolidColorBrush x:Key="PulsePanelStripeLitGapBrush" Color="#2B4157" />
+            <SolidColorBrush x:Key="PulsePanelTextBrush" Color="#F5F9FF" />
+            <SolidColorBrush x:Key="PulseKeyBackgroundBrush" Color="#142539" />
+            <SolidColorBrush x:Key="PulseKeyStrokeBrush" Color="#627B92" />
             <SolidColorBrush x:Key="PulseDividerBrush" Color="#15FFFFFF" />
             <!-- The empty part of a bar. -->
             <SolidColorBrush x:Key="PulseTrackBrush" Color="#29FFFFFF" />
@@ -51,6 +71,24 @@
             <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#F4F6F8" />
             <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#C3D0DC" />
             <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#102138" />
+            <SolidColorBrush x:Key="PulsePanelMutedBrush" Color="#465B70" />
+            <SolidColorBrush x:Key="PulsePanelGhostBrush" Color="#0F102138" />
+            <SolidColorBrush x:Key="PulsePanelGhostTextBrush" Color="#40102138" />
+            <SolidColorBrush x:Key="PulsePanelBlockBrush" Color="#DBE4EC" />
+            <SolidColorBrush x:Key="PulsePanelLabelBrush" Color="#102138" />
+            <SolidColorBrush x:Key="PulsePanelLabelPastBrush" Color="#5F7488" />
+            <SolidColorBrush x:Key="PulsePanelTickBrush" Color="#465B70" />
+            <SolidColorBrush x:Key="PulsePanelTickPastBrush" Color="#A5B6C5" />
+            <SolidColorBrush x:Key="PulsePanelShiftBrush" Color="#1D5DBF" />
+            <SolidColorBrush x:Key="PulsePanelShiftPastBrush" Color="#3E69A4" />
+            <SolidColorBrush x:Key="PulsePanelAlarmBrush" Color="#C52034" />
+            <SolidColorBrush x:Key="PulsePanelStripeBrush" Color="#C3D0DC" />
+            <SolidColorBrush x:Key="PulsePanelStripeGapBrush" Color="#E7EDF2" />
+            <SolidColorBrush x:Key="PulsePanelStripeLitBrush" Color="#7D93A8" />
+            <SolidColorBrush x:Key="PulsePanelStripeLitGapBrush" Color="#DBE4EC" />
+            <SolidColorBrush x:Key="PulsePanelTextBrush" Color="#102138" />
+            <SolidColorBrush x:Key="PulseKeyBackgroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="PulseKeyStrokeBrush" Color="#A5B6C5" />
             <SolidColorBrush x:Key="PulseDividerBrush" Color="#0F000000" />
             <!-- The empty part of a bar. -->
             <SolidColorBrush x:Key="PulseTrackBrush" Color="#1F000000" />

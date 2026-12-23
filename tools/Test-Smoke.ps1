@@ -1,7 +1,9 @@
 <#
 .SYNOPSIS
 Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
-(or opens a window with -Windowed), shows its tray icon, each card opens its page
+(or opens a window with -Windowed), shows its tray icon, the Progressive Day panel
+shows a reading and the time, its Day / Workday switch is saved and its key opens,
+each card opens its page
 and the back button returns, the Disk page steps to the next disk, the Network
 page's choice of default adapter is saved, closing hides the window, and a second
 launch exits and shows the first copy.
@@ -118,6 +120,36 @@ if (Test-Path $dashboardShot) {
     $picture.Dispose()
 }
 Check 'dashboard saves a picture of itself with the CPU card drawn' $drawn
+
+# The Progressive Day panel: a reading and the time, Day / Workday, and the key.
+function Find-Element([Windows.Automation.ControlType]$type, $like) {
+    $isType = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, $type)
+    [Windows.Automation.AutomationElement]::FromHandle($win).FindAll([Windows.Automation.TreeScope]::Descendants, $isType) |
+        Where-Object { $_.Current.Name -like $like } | Select-Object -First 1
+}
+function Find-Text($like) { Find-Element ([Windows.Automation.ControlType]::Text) $like }
+function Get-ClockMode { if (Test-Path $settingsFile) { (Get-Content $settingsFile -Raw | ConvertFrom-Json).clock.mode } }
+$radioType = [Windows.Automation.ControlType]::RadioButton
+$barType = [Windows.Automation.ControlType]::ProgressBar
+$reading = Find-Text '*% of today'
+$time = Find-Text '*:?? ?M'
+$bar = Find-Element $barType 'Day progress'
+$percent = if ($bar) { $bar.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).Current.Value } else { -1 }
+Check "Progressive Day shows the day ('$($reading.Current.Name)') and the time ('$($time.Current.Name)')" ($null -ne $reading -and $null -ne $time)
+Check 'its bar reads the same percent' ($null -ne $reading -and $percent -ge 0 -and $percent -le 100 -and $reading.Current.Name -eq "$percent% of today")
+$workday = Find-Element $radioType 'Workday'
+if ($workday) { $workday.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
+$shift = Find-Text '*% of shift'
+if (-not $shift) { $shift = 'Before work', 'Shift complete', 'Day off' | ForEach-Object { Find-Text $_ } | Select-Object -First 1 }
+Check "Workday shows the shift ('$($shift.Current.Name)') and is saved" ($null -ne $shift -and $null -ne (Find-Element $barType 'Workday progress') -and (Get-ClockMode) -eq 'Workday')
+$key = Find-Element ([Windows.Automation.ControlType]::Button) 'Show the key'
+if ($key) { $key.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 500 }
+Check 'the key opens' ($null -ne $key -and $null -ne (Find-Text 'Key') -and $null -ne (Find-Text 'Time worked'))
+if ($key) { $key.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 500 }
+Check 'the key closes' ($null -eq (Find-Text 'Time worked'))
+$day = Find-Element $radioType 'Day'
+if ($day) { $day.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
+Check 'Day shows the day again and is saved' ($null -ne (Find-Text '*% of today') -and (Get-ClockMode) -eq 'Day')
 
 # A card opens its page, and the page's back button returns to the dashboard.
 function Find-Button($like) {
