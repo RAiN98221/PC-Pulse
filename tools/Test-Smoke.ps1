@@ -1,9 +1,10 @@
 <#
 .SYNOPSIS
 Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
-(or opens a window with -Windowed), shows its tray icon, a card opens its page
-and the back button returns, closing hides the window, and a second launch
-exits and shows the first copy.
+(or opens a window with -Windowed), shows its tray icon, each card opens its page
+and the back button returns, the Disk page steps to the next disk, the Network
+page's choice of default adapter is saved, closing hides the window, and a second
+launch exits and shows the first copy.
 
 .DESCRIPTION
 Only the app's own window is captured (PrintWindow), never the desktop; that
@@ -11,6 +12,7 @@ capture is black while the PC is locked. The dashboard also saves its own pictur
 (--snapshot) next to it, as <Shot>-dashboard.png, which works either way. Cards
 and buttons are pressed through UI Automation, not the mouse, so that works on
 a locked PC too. The tray menu itself still needs a try by hand. PC Pulse must not be running.
+The test keeps its settings in a file of its own (--settings), not the user's.
 Without -Windowed the display PC Pulse looks for must be attached (see -Display);
 otherwise the dashboard stays hidden and the test fails.
 
@@ -66,6 +68,9 @@ if ($Display) { $appArgs += '--display', $Display }
 $dashboardShot = [IO.Path]::ChangeExtension($Shot, $null).TrimEnd('.') + '-dashboard.png'
 Remove-Item $dashboardShot -ErrorAction SilentlyContinue
 $appArgs += '--snapshot', ('"{0}"' -f $dashboardShot), '--snapshot-after', '3'
+$settingsFile = [IO.Path]::ChangeExtension($Shot, $null).TrimEnd('.') + '-settings.json'
+Remove-Item $settingsFile -ErrorAction SilentlyContinue
+$appArgs += '--settings', ('"{0}"' -f $settingsFile)
 $main = Start-Process $Exe -ArgumentList $appArgs -PassThru
 $id = [uint]$main.Id
 $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -121,14 +126,61 @@ function Find-Button($like) {
         Where-Object { $_.Current.Name -like $like } | Select-Object -First 1
 }
 function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
-foreach ($card in 'CPU', 'Memory', 'GPU') {
-    $opener = Find-Button "$card *Open details"
+foreach ($card in 'CPU', 'Memory', 'GPU', 'Disk', 'Network', 'Temperatures') {
+    $opener = Find-Button "$card*Open details"
     if ($opener) { Press $opener }
     $back = Find-Button 'Back to dashboard'
     Check "the $card card opens its page" ($null -ne $opener -and $null -ne $back)
     if ($back) { Press $back }
-    Check "back returns from the $card page" ($null -ne $back -and $null -ne (Find-Button "$card *Open details") -and $null -eq (Find-Button 'Back to dashboard'))
+    Check "back returns from the $card page" ($null -ne $back -and $null -ne (Find-Button "$card*Open details") -and $null -eq (Find-Button 'Back to dashboard'))
 }
+
+# The Disk page steps through the disks, and comes back round to the first.
+function Get-Heading {
+    $isText = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Text)
+    $texts = [Windows.Automation.AutomationElement]::FromHandle($win).FindAll([Windows.Automation.TreeScope]::Descendants, $isText)
+    if ($texts.Count -gt 0) { $texts[0].Current.Name.Trim() }
+}
+Press (Find-Button 'Disk*Open details')
+$firstDisk = Get-Heading
+$next = Find-Button 'Next disk'
+if ($next) {
+    Press $next
+    $secondDisk = Get-Heading
+    Check "the Disk page steps from '$firstDisk' to '$secondDisk'" ($firstDisk -like 'Disk *' -and $secondDisk -like 'Disk *' -and $secondDisk -ne $firstDisk)
+    Press (Find-Button 'Previous disk')
+    Check 'the Disk page steps back' ((Get-Heading) -eq $firstDisk)
+} else {
+    "one disk only ('$firstDisk'): stepping not tested" | Write-Output
+}
+Press (Find-Button 'Back to dashboard')
+
+# The Network page's "Set as default" is saved, and gives the Network card that adapter.
+Press (Find-Button 'Network*Open details')
+$allAdapters = Get-Heading
+$next = Find-Button 'Next network'
+if ($next) {
+    Check 'all adapters together are the default at first' ($null -ne (Find-Button 'Default') -and -not (Find-Button 'Default').Current.IsEnabled)
+    Press $next
+    $adapter = Get-Heading
+    $setDefault = Find-Button 'Set as default'
+    if ($setDefault) { Press $setDefault }
+    $saved = if (Test-Path $settingsFile) { (Get-Content $settingsFile -Raw | ConvertFrom-Json).networkAdapterId } else { $null }
+    Check "'$adapter' is set as the default network and saved" ($adapter -ne $allAdapters -and $saved -and $saved -ne 'all-physical-network-adapters' -and $null -ne (Find-Button 'Default'))
+    Press (Find-Button 'Back to dashboard')
+    $networkCard = Find-Button '* receiving *Open details'
+    if ($networkCard) { Press $networkCard }
+    Check 'the Network card opens the default adapter' ($null -ne $networkCard -and (Get-Heading) -eq $adapter)
+    Press (Find-Button 'Previous network')
+    Press (Find-Button 'Set as default')
+    $saved = (Get-Content $settingsFile -Raw | ConvertFrom-Json).networkAdapterId
+    Check 'all adapters together can be made the default again' ((Get-Heading) -eq $allAdapters -and $saved -eq 'all-physical-network-adapters')
+} else {
+    "no network adapter to step to: default adapter not tested" | Write-Output
+}
+Press (Find-Button 'Back to dashboard')
+Check 'back on the dashboard' ($null -ne (Find-Button 'CPU*Open details') -and $null -eq (Find-Button 'Back to dashboard'))
+Remove-Item $settingsFile -ErrorAction SilentlyContinue
 
 # Closing hides the window and keeps the app in the tray.
 [void][W]::PostMessage($win, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  # WM_CLOSE

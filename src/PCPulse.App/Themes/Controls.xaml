@@ -4,9 +4,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- A square button with an icon, such as a page's back arrow. -->
-    <Style x:Key="PulseIconButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="64" />
+    <!-- The look of a page's buttons. -->
+    <Style x:Key="PulseButtonStyle" TargetType="Button">
         <Setter Property="Height" Value="64" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
@@ -46,11 +45,23 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Margin="{TemplateBinding Padding}"
                                           Foreground="{TemplateBinding Foreground}" />
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- A square button with an icon, such as a page's back arrow. -->
+    <Style x:Key="PulseIconButtonStyle" TargetType="Button" BasedOn="{StaticResource PulseButtonStyle}">
+        <Setter Property="Width" Value="64" />
+    </Style>
+
+    <!-- A button with an icon and words at the right of a page's header, such as "Next disk". -->
+    <Style x:Key="PulseTextButtonStyle" TargetType="Button" BasedOn="{StaticResource PulseButtonStyle}">
+        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="FontSize" Value="28" />
     </Style>
 
     <!-- A box on a detail page. -->

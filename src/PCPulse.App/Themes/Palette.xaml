@@ -18,6 +18,8 @@
             <!-- The empty part of a bar. -->
             <SolidColorBrush x:Key="PulseTrackBrush" Color="#29FFFFFF" />
             <SolidColorBrush x:Key="PulseAccentBrush" Color="#60CDFF" />
+            <SolidColorBrush x:Key="PulseChipBackgroundBrush" Color="#3860CDFF" />
+            <SolidColorBrush x:Key="PulseChipStrokeBrush" Color="#7360CDFF" />
             <SolidColorBrush x:Key="PulseButtonBackgroundBrush" Color="#10FFFFFF" />
             <SolidColorBrush x:Key="PulseButtonHoverBrush" Color="#1FFFFFFF" />
             <SolidColorBrush x:Key="PulseButtonStrokeBrush" Color="#18FFFFFF" />
@@ -53,6 +55,8 @@
             <!-- The empty part of a bar. -->
             <SolidColorBrush x:Key="PulseTrackBrush" Color="#1F000000" />
             <SolidColorBrush x:Key="PulseAccentBrush" Color="#005FB8" />
+            <SolidColorBrush x:Key="PulseChipBackgroundBrush" Color="#38005FB8" />
+            <SolidColorBrush x:Key="PulseChipStrokeBrush" Color="#73005FB8" />
             <SolidColorBrush x:Key="PulseButtonBackgroundBrush" Color="#B3FFFFFF" />
             <SolidColorBrush x:Key="PulseButtonHoverBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="PulseButtonStrokeBrush" Color="#0F000000" />

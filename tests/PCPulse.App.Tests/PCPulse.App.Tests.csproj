@@ -31,6 +31,12 @@
     <Compile Include="..\..\src\PCPulse.App\Pages\CpuPageContent.cs" Link="App\CpuPageContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\MemoryPageContent.cs" Link="App\MemoryPageContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\GpuPageContent.cs" Link="App\GpuPageContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\RateChart.cs" Link="App\RateChart.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\DiskPageContent.cs" Link="App\DiskPageContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\NetworkPageContent.cs" Link="App\NetworkPageContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\TemperaturePageContent.cs" Link="App\TemperaturePageContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\BackgroundCache.cs" Link="App\BackgroundCache.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\AppSettings.cs" Link="App\AppSettings.cs" />
   </ItemGroup>
 
   <ItemGroup>

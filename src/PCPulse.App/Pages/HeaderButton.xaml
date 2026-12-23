@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A button at the right of a page's header: an icon and what it does, such as "Next disk". -->
+<UserControl
+    x:Class="PCPulse.Pages.HeaderButton"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <Button x:Name="Face" Style="{StaticResource PulseTextButtonStyle}" Click="OnClick">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <FontIcon x:Name="Icon" FontSize="28" />
+            <TextBlock x:Name="Words" FontSize="28" VerticalAlignment="Center" TextWrapping="NoWrap" />
+        </StackPanel>
+    </Button>
+</UserControl>

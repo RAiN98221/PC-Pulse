@@ -7,25 +7,29 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 8 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+**Status:** step 9 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Its CPU, Memory, GPU, Disk
 and Network cards are live: the reading, a chart of the last minute with a
 labelled scale, and the minute's average and peak. A card blinks while its
-reading is at 85% or more. The Disk card shows the disk Windows is on and the
-Network card all adapters together, until the settings window offers a choice.
+reading is at 85% or more. The Disk card shows the disk Windows is on. The Network
+card shows all adapters together, or the one adapter set as default on the
+Network page.
 Temperatures are read without administrator rights where Windows allows it:
 NVIDIA GPUs and NVMe drives. They show on their device's card and on the
 Temperatures card, in a colour that goes from cold through green to the
 warning and limit colours of that device, and the Temperatures card blinks
 while a device is past its warning level. The CPU, memory and SATA drives
 need administrator rights (step 15) and show a dash until then. A tap or click
-on the CPU, Memory or GPU card opens its page, with the last minute on a large
-chart. The CPU page adds each logical processor, the system's counts and the
+on a card opens its page, with the last minute on a large chart. The CPU page adds each logical processor, the system's counts and the
 busiest processes; the Memory page what the memory is made up of, the commit
 and pool sizes and the installed modules; the GPU page each engine and the
-adapter's memory. The back arrow, Escape or a mouse's Back button returns to
-the dashboard. The Disk, Network and Temperatures cards get their pages in
-step 9. The
+adapter's memory; the Disk page read and write rates, the kind of disk and how
+full its volumes are, with buttons to step through the disks; the Network page
+receive and send rates, link speed and addresses, with buttons to step through
+the adapters and to set the one showing as the Network card's; the
+Temperatures page every sensor's reading, peak and limits, with the readable
+ones on one chart. The back arrow, Escape or a mouse's Back button returns to
+the dashboard. The
 Progressive Day panel is still empty. A tray icon (Open, Quit) shows live CPU
 and memory use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
 keeps PC Pulse in the tray.
@@ -82,8 +86,12 @@ PCPulse.exe --display RTK2277    # another monitor, by hardware id
 PCPulse.exe --display primary    # the primary display
 PCPulse.exe --windowed           # an ordinary 1280×720 window
 PCPulse.exe --theme light        # light or dark; without it, follows Windows
-PCPulse.exe --page cpu           # open on a card's page: cpu, memory or gpu
+PCPulse.exe --page cpu           # open on a card's page: cpu, memory, gpu, disk, network or temperatures
 ```
+
+The default network adapter is remembered in
+`%LOCALAPPDATA%\PCPulse\settings.json`. To try things without changing it,
+name another file: `PCPulse.exe --settings C:\Temp\test-settings.json`.
 
 To save a picture of the dashboard, which also works while the PC is locked or
 the display is off (a screen capture would be black):
@@ -147,6 +155,7 @@ src/PCPulse.App/Kiosk/     finding the dashboard's display; command-line options
 src/PCPulse.App/Charts/    the line and bar charts, and their scale and curve maths
 src/PCPulse.App/Dashboard/ the dashboard's cards
 src/PCPulse.App/Pages/     the cards' detail pages
+src/PCPulse.App/Settings/  what is remembered between runs
 src/PCPulse.App/Diagnostics/ saving a picture of the dashboard, simulated readings
 src/PCPulse.App/Themes/    dark and light colours, shared styles
 src/PCPulse.Monitoring/    collectors: CPU, memory, disk, network, GPU, battery, temperatures (no UI)

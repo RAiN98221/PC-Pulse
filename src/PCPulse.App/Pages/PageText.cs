@@ -25,6 +25,29 @@ public static class PageText
         return string.Format(CultureInfo.InvariantCulture, "{0:0.00} / {1:0.##} {2}", used / divisor, total / divisor, Units[unit]);
     }
 
+    /// <summary>A time given in seconds, in milliseconds with one decimal: <c>0.2 ms</c>.</summary>
+    public static string Milliseconds(double seconds) =>
+        (double.IsFinite(seconds) ? Math.Max(0, seconds * 1000) : 0).ToString("0.0", CultureInfo.InvariantCulture) + " ms";
+
+    /// <summary>A link speed given in bits per second, as Task Manager shows it: <c>1 Gbps</c>, <c>866.7 Mbps</c>.</summary>
+    public static string LinkSpeed(double bitsPerSecond)
+    {
+        if (!(bitsPerSecond > 0) || double.IsInfinity(bitsPerSecond))
+        {
+            return "—";
+        }
+
+        string[] units = ["bps", "Kbps", "Mbps", "Gbps"];
+        var unit = 0;
+        while (bitsPerSecond >= 1000 && unit < units.Length - 1)
+        {
+            bitsPerSecond /= 1000;
+            unit++;
+        }
+
+        return bitsPerSecond.ToString("0.#", CultureInfo.InvariantCulture) + " " + units[unit];
+    }
+
     /// <summary>A share with one decimal, such as <c>3.1%</c>.</summary>
     public static string Share(double percent) =>
         (double.IsFinite(percent) ? Math.Clamp(percent, 0, 100) : 0).ToString("0.0", CultureInfo.InvariantCulture) + "%";

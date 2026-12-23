@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small label beside a device's name saying what kind it is, such as "SSD (NVMe)". -->
+<UserControl
+    x:Class="PCPulse.Pages.Chip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False" Visibility="Collapsed">
+
+    <Border Height="40" Padding="12,0" CornerRadius="8" BorderThickness="2"
+            Background="{ThemeResource PulseChipBackgroundBrush}"
+            BorderBrush="{ThemeResource PulseChipStrokeBrush}">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <FontIcon x:Name="Icon" FontSize="24" Foreground="{ThemeResource PulseTextBrush}" />
+            <TextBlock x:Name="Words" FontSize="24" Foreground="{ThemeResource PulseTextBrush}"
+                       VerticalAlignment="Center" TextWrapping="NoWrap" />
+        </StackPanel>
+    </Border>
+</UserControl>

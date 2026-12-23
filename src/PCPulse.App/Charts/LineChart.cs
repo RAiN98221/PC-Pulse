@@ -9,7 +9,7 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 namespace PCPulse.Charts;
 
 /// <summary>
-/// The chart every page uses: up to two smooth lines over a shaded area, a dot on the newest
+/// The chart every page uses: smooth lines, each over a shaded area and with a dot on its newest
 /// sample, and optionally a labelled scale with a grid line at each label. It is drawn like
 /// PowerToys' line chart, at <see cref="SizeFactor"/> times its size.
 /// </summary>
@@ -35,7 +35,8 @@ public sealed class LineChart : UserControl
     private readonly Canvas _labels = new();
     private readonly Canvas _plot = new();
     private readonly Path _grid = new();
-    private readonly SeriesMarks[] _marks = [new(), new()];
+    private readonly List<SeriesMarks> _marks = [];
+    private IReadOnlyList<Brush?>? _strokes;
     private IReadOnlyList<IReadOnlyList<float>> _series = Array.Empty<IReadOnlyList<float>>();
     private ChartAxis _axis = new(100, 50);
     private Func<double, string> _formatLabel = ChartScale.CompactNumber;
@@ -44,10 +45,6 @@ public sealed class LineChart : UserControl
     {
         IsTabStop = false;
         _plot.Children.Add(_grid);
-        foreach (var marks in _marks)
-        {
-            marks.AddTo(_plot);
-        }
 
         var root = new Grid();
         root.Children.Add(_labels);
@@ -147,11 +144,14 @@ public sealed class LineChart : UserControl
 
     /// <summary>
     /// Shows new samples. Each series is one line, oldest sample first, one sample per second;
-    /// <paramref name="axis"/> is the scale they are drawn against.
+    /// <paramref name="axis"/> is the scale they are drawn against. Without <paramref name="strokes"/>
+    /// the first line is drawn in <see cref="Stroke"/> and the second in <see cref="SecondStroke"/>;
+    /// with them, each line takes its own colour.
     /// </summary>
-    public void Show(IReadOnlyList<IReadOnlyList<float>> series, ChartAxis axis, Func<double, string>? formatLabel = null)
+    public void Show(IReadOnlyList<IReadOnlyList<float>> series, ChartAxis axis, Func<double, string>? formatLabel = null, IReadOnlyList<Brush?>? strokes = null)
     {
         _series = series;
+        _strokes = strokes;
         _axis = axis;
         _formatLabel = formatLabel ?? ChartScale.CompactNumber;
         Redraw();
@@ -176,11 +176,19 @@ public sealed class LineChart : UserControl
         DrawScale(plot, hasScale);
         var marker = double.IsNaN(MarkerFactor) ? SizeFactor * 0.75 : MarkerFactor;
 
-        var strokes = new[] { Stroke, SecondStroke };
-        for (var i = 0; i < _marks.Length; i++)
+        var strokes = _strokes ?? new[] { Stroke, SecondStroke };
+        while (_marks.Count < _series.Count)
+        {
+            var marks = new SeriesMarks();
+            marks.AddTo(_plot);
+            _marks.Add(marks);
+        }
+
+        // Marks left from a time with more lines are hidden by drawing nothing in them.
+        for (var i = 0; i < _marks.Count; i++)
         {
             var values = i < _series.Count ? _series[i] : Array.Empty<float>();
-            _marks[i].Draw(plot.MapPoints(values, _axis.Max), plot, strokes[i], AreaOpacity, SizeFactor, marker);
+            _marks[i].Draw(plot.MapPoints(values, _axis.Max), plot, i < strokes.Count ? strokes[i] : null, AreaOpacity, SizeFactor, marker);
         }
     }
 

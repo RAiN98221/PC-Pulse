@@ -15,6 +15,9 @@ namespace PCPulse.Monitoring;
 /// </summary>
 public sealed record NetworkConnectionDetails(NetworkInterfaceType Type, string IPv4, string IPv6)
 {
+    /// <summary>Gets the connection's name in Windows, such as <c>Ethernet</c> or <c>Wi-Fi 2</c>; empty if unknown.</summary>
+    public string ConnectionName { get; init; } = string.Empty;
+
     /// <summary>Gets the name of the connection type, such as Wi-Fi, or null for types Task Manager doesn't name.</summary>
     public string? TypeName => GetTypeName(Type);
 
@@ -41,7 +44,10 @@ public sealed record NetworkConnectionDetails(NetworkInterfaceType Type, string 
                     return new(
                         adapter.NetworkInterfaceType,
                         PickAddress(addresses, AddressFamily.InterNetwork),
-                        PickAddress(addresses, AddressFamily.InterNetworkV6));
+                        PickAddress(addresses, AddressFamily.InterNetworkV6))
+                    {
+                        ConnectionName = adapter.Name,
+                    };
                 }
             }
         }

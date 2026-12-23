@@ -67,6 +67,21 @@ public static class ChartScale
         return percent && max > 100 ? new ChartAxis(100, 50) : new ChartAxis(max, step);
     }
 
+    /// <summary>
+    /// The axis of a page's large chart where the values have no fixed top, such as transfer
+    /// rates: from 0 to just past <paramref name="peak"/> in about four steps.
+    /// </summary>
+    public static ChartAxis ForPage(double peak)
+    {
+        if (!double.IsFinite(peak) || peak <= 0)
+        {
+            peak = 1;
+        }
+
+        var step = NiceNumber(peak / 4, round: true);
+        return new ChartAxis(Math.Ceiling((peak / step) - 1e-9) * step, step);
+    }
+
     /// <summary>Formats an axis value in little room: at most two decimals, and thousands as K.</summary>
     public static string CompactNumber(double value) =>
         value >= 1000 ? Trim(value / 1000) + "K" : Trim(value);

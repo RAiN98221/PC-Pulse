@@ -11,6 +11,7 @@ using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
+using PCPulse.Settings;
 using VirtualKey = Windows.System.VirtualKey;
 using Windows.Graphics;
 using Windows.Graphics.Imaging;
@@ -36,9 +37,13 @@ public sealed partial class MainWindow : Window
     private bool _windowPlaced;
     private bool _quitting;
 
-    public MainWindow(KioskOptions options, SystemMonitor monitor, SimulationOptions simulation)
+    public MainWindow(KioskOptions options, SystemMonitor monitor, SimulationOptions simulation, SettingsStore settingsStore)
     {
         _simulation = simulation;
+        _settingsStore = settingsStore;
+        _settings = settingsStore.Load();
+        _diskDetails = new(ReadDiskDetails, DetailsAge, RedrawSoon);
+        _networkDetails = new(ReadNetworkDetails, DetailsAge, RedrawSoon);
         _options = options;
         _monitor = monitor;
         InitializeComponent();
@@ -62,6 +67,9 @@ public sealed partial class MainWindow : Window
         CpuCard.Click += (_, _) => Open(DashboardView.Cpu);
         MemoryCard.Click += (_, _) => Open(DashboardView.Memory);
         GpuCard.Click += (_, _) => Open(DashboardView.Gpu);
+        DiskCard.Click += (_, _) => Open(DashboardView.Disk);
+        NetworkCard.Click += (_, _) => Open(DashboardView.Network);
+        TemperaturesCard.Click += (_, _) => Open(DashboardView.Temperatures);
         Open(options.StartView);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));

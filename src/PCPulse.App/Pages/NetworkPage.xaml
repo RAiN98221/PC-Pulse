@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Network page: one adapter's receive and send rates over the last minute, its link
+     speed and its addresses. -->
+<UserControl
+    x:Class="PCPulse.Pages.NetworkPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:local="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <local:PageFrame x:Name="Page" Glyph="&#xE839;" Title="Network">
+        <local:PageFrame.Actions>
+            <StackPanel Orientation="Horizontal" Spacing="20">
+                <local:HeaderButton x:Name="Previous" Glyph="&#xE76B;" Text="Previous network" />
+                <local:HeaderButton x:Name="Next" Glyph="&#xE76C;" Text="Next network" />
+                <local:HeaderButton x:Name="Default" Glyph="&#xE734;" Text="Set as default" />
+            </StackPanel>
+        </local:PageFrame.Actions>
+
+        <Grid RowSpacing="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" Spacing="48">
+                <local:Figure x:Name="Receive" Label="Receive" />
+                <local:Figure x:Name="Send" Label="Send" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1200" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="8">
+                    <Grid>
+                        <TextBlock x:Name="ChartTitle" Text="Throughput (Kbps)" Style="{StaticResource PulsePageLabelStyle}" />
+                        <TextBlock x:Name="ChartMax" Text="1" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <charts:LineChart x:Name="Chart" Height="688"
+                                      Stroke="{ThemeResource PulseChartReceiveBrush}"
+                                      SecondStroke="{ThemeResource PulseChartSendBrush}"
+                                      GridBrush="{ThemeResource PulseDividerBrush}"
+                                      AreaOpacity="{ThemeResource PulseChartAreaOpacity}"
+                                      SizeFactor="2" MarkerFactor="1" Compact="False" ShowGrid="True"
+                                      AutomationProperties.Name="Network receive and send rates over the last 60 seconds" />
+                    <Grid>
+                        <TextBlock Text="60 seconds" Style="{StaticResource PulsePageLabelStyle}" />
+                        <TextBlock Text="0" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <charts:ChartLegend x:Name="Legend" LabelBrush="{ThemeResource PulseTextBrush}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="16">
+                    <Grid x:Name="AdapterLine" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="Adapter" Style="{StaticResource PulsePageTextStyle}"
+                                   Foreground="{ThemeResource PulseTextSecondaryBrush}" VerticalAlignment="Center" />
+                        <local:Chip x:Name="ConnectionType" Grid.Column="1" Glyph="&#xE839;" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:StatTile x:Name="LinkSpeed" Label="Link speed" />
+                        <local:StatTile x:Name="Utilization" Grid.Column="1" Label="Utilization" />
+                    </Grid>
+                    <local:StatTile x:Name="IPv4" Label="IPv4 address" IsSmall="True" />
+                    <local:StatTile x:Name="IPv6" Label="IPv6 address" IsSmall="True" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </local:PageFrame>
+</UserControl>

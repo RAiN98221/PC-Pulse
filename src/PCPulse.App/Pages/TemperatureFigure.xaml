@@ -7,9 +7,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False">
 
-    <StackPanel HorizontalAlignment="Right">
-        <TextBlock Text="Temperature" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
-        <Grid HorizontalAlignment="Right">
+    <StackPanel x:Name="Lines" HorizontalAlignment="Right">
+        <TextBlock x:Name="LabelText" Text="Temperature" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+        <Grid x:Name="Values" HorizontalAlignment="Right">
             <TextBlock x:Name="Value" FontSize="56" FontWeight="SemiBold"
                        LineHeight="72" LineStackingStrategy="BlockLineHeight" TextWrapping="NoWrap"
                        Visibility="Collapsed" />

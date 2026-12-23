@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using PCPulse.Dashboard;
 using PCPulse.Monitoring;
 using PCPulse.Pages;
+using PCPulse.Settings;
 
 namespace PCPulse;
 
@@ -15,9 +16,25 @@ public sealed partial class MainWindow
     private readonly List<IDisposable> _sampling = [];
     private DashboardView _view = DashboardView.Overview;
     private IDisposable? _pageSampling;
+    /// <summary>How long a disk's volumes and an adapter's addresses are shown before they are read again.</summary>
+    private static readonly TimeSpan DetailsAge = TimeSpan.FromSeconds(10);
+
+    private readonly SettingsStore _settingsStore;
+    private readonly BackgroundCache<string, DiskDetails> _diskDetails;
+    private readonly BackgroundCache<string, NetworkConnectionDetails?> _networkDetails;
+    private AppSettings _settings;
     private CpuPage? _cpuPage;
     private MemoryPage? _memoryPage;
     private GpuPage? _gpuPage;
+    private DiskPage? _diskPage;
+    private NetworkPage? _networkPage;
+    private TemperaturesPage? _temperaturesPage;
+
+    // Which disk and network their pages show. A page opens on the one its card shows, which
+    // is what None stands for until the disks and networks have been listed.
+    private const int None = -1;
+    private int _diskIndex = None;
+    private int _networkIndex = None;
 
     private bool LightTheme => Content is FrameworkElement { ActualTheme: ElementTheme.Light };
 
@@ -29,10 +46,15 @@ public sealed partial class MainWindow
             DashboardView.Cpu => _cpuPage ??= Created(new CpuPage()),
             DashboardView.Memory => _memoryPage ??= Created(new MemoryPage()),
             DashboardView.Gpu => _gpuPage ??= Created(new GpuPage()),
+            DashboardView.Disk => _diskPage ??= CreateDiskPage(),
+            DashboardView.Network => _networkPage ??= CreateNetworkPage(),
+            DashboardView.Temperatures => _temperaturesPage ??= Created(new TemperaturesPage()),
             _ => null,
         };
         var from = _view;
         _view = page is null ? DashboardView.Overview : view;
+        _diskIndex = None;
+        _networkIndex = None;
 
         PageHost.Children.Clear();
         if (page is not null)
@@ -66,6 +88,78 @@ public sealed partial class MainWindow
         return page;
     }
 
+    private DiskPage CreateDiskPage()
+    {
+        var page = Created(new DiskPage());
+        page.PreviousRequested += (_, _) => StepDisk(static (disks, index) => disks.GetPrevDiskIndex(index));
+        page.NextRequested += (_, _) => StepDisk(static (disks, index) => disks.GetNextDiskIndex(index));
+        return page;
+    }
+
+    private void StepDisk(Func<DiskStats, int, int> step)
+    {
+        if (_monitor.Disk is { } disks)
+        {
+            _diskIndex = step(disks, ShownDiskIndex(disks));
+            UpdateView();
+        }
+    }
+
+    private NetworkPage CreateNetworkPage()
+    {
+        var page = Created(new NetworkPage());
+        page.PreviousRequested += (_, _) => StepNetwork(static (networks, index) => networks.GetPrevNetworkIndex(index));
+        page.NextRequested += (_, _) => StepNetwork(static (networks, index) => networks.GetNextNetworkIndex(index));
+        page.SetDefaultRequested += (_, _) =>
+        {
+            if (_monitor.Network is { } networks)
+            {
+                // Kept for this run even if the file can't be written.
+                _settings = _settings with { NetworkAdapterId = networks.GetNetworkId(ShownNetworkIndex(networks)) };
+                _settingsStore.Save(_settings);
+                UpdateView();
+            }
+        };
+        return page;
+    }
+
+    private void StepNetwork(Func<NetworkStats, int, int> step)
+    {
+        if (_monitor.Network is { } networks)
+        {
+            _networkIndex = step(networks, ShownNetworkIndex(networks));
+            UpdateView();
+        }
+    }
+
+    /// <summary>The disk the Disk card shows: the one Windows is on, until the settings window offers a choice.</summary>
+    private static int CardDiskIndex(DiskStats disks) =>
+        Math.Max(0, disks.GetDiskIndex(Path.GetPathRoot(Environment.SystemDirectory) ?? string.Empty));
+
+    /// <summary>The network the Network card shows: the one set as default, or else all adapters together.</summary>
+    private int CardNetworkIndex(NetworkStats networks) =>
+        _settings.NetworkAdapterId is { } id ? Math.Max(0, networks.GetNetworkIndex(id)) : 0;
+
+    // A disk or an adapter can be unplugged while its page is showing.
+    private int ShownDiskIndex(DiskStats disks) =>
+        _diskIndex = _diskIndex == None ? CardDiskIndex(disks) : Math.Clamp(_diskIndex, 0, Math.Max(0, disks.Count - 1));
+
+    private int ShownNetworkIndex(NetworkStats networks) =>
+        _networkIndex = _networkIndex == None ? CardNetworkIndex(networks) : Math.Clamp(_networkIndex, 0, Math.Max(0, networks.Count - 1));
+
+    // These two run on a background thread: they ask Windows about the device and its volumes.
+    private static DiskDetails ReadDiskDetails(string instanceName) => new(
+        DiskVolumes.TryGetDiskNumber(instanceName, out var number) ? DiskVolumes.GetTypeText(DiskDevices.Get(number)) : null,
+        DiskVolumes.GetVolumes(instanceName));
+
+    private static NetworkConnectionDetails? ReadNetworkDetails(string adapterId) =>
+        adapterId == NetworkStats.AllPhysicalAdaptersId ? NetworkConnectionDetails.Read(null)
+        : NetworkStats.TryGetInterfaceId(adapterId) is { } id ? NetworkConnectionDetails.Read(id)
+        : null;
+
+    // Called on a background thread when a page's details have been read for the first time.
+    private void RedrawSoon() => DispatcherQueue.TryEnqueue(UpdateView);
+
     private bool GoBack()
     {
         if (_view == DashboardView.Overview)
@@ -89,6 +183,15 @@ public sealed partial class MainWindow
                 break;
             case DashboardView.Gpu:
                 GpuCard.TakeFocus();
+                break;
+            case DashboardView.Disk:
+                DiskCard.TakeFocus();
+                break;
+            case DashboardView.Network:
+                NetworkCard.TakeFocus();
+                break;
+            case DashboardView.Temperatures:
+                TemperaturesCard.TakeFocus();
                 break;
         }
     }
@@ -142,6 +245,15 @@ public sealed partial class MainWindow
                 break;
             case DashboardView.Gpu:
                 UpdateGpuPage(sensors);
+                break;
+            case DashboardView.Disk:
+                UpdateDiskPage(sensors);
+                break;
+            case DashboardView.Network:
+                UpdateNetworkPage();
+                break;
+            case DashboardView.Temperatures:
+                _temperaturesPage?.Show(TemperaturePageContent.From(sensors, WindowsDiskNumber(), LightTheme));
                 break;
             default:
                 UpdateOverview(sensors);
@@ -218,6 +330,68 @@ public sealed partial class MainWindow
             Read(TemperatureSensors.ForGpu(sensors, name))));
     }
 
+    private void UpdateDiskPage(IReadOnlyList<TemperatureSensor> sensors)
+    {
+        if (_monitor.Disk is not { } disks)
+        {
+            return;
+        }
+
+        if (disks.Count == 0)
+        {
+            _diskPage?.Show(DiskPageContent.None);
+            return;
+        }
+
+        var index = ShownDiskIndex(disks);
+        var instance = disks.GetInstanceName(index);
+        var usage = disks.GetUsage(index);
+        var history = disks.GetHistory(index);
+        _diskDetails.TryGet(instance, out var details);
+        _diskPage?.Show(DiskPageContent.From(
+            DiskVolumes.GetDisplayName(instance),
+            usage.ActiveTime * 100,
+            usage.ResponseTime,
+            usage.Read,
+            usage.Written,
+            history.Read.Snapshot(),
+            history.Write.Snapshot(),
+            details?.Type,
+            details?.Volumes ?? Array.Empty<VolumeInfo>(),
+            disks.Count,
+            DiskVolumes.TryGetDiskNumber(instance, out var number) ? Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Disk, number)) : null));
+    }
+
+    private void UpdateNetworkPage()
+    {
+        if (_monitor.Network is not { } networks || networks.Count == 0)
+        {
+            return;
+        }
+
+        var index = ShownNetworkIndex(networks);
+        var id = networks.GetNetworkId(index);
+        var usage = networks.GetNetworkUsage(index);
+        var history = networks.GetHistory(index);
+        _networkDetails.TryGet(id, out var details);
+        _networkPage?.Show(NetworkPageContent.From(
+            networks.GetNetworkName(index),
+            usage.Received,
+            usage.Sent,
+            history.Received.Snapshot(),
+            history.Sent.Snapshot(),
+            networks.GetLinkSpeed(index),
+            usage.Usage * 100,
+            details,
+            isAllAdapters: index == 0,
+            networks.Count,
+            isDefault: index == CardNetworkIndex(networks)));
+    }
+
+    /// <summary>The number of the disk Windows is on, which comes first among the disks' temperatures; -1 if unknown.</summary>
+    private int WindowsDiskNumber() =>
+        _monitor.Disk is { Count: > 0 } disks && DiskVolumes.TryGetDiskNumber(disks.GetInstanceName(CardDiskIndex(disks)), out var number) ? number : -1;
+
     private void UpdateOverview(IReadOnlyList<TemperatureSensor> sensors)
     {
         if (_monitor.Cpu is { } cpu)
@@ -246,8 +420,7 @@ public sealed partial class MainWindow
         {
             if (disks.Count > 0)
             {
-                // The disk Windows is on, until the settings window offers a choice.
-                var disk = Math.Max(0, disks.GetDiskIndex(Path.GetPathRoot(Environment.SystemDirectory) ?? string.Empty));
+                var disk = CardDiskIndex(disks);
                 var instance = disks.GetInstanceName(disk);
                 var name = DiskVolumes.GetDisplayName(instance);
                 if (DiskVolumes.TryGetDiskNumber(instance, out var number))
@@ -267,10 +440,18 @@ public sealed partial class MainWindow
 
         if (_monitor.Network is { } network)
         {
-            // All adapters together, until the settings window offers a choice.
-            var usage = network.GetNetworkUsage(0);
-            var history = network.GetHistory(0);
-            NetworkCard.Show(CardContent.Rates("Network", usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), usage.Usage * 100));
+            // All adapters together, unless one was set as the default on the Network page.
+            var index = CardNetworkIndex(network);
+            var usage = network.GetNetworkUsage(index);
+            var history = network.GetHistory(index);
+            var name = "Network";
+            if (index > 0 && _networkDetails.TryGet(network.GetNetworkId(index), out var details) && details is { ConnectionName.Length: > 0 })
+            {
+                name = details.ConnectionName;
+            }
+
+            NetworkCard.Title = name;
+            NetworkCard.Show(CardContent.Rates(name, usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), usage.Usage * 100));
         }
 
         if (_monitor.Temperature is not null)
@@ -279,4 +460,7 @@ public sealed partial class MainWindow
             TemperaturesCard.Show(TemperatureList.From(sensors, windowsDisk, LightTheme));
         }
     }
+
+    /// <summary>What the Disk page shows of a disk beyond its counters.</summary>
+    private sealed record DiskDetails(string? Type, IReadOnlyList<VolumeInfo> Volumes);
 }

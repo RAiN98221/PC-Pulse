@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Disk page: one disk's read and write rates over the last minute, and its volumes. -->
+<UserControl
+    x:Class="PCPulse.Pages.DiskPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:local="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <local:PageFrame x:Name="Page" Glyph="&#xEDA2;" Title="Disk">
+        <local:PageFrame.Actions>
+            <StackPanel x:Name="Steps" Orientation="Horizontal" Spacing="20">
+                <local:HeaderButton x:Name="Previous" Glyph="&#xE76B;" Text="Previous disk" />
+                <local:HeaderButton x:Name="Next" Glyph="&#xE76C;" Text="Next disk" />
+            </StackPanel>
+        </local:PageFrame.Actions>
+
+        <Grid RowSpacing="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <local:Figure x:Name="ActiveTime" Label="Active time" />
+                <local:Figure x:Name="ResponseTime" Grid.Column="1" Label="Response time" Margin="48,0,0,0" />
+                <local:Figure x:Name="ReadRate" Grid.Column="2" Label="Read" Margin="16,0,0,0" IsRightAligned="True" />
+                <local:Figure x:Name="WriteRate" Grid.Column="3" Label="Write" Margin="48,0,0,0" IsRightAligned="True" />
+                <local:TemperatureFigure x:Name="Temperature" Grid.Column="4" Margin="48,0,0,0" />
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1200" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="8">
+                    <Grid>
+                        <TextBlock x:Name="ChartTitle" Text="Transfer rate (KB/s)" Style="{StaticResource PulsePageLabelStyle}" />
+                        <TextBlock x:Name="ChartMax" Text="1" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <charts:LineChart x:Name="Chart" Height="656"
+                                      Stroke="{ThemeResource PulseChartReceiveBrush}"
+                                      SecondStroke="{ThemeResource PulseChartSendBrush}"
+                                      GridBrush="{ThemeResource PulseDividerBrush}"
+                                      AreaOpacity="{ThemeResource PulseChartAreaOpacity}"
+                                      SizeFactor="2" MarkerFactor="1" Compact="False" ShowGrid="True"
+                                      AutomationProperties.Name="Disk read and write rates over the last 60 seconds" />
+                    <Grid>
+                        <TextBlock Text="60 seconds" Style="{StaticResource PulsePageLabelStyle}" />
+                        <TextBlock Text="0" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <charts:ChartLegend x:Name="Legend" LabelBrush="{ThemeResource PulseTextBrush}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="16">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="DiskName" Style="{StaticResource PulsePageTitleStyle}" VerticalAlignment="Center" />
+                        <local:Chip x:Name="DiskType" Grid.Column="1" Glyph="&#xEDA2;" />
+                    </Grid>
+                    <StackPanel x:Name="Volumes" Spacing="16" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </local:PageFrame>
+</UserControl>

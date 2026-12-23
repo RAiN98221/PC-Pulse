@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
+using PCPulse.Settings;
 
 namespace PCPulse;
 
@@ -13,14 +14,16 @@ public partial class App : Application
     private readonly KioskOptions _options;
     private readonly SnapshotOptions? _snapshot;
     private readonly SimulationOptions _simulation;
+    private readonly SettingsStore _settings;
     private readonly SystemMonitor _monitor = new();
     private readonly List<IDisposable> _subscriptions = [];
     private DispatcherQueue? _dispatcher;
     private MainWindow? _window;
     private Tray? _tray;
 
-    public App(SingleInstance instance, KioskOptions options, SnapshotOptions? snapshot, SimulationOptions simulation)
+    public App(SingleInstance instance, KioskOptions options, SnapshotOptions? snapshot, SimulationOptions simulation, SettingsStore settings)
     {
+        _settings = settings;
         _instance = instance;
         _options = options;
         _snapshot = snapshot;
@@ -33,7 +36,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
-        _window = new MainWindow(_options, _monitor, _simulation);
+        _window = new MainWindow(_options, _monitor, _simulation, _settings);
         _tray = new Tray(ShowMainWindow, Quit);
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 
