@@ -4,6 +4,7 @@
 // (microsoft/PowerToys@37b0f11). See THIRD-PARTY-NOTICES.md.
 
 using System.Buffers.Binary;
+using System.Text;
 using Windows.Win32;
 using Windows.Win32.System.SystemInformation;
 
@@ -14,6 +15,18 @@ public readonly record struct MemoryModules(int SlotsUsed, int SlotCount, uint S
 {
     /// <summary>Gets the SMBIOS memory type of the modules, such as 0x1A for DDR4; 0 if unknown.</summary>
     public byte MemoryType { get; init; }
+}
+
+/// <summary>One memory slot as the firmware describes it, and the module in it.</summary>
+/// <param name="Locator">The slot's name on the board, such as <c>Controller0-ChannelA-DIMM0</c>; may be empty.</param>
+/// <param name="SizeBytes">The module's size; 0 for an empty slot.</param>
+/// <param name="SpeedMegaTransfers">The speed the module runs at, in MT/s; 0 if unknown.</param>
+/// <param name="Manufacturer">Who made the module, as the firmware spells it; may be empty.</param>
+/// <param name="PartNumber">The module's part number; may be empty.</param>
+public sealed record MemoryModule(string Locator, ulong SizeBytes, uint SpeedMegaTransfers, string Manufacturer, string PartNumber)
+{
+    /// <summary>Gets whether there is a module in the slot.</summary>
+    public bool IsInstalled => SizeBytes > 0;
 }
 
 /// <summary>
@@ -50,8 +63,12 @@ public static class MemoryHardware
     // structure's Length covers it, since older SMBIOS versions have shorter structures.
     internal const int SizeOffset = 0x0C;                     // WORD, 2.1+. 0 = no module in the slot; 0xFFFF = unknown.
     internal const int FormFactorOffset = 0x0E;               // BYTE, 2.1+. See section 7.18.1 and GetFormFactorName.
+    internal const int DeviceLocatorOffset = 0x10;            // BYTE, 2.1+. The number of the string that names the slot.
     internal const int MemoryTypeOffset = 0x12;               // BYTE, 2.1+. See section 7.18.2 and GetMemoryTypeName.
     internal const int SpeedOffset = 0x15;                    // WORD, 2.3+. Rated speed in MT/s; 0 = unknown.
+    internal const int ManufacturerOffset = 0x17;             // BYTE, 2.3+. The number of the maker's string.
+    internal const int PartNumberOffset = 0x1A;               // BYTE, 2.3+. The number of the part number's string.
+    internal const int ExtendedSizeOffset = 0x1C;             // DWORD, 2.7+. Size in MB when Size is 0x7FFF.
     internal const int ConfiguredSpeedOffset = 0x20;          // WORD, 2.7+. Speed the memory runs at, in MT/s; 0 = unknown.
     internal const int ExtendedSpeedOffset = 0x54;            // DWORD, 3.3+. Rated speed when Speed is 0xFFFF.
     internal const int ExtendedConfiguredSpeedOffset = 0x58;  // DWORD, 3.3+. Configured speed when Configured Speed is 0xFFFF.
@@ -62,6 +79,10 @@ public static class MemoryHardware
     // A 16-bit Speed or Size of 0xFFFF means the value doesn't fit (speed) or is unknown (size).
     private const ushort WordValueNotPresent = 0xFFFF;
 
+    // A Size of 0x7FFF means the size is in Extended Size; bit 15 means kilobytes, not megabytes.
+    private const ushort SizeIsExtended = 0x7FFF;
+    private const ushort SizeInKilobytes = 0x8000;
+
     // Memory Device Form Factor values, section 7.18.1.
     private const byte FormFactorDimm = 0x09;
     private const byte FormFactorRowOfChips = 0x0B;           // Memory soldered to the board.
@@ -69,11 +90,16 @@ public static class MemoryHardware
     private const byte FormFactorFbDimm = 0x0F;
     private const byte FormFactorCamm = 0x11;
 
-    private static readonly Lazy<MemoryModules?> CachedModules = new(ReadModules);
+    private static readonly Lazy<byte[]> CachedTable = new(ReadTable);
+    private static readonly Lazy<MemoryModules?> CachedModules = new(static () => Parse(CachedTable.Value));
+    private static readonly Lazy<IReadOnlyList<MemoryModule>> CachedDevices = new(static () => ParseDevices(CachedTable.Value));
     private static readonly Lazy<ulong> CachedInstalledBytes = new(ReadInstalledBytes);
 
     /// <summary>Gets the memory modules, or null when the firmware doesn't describe them.</summary>
     public static MemoryModules? Modules => CachedModules.Value;
+
+    /// <summary>Gets every memory slot in the firmware's order, empty ones too; none when the firmware doesn't describe them.</summary>
+    public static IReadOnlyList<MemoryModule> Devices => CachedDevices.Value;
 
     /// <summary>Gets the installed memory in bytes, or zero when unknown.</summary>
     public static ulong InstalledBytes => CachedInstalledBytes.Value;
@@ -163,6 +189,97 @@ public static class MemoryHardware
         return slots == 0 ? null : new MemoryModules(used, slots, speed, formFactor) { MemoryType = memoryType };
     }
 
+    /// <summary>
+    /// Parses SMBIOS structures for memory devices (type 17) one by one: each slot with its
+    /// name, and the size, speed, maker and part number of the module in it.
+    /// </summary>
+    internal static IReadOnlyList<MemoryModule> ParseDevices(ReadOnlySpan<byte> table)
+    {
+        var devices = new List<MemoryModule>();
+        var offset = 0;
+        while (offset + StructureHeaderLength <= table.Length)
+        {
+            var type = table[offset + StructureTypeOffset];
+            var length = table[offset + StructureLengthOffset];
+            if (type == EndOfTableType || length < StructureHeaderLength || offset + length > table.Length)
+            {
+                break;
+            }
+
+            // The strings follow the formatted area and end with an extra zero byte (section 6.1.3).
+            var next = offset + length;
+            while (next + 1 < table.Length && (table[next] != 0 || table[next + 1] != 0))
+            {
+                next++;
+            }
+
+            if (type == MemoryDeviceType && length >= MinimumMemoryDeviceLength)
+            {
+                var device = table.Slice(offset, length);
+                var strings = table[(offset + length)..Math.Min(next + 1, table.Length)];
+                var size = ReadSize(device);
+                devices.Add(new(
+                    ReadString(device, strings, DeviceLocatorOffset),
+                    size,
+                    size > 0 ? ReadSpeed(device) : 0,
+                    size > 0 ? ReadString(device, strings, ManufacturerOffset) : string.Empty,
+                    size > 0 ? ReadString(device, strings, PartNumberOffset) : string.Empty));
+            }
+
+            offset = next + 2;
+        }
+
+        return devices;
+    }
+
+    // The module's size in bytes; 0 for an empty slot or a size the firmware doesn't know.
+    private static ulong ReadSize(ReadOnlySpan<byte> device)
+    {
+        var size = BinaryPrimitives.ReadUInt16LittleEndian(device[SizeOffset..]);
+        if (size is 0 or WordValueNotPresent)
+        {
+            return 0;
+        }
+
+        if (size == SizeIsExtended)
+        {
+            return device.Length >= ExtendedSizeOffset + sizeof(uint)
+                ? (BinaryPrimitives.ReadUInt32LittleEndian(device[ExtendedSizeOffset..]) & 0x7FFFFFFFUL) * 1024 * 1024
+                : 0;
+        }
+
+        return (size & SizeInKilobytes) != 0 ? (size & 0x7FFFUL) * 1024 : size * 1024UL * 1024;
+    }
+
+    // The string a field of the structure points to: strings are numbered from 1, and 0 means none.
+    private static string ReadString(ReadOnlySpan<byte> device, ReadOnlySpan<byte> strings, int fieldOffset)
+    {
+        if (device.Length <= fieldOffset || device[fieldOffset] == 0)
+        {
+            return string.Empty;
+        }
+
+        var wanted = device[fieldOffset];
+        for (var number = 1; !strings.IsEmpty; number++)
+        {
+            var end = strings.IndexOf((byte)0);
+            var text = end < 0 ? strings : strings[..end];
+            if (number == wanted)
+            {
+                return Encoding.ASCII.GetString(text).Trim();
+            }
+
+            if (end < 0)
+            {
+                break;
+            }
+
+            strings = strings[(end + 1)..];
+        }
+
+        return string.Empty;
+    }
+
     private static uint ReadSpeed(ReadOnlySpan<byte> device)
     {
         // Prefer the configured speed, which is what the memory runs at, and fall back to the
@@ -191,7 +308,8 @@ public static class MemoryHardware
         return value;
     }
 
-    private static unsafe MemoryModules? ReadModules()
+    // The SMBIOS table without Windows' header in front; empty when it can't be read.
+    private static unsafe byte[] ReadTable()
     {
         try
         {
@@ -199,7 +317,7 @@ public static class MemoryHardware
             var size = PInvoke.GetSystemFirmwareTable(FIRMWARE_TABLE_PROVIDER.RSMB, 0, null, 0);
             if (size <= RawSmbiosHeaderLength)
             {
-                return null;
+                return [];
             }
 
             var buffer = new byte[size];
@@ -207,7 +325,7 @@ public static class MemoryHardware
             {
                 if (PInvoke.GetSystemFirmwareTable(FIRMWARE_TABLE_PROVIDER.RSMB, 0, pointer, size) != size)
                 {
-                    return null;
+                    return [];
                 }
             }
 
@@ -215,11 +333,11 @@ public static class MemoryHardware
             var tableLength = (int)Math.Min(
                 BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(RawSmbiosLengthOffset)),
                 (uint)(buffer.Length - RawSmbiosHeaderLength));
-            return Parse(buffer.AsSpan(RawSmbiosHeaderLength, tableLength));
+            return buffer.AsSpan(RawSmbiosHeaderLength, tableLength).ToArray();
         }
         catch (Exception)
         {
-            return null;
+            return [];
         }
     }
 

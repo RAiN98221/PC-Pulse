@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One sensor on the Temperatures card: its name, a bar from 20 °C to the device's limit
      with those two numbers at its ends and a mark at its warning level, and the reading.
-     The bar and the reading blink while the device is past its warning level. -->
+     The bar and the reading blink while the device is past its warning level, and at its
+     limit the row also gets a tint of that red behind it. -->
 <UserControl
     x:Class="PCPulse.Dashboard.TemperatureRow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False" Height="44">
 
+    <Grid>
+    <!-- Behind a device at its limit; a little wider than the row, inside the card's padding. -->
+    <Border x:Name="Tint" Margin="-10,0" CornerRadius="10" Visibility="Collapsed" />
     <Grid ColumnSpacing="15.6">
         <Grid.Resources>
             <!-- The blink: down to a quarter and back in 1.2 seconds, on the card's beat. -->
@@ -91,5 +95,6 @@
         <TextBlock x:Name="NoValue" Grid.Column="2" Text="—" FontSize="31.2" FontWeight="SemiBold"
                    Foreground="{ThemeResource PulseTextSecondaryBrush}"
                    HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap" />
+    </Grid>
     </Grid>
 </UserControl>

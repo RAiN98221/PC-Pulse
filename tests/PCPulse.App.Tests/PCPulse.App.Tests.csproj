@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\src\PCPulse.App\Kiosk\DisplayInfo.cs" Link="App\DisplayInfo.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Kiosk\WindowBounds.cs" Link="App\WindowBounds.cs" />
     <Compile Include="..\..\src\PCPulse.App\Kiosk\KioskOptions.cs" Link="App\KioskOptions.cs" />
     <Compile Include="..\..\src\PCPulse.App\Diagnostics\SnapshotOptions.cs" Link="App\SnapshotOptions.cs" />
     <Compile Include="..\..\src\PCPulse.App\Diagnostics\SimulationOptions.cs" Link="App\SimulationOptions.cs" />

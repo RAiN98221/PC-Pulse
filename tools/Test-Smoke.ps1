@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
 Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
-(or opens a window with -Windowed), shows its tray icon, the Progressive Day panel
+(or opens a window with -Windowed), shows its tray icon and no taskbar button, its
+full-screen button switches between the two and back, the Progressive Day panel
 shows a reading and the time, its Day / Workday switch is saved, its key opens and
 its reading opens the Progressive Day page, each card opens its page
 and the back button returns, the Disk page steps to the next disk, the Network
@@ -355,6 +356,35 @@ if ($settingsWindow) {
     $scope = $null
     Check 'the settings window closes and PC Pulse keeps running' ($null -eq (Find-Window 'PC Pulse Settings') -and -not $main.HasExited -and [W]::IsWindowVisible($win))
 }
+# No button on the taskbar: the tray icon is the way back to the dashboard.
+$onTaskbar = @()
+foreach ($bar in [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) {
+    if ($bar.Current.ClassName -notlike 'Shell_*TrayWnd') { continue }
+    $onTaskbar += @($bar.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
+        Where-Object { $_.Current.AutomationId -like 'Appid:*' -and $_.Current.Name -like 'PC Pulse*' })
+}
+Check 'has no button on the taskbar' ($onTaskbar.Count -eq 0)
+
+# The full-screen button switches between the whole display and an ordinary window, and back.
+function Get-Frame {
+    $r = New-Object W+RECT; [void][W]::GetWindowRect($win, [ref]$r)
+    $mi = New-Object W+MONITORINFO; $mi.Size = [Runtime.InteropServices.Marshal]::SizeOf($mi)
+    [void][W]::GetMonitorInfo([W]::MonitorFromWindow($win, 2), [ref]$mi)
+    [pscustomobject]@{
+        Fills = $r.L -eq $mi.Monitor.L -and $r.T -eq $mi.Monitor.T -and $r.R -eq $mi.Monitor.R -and $r.B -eq $mi.Monitor.B
+        Caption = ([long][W]::GetWindowLongPtr($win, -16) -band 0x00C00000) -eq 0x00C00000
+        Place = "{0}x{1} at {2},{3}" -f ($r.R - $r.L), ($r.B - $r.T), $r.L, $r.T
+    }
+}
+$before = Get-Frame
+Switch-Button 'Full screen'; Start-Sleep 1
+$between = Get-Frame
+$did = if ($before.Fills) { 'leaves full screen for an ordinary window' } else { 'fills the display the window is on' }
+Check "the full-screen button $did ($($between.Place)), and that is saved" ($between.Fills -ne $before.Fills -and $between.Caption -eq $before.Fills -and (Get-Saved).fullScreen -eq $between.Fills)
+Switch-Button 'Full screen'; Start-Sleep 1
+$after = Get-Frame
+Check "pressing it again puts the dashboard back where it was ($($after.Place))" ($after.Fills -eq $before.Fills -and $after.Caption -eq $before.Caption -and $after.Place -eq $before.Place -and (Get-Saved).fullScreen -eq $after.Fills)
+
 Remove-Item "HKCU:\$startupKey" -Recurse -ErrorAction SilentlyContinue
 Remove-Item $settingsFile -ErrorAction SilentlyContinue
 

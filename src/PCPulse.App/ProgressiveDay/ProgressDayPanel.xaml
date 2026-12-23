@@ -104,6 +104,82 @@
             </Setter>
         </Style>
 
+        <!-- Into and out of full screen: four corners pointing out while the dashboard is a
+             window, pointing in while it fills the display. -->
+        <Style x:Key="ScreenButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource PulsePanelInkBrush}" />
+            <Setter Property="FocusVisualSecondaryBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid Background="Transparent" CornerRadius="14">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Out.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Out.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="Out.Visibility" Value="Collapsed" />
+                                            <Setter Target="In.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Out.Visibility" Value="Collapsed" />
+                                            <Setter Target="In.Visibility" Value="Visible" />
+                                            <Setter Target="In.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Out.Visibility" Value="Collapsed" />
+                                            <Setter Target="In.Visibility" Value="Visible" />
+                                            <Setter Target="In.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedDisabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Out.Visibility" Value="Collapsed" />
+                                            <Setter Target="In.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Viewbox Width="30" Height="30">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="Out" StrokeThickness="2" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Stroke="{ThemeResource PulsePanelMutedBrush}"
+                                          Data="M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3" />
+                                    <Path x:Name="In" Visibility="Collapsed" StrokeThickness="2" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Stroke="{ThemeResource PulsePanelMutedBrush}"
+                                          Data="M8 3v3a2 2 0 0 1-2 2H3 M21 8h-3a2 2 0 0 1-2-2V3 M3 16h3a2 2 0 0 1 2 2v3 M16 21v-3a2 2 0 0 1 2-2h3" />
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- The gear that opens the settings window. -->
         <Style x:Key="GearButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="40" />
@@ -254,6 +330,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
@@ -287,7 +364,11 @@
                                   AutomationProperties.Name="Show the key" ToolTipService.ToolTip="Key"
                                   Checked="OnKeyToggled" Unchecked="OnKeyToggled" />
 
-                    <Button x:Name="SettingsButton" Grid.Column="3" Margin="-4,0" Style="{StaticResource GearButtonStyle}"
+                    <ToggleButton x:Name="ScreenButton" Grid.Column="3" Margin="-4,0" Style="{StaticResource ScreenButtonStyle}"
+                                  AutomationProperties.Name="Full screen" ToolTipService.ToolTip="Full screen (F11)"
+                                  Click="OnScreen" />
+
+                    <Button x:Name="SettingsButton" Grid.Column="4" Margin="-4,0" Style="{StaticResource GearButtonStyle}"
                             AutomationProperties.Name="Open settings" ToolTipService.ToolTip="Settings"
                             Click="OnSettings" />
                 </Grid>

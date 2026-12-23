@@ -97,7 +97,105 @@ public class MemoryHardwareTests
         Assert.IsNull(MemoryHardware.GetFormFactorName(0x02));
     }
 
+    [TestMethod]
+    public void EachSlotIsListedWithItsModule()
+    {
+        // As this PC's firmware describes two of its four slots, and an empty one between them.
+        var table = Table(
+            NamedDevice(16384, 2667, "Controller0-ChannelA-DIMM0", "BANK 0", "ASint Technology", "ASLD4266616G8b193  "),
+            NamedDevice(0, 0, "Controller0-ChannelA-DIMM1", "BANK 0", "NO DIMM", "NO DIMM"),
+            NamedDevice(16384, 2667, "Controller0-ChannelB-DIMM0", "BANK 1", "Vasekey", "    "),
+            EndOfTable());
+
+        var devices = MemoryHardware.ParseDevices(table);
+
+        Assert.AreEqual(3, devices.Count);
+        Assert.AreEqual(new MemoryModule("Controller0-ChannelA-DIMM0", 16UL << 30, 2667, "ASint Technology", "ASLD4266616G8b193"), devices[0]);
+        Assert.IsTrue(devices[0].IsInstalled);
+
+        // An empty slot keeps its name and nothing else.
+        Assert.AreEqual(new MemoryModule("Controller0-ChannelA-DIMM1", 0, 0, string.Empty, string.Empty), devices[1]);
+        Assert.IsFalse(devices[1].IsInstalled);
+        Assert.AreEqual(new MemoryModule("Controller0-ChannelB-DIMM0", 16UL << 30, 2667, "Vasekey", string.Empty), devices[2]);
+
+        // The same table still counts as before.
+        Assert.AreEqual(2, MemoryHardware.Parse(table)!.Value.SlotsUsed);
+        Assert.AreEqual(3, MemoryHardware.Parse(table)!.Value.SlotCount);
+    }
+
+    [TestMethod]
+    public void AModulesSizeIsReadInEveryFormTheFirmwareHas()
+    {
+        // 32 GB and more does not fit the 16-bit field: 7FFFh points to the extended size, in megabytes.
+        var large = NamedDevice(0x7FFF, 4800, "DIMM 1", "P0 CHANNEL A", "Contoso", "X1");
+        BitConverter.TryWriteBytes(large.AsSpan(MemoryHardware.ExtendedSizeOffset), 65536u);
+
+        // Bit 15 set: the size is in kilobytes.
+        var small = NamedDevice(0x8000 | 512, 0, "U1", string.Empty, string.Empty, string.Empty);
+        var unknown = NamedDevice(0xFFFF, 0, "U2", string.Empty, string.Empty, string.Empty);
+
+        var devices = MemoryHardware.ParseDevices(Table(large, small, unknown, EndOfTable()));
+
+        Assert.AreEqual(64UL << 30, devices[0].SizeBytes);
+        Assert.AreEqual(512UL << 10, devices[1].SizeBytes);
+        Assert.AreEqual(0UL, devices[2].SizeBytes);
+        Assert.AreEqual("U2", devices[2].Locator);
+    }
+
+    [TestMethod]
+    public void DevicesWithoutStringsOrInAShortTableAreStillListed()
+    {
+        // The older tests' device has no strings at all.
+        var devices = MemoryHardware.ParseDevices(Table(MemoryDevice(8192, 0x09, 3200, 0), EndOfTable()));
+
+        Assert.AreEqual(1, devices.Count);
+        Assert.AreEqual(new MemoryModule(string.Empty, 8UL << 30, 3200, string.Empty, string.Empty), devices[0]);
+
+        // A string number past the strings there are gives nothing.
+        var broken = NamedDevice(8192, 3200, "DIMM 0", string.Empty, string.Empty, string.Empty);
+        broken[MemoryHardware.ManufacturerOffset] = 9;
+        Assert.AreEqual(string.Empty, MemoryHardware.ParseDevices(Table(broken, EndOfTable()))[0].Manufacturer);
+
+        Assert.AreEqual(0, MemoryHardware.ParseDevices(Table(EndOfTable())).Count);
+        Assert.AreEqual(0, MemoryHardware.ParseDevices([]).Count);
+        Assert.AreEqual(0, MemoryHardware.ParseDevices([17, 200, 0, 0]).Count);
+    }
+
     private static byte[] Table(params byte[][] structures) => [.. structures.SelectMany(static s => s)];
+
+    // An SMBIOS 2.7 memory device with its strings: the slot's name, its bank, the maker and the part number.
+    private static byte[] NamedDevice(ushort size, ushort speed, string locator, string bank, string maker, string part)
+    {
+        var device = new byte[0x28];
+        device[0] = 17;
+        device[1] = 0x28;
+        BitConverter.TryWriteBytes(device.AsSpan(MemoryHardware.SizeOffset), size);
+        device[MemoryHardware.FormFactorOffset] = 0x09;
+        device[MemoryHardware.MemoryTypeOffset] = 0x1A;
+        BitConverter.TryWriteBytes(device.AsSpan(MemoryHardware.ConfiguredSpeedOffset), speed);
+
+        // Only the strings that are there get a number, in this order.
+        var strings = new List<byte>();
+        var number = 0;
+        foreach (var (offset, text) in new[] { (MemoryHardware.DeviceLocatorOffset, locator), (0x11, bank), (MemoryHardware.ManufacturerOffset, maker), (MemoryHardware.PartNumberOffset, part) })
+        {
+            if (text.Length > 0)
+            {
+                device[offset] = (byte)++number;
+                strings.AddRange(System.Text.Encoding.ASCII.GetBytes(text));
+                strings.Add(0);
+            }
+        }
+
+        // The strings end with one more zero; a structure without strings ends with two.
+        strings.Add(0);
+        if (number == 0)
+        {
+            strings.Add(0);
+        }
+
+        return [.. device, .. strings];
+    }
 
     // An SMBIOS 2.7 memory device (type 17, 0x28 bytes) with no strings.
     private static byte[] MemoryDevice(ushort sizeMegabytes, byte formFactor, ushort ratedSpeed, ushort configuredSpeed)

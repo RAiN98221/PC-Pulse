@@ -298,6 +298,7 @@ public sealed partial class MainWindow
                 memory.Usage * 100,
                 memory.History.Snapshot(),
                 MemoryHardware.Modules,
+                MemoryHardware.Devices,
                 MemoryHardware.InstalledBytes,
                 Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Memory, 0))));
         }

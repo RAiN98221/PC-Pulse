@@ -46,10 +46,10 @@ Temperatures are read without administrator rights where Windows allows it:
 NVIDIA GPUs and NVMe drives. They show on the Temperatures card, each on a
 bar that runs from 20 °C to its device's limit, with those two numbers at its
 ends and a mark at the warning level. The bar and the reading have one of three
-colours, picked from the Progressive Day palette: blue while the device is
-normal, purple from its warning level and red from its limit; the card's last
-line names them. While a device is past its warning level its bar and reading blink,
-and the Temperatures card with them, all on one beat. The CPU and SATA drives
+colours: blue while the device is normal, yellow from its warning level and red
+from its limit; the card's last line names them. While a device is past its warning
+level its bar and reading blink, and at its limit the row also has a red tint behind
+it. The Temperatures card itself does not blink. The CPU and SATA drives
 need administrator rights and show a dash until "All temperature sensors" is
 turned on in the settings (see below). Memory has no row: PC Pulse can't read
 memory modules, and many have no sensor. With the mouse
@@ -57,16 +57,18 @@ over a card it lightens, its edge takes the accent colour and the pointer
 becomes a hand. A tap or click
 on a card opens its page, with the last minute on a large chart. The CPU page adds each logical processor, the system's counts and the
 busiest processes; the Memory page what the memory is made up of, the commit
-and pool sizes and the installed modules; the GPU page each engine and the
+and pool sizes and each memory slot with the module in it (its size, speed,
+maker and part number, as the firmware gives them); the GPU page each engine and the
 adapter's memory; the Disk page read and write rates, the kind of disk and how
 full its volumes are, with buttons to step through the disks; the Network page
 receive and send rates, link speed and addresses, with buttons to step through
 the adapters and to set the one showing as the Network card's; the
 Temperatures page every sensor's reading, peak and limits, with the readable
 ones on one chart. The back arrow, Escape or a mouse's Back button returns to
-the dashboard. A tray icon (Open, Settings, Quit) shows live CPU
-and memory use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
-keeps PC Pulse in the tray.
+the dashboard. A tray icon (Open, Enter or Exit full screen, Settings, Quit) shows live CPU
+and memory use in its tooltip. PC Pulse has no button on the taskbar and is not in Alt+Tab:
+the tray icon is how its windows are brought forward. Only one copy runs at a time; closing
+the dashboard (Alt+F4) keeps PC Pulse in the tray.
 
 ## Requirements
 
@@ -126,6 +128,22 @@ display by the monitor's hardware id (the model id in its EDID, such as
 - **Open PC Pulse** in the tray menu shows the dashboard in an ordinary window
   if its display is away.
 
+### Full screen, or a window on any screen
+
+The button with four corners in the Progressive Day panel's header (left of the
+gear), **Exit full screen** / **Enter full screen** in the tray menu, and F11 all
+switch between the two:
+
+- **Exit full screen** turns the dashboard into an ordinary window on the same
+  display. It can be moved to any screen and resized; where it is left is
+  remembered. Its close button hides it to the tray.
+- **Enter full screen** fills the display the window is on at that moment, and
+  that display becomes the dashboard's (the same setting as **Dashboard** in the
+  settings window). Of two monitors of one model, the one it was made full
+  screen on is the one filled again at the next start.
+
+The choice is kept, so PC Pulse starts the way it was left.
+
 The layout is designed for 1920×1080 and scaled as a whole to the display, so
 it looks the same at any resolution or Windows display scale.
 
@@ -136,7 +154,7 @@ command line wins over them:
 PCPulse.exe                      # the display in the settings; at first the 7-inch HJ070NA panel (HJP7000)
 PCPulse.exe --display RTK2277    # another monitor, by hardware id
 PCPulse.exe --display primary    # the primary display
-PCPulse.exe --windowed           # an ordinary 1280×720 window
+PCPulse.exe --windowed           # an ordinary window for this run (1280×720 unless it was left elsewhere)
 PCPulse.exe --theme light        # light or dark, whatever the settings say
 PCPulse.exe --page cpu           # open on a page: cpu, memory, gpu, disk, network, temperatures or clock
 PCPulse.exe --open-settings      # open the settings window at the start
@@ -211,6 +229,9 @@ The file can also be edited by hand, with PC Pulse closed (Quit in the tray menu
 {
   "theme": "System",              // or "Light", "Dark"
   "displayId": "HJP7000",         // a monitor's hardware id, or "primary"
+  "displayAt": { "x": -1920, "y": 0 },  // that display's corner, to tell two monitors of one model apart; may be left out
+  "fullScreen": true,             // false: an ordinary window
+  "window": { "x": 312, "y": 184, "width": 1296, "height": 759 },  // where that window was left, in pixels; may be left out
   "diskNumber": 1,                // the Disk card's disk; leave out for the disk Windows is on
   "networkAdapterId": null,       // the Network card's adapter; null for all together
   "clock": {

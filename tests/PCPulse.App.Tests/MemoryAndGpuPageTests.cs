@@ -53,7 +53,7 @@ public class MemoryPageContentTests
     [TestMethod]
     public void ThePageShowsTheMockupsFigures()
     {
-        var page = MemoryPageContent.From(Memory, 35.4, [34f, 35f], new MemoryModules(4, 4, 2667, 9), Bytes(64), null);
+        var page = MemoryPageContent.From(Memory, 35.4, [34f, 35f], new MemoryModules(4, 4, 2667, 9) { MemoryType = 0x1A }, ThisPcsModules, Bytes(64), null);
 
         Assert.AreEqual("22.77 GB", page.InUse);
         Assert.AreEqual("35% of 63.73 GB", page.InUseNote);
@@ -63,9 +63,19 @@ public class MemoryPageContentTests
         Assert.AreEqual("29.01 GB", page.Cached);
         Assert.AreEqual("1.04 GB", page.PagedPool);
         Assert.AreEqual("703.91 MB", page.NonPagedPool);
-        Assert.AreEqual("2667 MT/s", page.Speed);
-        Assert.AreEqual("4 of 4", page.SlotsUsed);
-        Assert.AreEqual("DIMM", page.FormFactor);
+        Assert.AreEqual("4 of 4 slots · DDR4 DIMM", page.ModulesSummary);
+        Assert.AreEqual(string.Empty, page.ModulesNote);
+        Assert.IsFalse(page.ModulesAreCompact);
+        CollectionAssert.AreEqual(
+            new ModuleRow[]
+            {
+                new("Channel A · DIMM 0", "16 GB · 2667 MT/s", "ASint Technology · ASLD4266616G8b193", true),
+                new("Channel A · DIMM 1", "16 GB · 2667 MT/s", "Vasekey", true),
+                new("Channel B · DIMM 0", "16 GB · 2667 MT/s", "ASint Technology · ASLD4266616G8b193", true),
+                new("Channel B · DIMM 1", "16 GB · 2667 MT/s", "Vasekey", true),
+            },
+            page.Modules.ToArray());
+        Assert.AreEqual("Channel A · DIMM 0, 16 GB · 2667 MT/s, ASint Technology · ASLD4266616G8b193", page.Modules[0].Description);
         Assert.AreEqual("276.48 MB", page.HardwareReserved);
         Assert.AreEqual("Memory, 22.77 GB in use of 63.73 GB, usage 35 percent", page.Description);
     }
@@ -73,7 +83,7 @@ public class MemoryPageContentTests
     [TestMethod]
     public void TheCompositionListsItsFourParts()
     {
-        var page = MemoryPageContent.From(Memory, 35, [], null, 0, null);
+        var page = MemoryPageContent.From(Memory, 35, [], null, [], 0, null);
 
         CollectionAssert.AreEqual(
             new[] { "In use 21.77 GB", "Modified 1.00 GB", "Standby 28.01 GB", "Free 12.95 GB" },
@@ -85,23 +95,93 @@ public class MemoryPageContentTests
     [TestMethod]
     public void WhatTheFirmwareDoesNotDescribeShowsADash()
     {
-        var page = MemoryPageContent.From(Memory, 35, [], null, 0, null);
+        var page = MemoryPageContent.From(Memory, 35, [], null, [], 0, null);
 
-        Assert.AreEqual("—", page.Speed);
-        Assert.AreEqual("—", page.SlotsUsed);
-        Assert.AreEqual("—", page.FormFactor);
+        Assert.AreEqual(string.Empty, page.ModulesSummary);
+        Assert.AreEqual(0, page.Modules.Count);
+        Assert.AreEqual("This PC's firmware does not describe its memory modules.", page.ModulesNote);
         Assert.AreEqual("—", page.HardwareReserved);
 
-        var partly = MemoryPageContent.From(Memory, 35, [], new MemoryModules(2, 0, 0, 255), Memory.Total, null);
-        Assert.AreEqual("—", partly.Speed);
-        Assert.AreEqual("—", partly.SlotsUsed);
+        var partly = MemoryPageContent.From(Memory, 35, [], new MemoryModules(2, 0, 0, 255), [], Memory.Total, null);
+        Assert.AreEqual(string.Empty, partly.ModulesSummary);
         Assert.AreEqual("—", partly.HardwareReserved);
     }
 
     [TestMethod]
+    public void AnEmptySlotAndAModuleWithoutANameAreListedToo()
+    {
+        MemoryModule[] devices =
+        [
+            new("DIMM_A1", Bytes(8), 3200, "Unknown", "  "),
+            new("DIMM_A2", 0, 0, string.Empty, string.Empty),
+            new(string.Empty, Bytes(0.5), 0, "0000", "To Be Filled By O.E.M."),
+        ];
+
+        var page = MemoryPageContent.From(Memory, 35, [], new MemoryModules(2, 3, 3200, 0x0D) { MemoryType = 0x22 }, devices, 0, null);
+
+        Assert.AreEqual("2 of 3 slots · DDR5 SODIMM", page.ModulesSummary);
+        CollectionAssert.AreEqual(
+            new ModuleRow[]
+            {
+                new("DIMM A1", "8 GB · 3200 MT/s", string.Empty, true),
+                new("DIMM A2", "Empty", string.Empty, false),
+                new("Slot 3", "512 MB", string.Empty, true),
+            },
+            page.Modules.ToArray());
+        Assert.AreEqual("DIMM A2, Empty", page.Modules[1].Description);
+    }
+
+    [TestMethod]
+    public void ABoardWithManySlotsListsTheUsedOnesOnOneLineEach()
+    {
+        // Eight slots, six of them used: the two empty ones are left to the summary.
+        var six = Enumerable.Range(0, 8)
+            .Select(static i => new MemoryModule($"DIMM {i}", i is 3 or 7 ? 0 : Bytes(32), i is 3 or 7 ? 0u : 4800u, "Contoso", "C32"))
+            .ToArray();
+        var page = MemoryPageContent.From(Memory, 35, [], new MemoryModules(6, 8, 4800, 9), six, 0, null);
+
+        Assert.AreEqual("6 of 8 slots · DIMM", page.ModulesSummary);
+        Assert.AreEqual(6, page.Modules.Count);
+        Assert.IsTrue(page.ModulesAreCompact);
+        Assert.IsTrue(page.Modules.All(static row => row.IsInstalled));
+        Assert.AreEqual("DIMM 4", page.Modules[3].Slot);
+
+        // Twelve used slots: eight are listed and the summary says how many are not.
+        var twelve = Enumerable.Range(0, 12).Select(static i => new MemoryModule($"DIMM {i}", Bytes(32), 4800, "Contoso", "C32")).ToArray();
+        var large = MemoryPageContent.From(Memory, 35, [], new MemoryModules(12, 12, 4800, 9), twelve, 0, null);
+        Assert.AreEqual(MemoryPageContent.MostRows, large.Modules.Count);
+        Assert.AreEqual("12 of 12 slots · DIMM · 4 more not shown", large.ModulesSummary);
+    }
+
+    [TestMethod]
+    public void SlotNamesAndSizesAreMadeReadable()
+    {
+        Assert.AreEqual("Channel A · DIMM 0", MemoryPageContent.SlotName("Controller0-ChannelA-DIMM0"));
+        Assert.AreEqual("Channel B · DIMM 1", MemoryPageContent.SlotName(" Controller1-ChannelB-DIMM1 "));
+        Assert.AreEqual("DIMM A1", MemoryPageContent.SlotName("DIMM_A1"));
+        Assert.AreEqual("DIMM 2", MemoryPageContent.SlotName("DIMM 2"));
+        Assert.AreEqual("Bottom · Slot 1", MemoryPageContent.SlotName("Bottom-Slot 1"));
+        Assert.AreEqual("A1", MemoryPageContent.SlotName("A1"));
+        Assert.AreEqual(string.Empty, MemoryPageContent.SlotName("  "));
+
+        Assert.AreEqual("16 GB", MemoryPageContent.ModuleSize(Bytes(16)));
+        Assert.AreEqual("1.5 GB", MemoryPageContent.ModuleSize(Bytes(1.5)));
+        Assert.AreEqual("512 MB", MemoryPageContent.ModuleSize(Bytes(0.5)));
+    }
+
+    // The four modules of the PC the mockup was drawn from.
+    private static readonly MemoryModule[] ThisPcsModules =
+    [
+        new("Controller0-ChannelA-DIMM0", 16UL << 30, 2667, "ASint Technology", "ASLD4266616G8b193"),
+        new("Controller0-ChannelA-DIMM1", 16UL << 30, 2667, "Vasekey", string.Empty),
+        new("Controller0-ChannelB-DIMM0", 16UL << 30, 2667, "ASint Technology", "ASLD4266616G8b193"),
+        new("Controller0-ChannelB-DIMM1", 16UL << 30, 2667, "Vasekey", string.Empty),
+    ];
+
+    [TestMethod]
     public void HighUsageIsSaid()
     {
-        var page = MemoryPageContent.From(Memory with { Used = Memory.Total }, 97, [], null, 0, null);
+        var page = MemoryPageContent.From(Memory with { Used = Memory.Total }, 97, [], null, [], 0, null);
 
         Assert.AreEqual("0.00 B", page.Available);
         Assert.EndsWith("usage 97 percent, high", page.Description);

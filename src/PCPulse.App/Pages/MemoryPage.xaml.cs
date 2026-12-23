@@ -43,10 +43,11 @@ public sealed partial class MemoryPage : UserControl, IDetailPage
         Cached.Value = content.Cached;
         PagedPool.Value = content.PagedPool;
         NonPagedPool.Value = content.NonPagedPool;
-        Speed.Value = content.Speed;
-        SlotsUsed.Value = content.SlotsUsed;
-        FormFactor.Value = content.FormFactor;
-        HardwareReserved.Value = content.HardwareReserved;
+        ModulesSummary.Text = content.ModulesSummary;
+        ModuleRowView.ShowAll(Modules, content.Modules, content.ModulesAreCompact);
+        ModulesNote.Text = content.ModulesNote;
+        ModulesNote.Visibility = content.ModulesNote.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HardwareReserved.Text = content.HardwareReserved;
         AutomationProperties.SetName(this, content.Description);
     }
 }

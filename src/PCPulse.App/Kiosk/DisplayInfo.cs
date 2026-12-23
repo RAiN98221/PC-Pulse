@@ -29,11 +29,16 @@ public sealed record DisplayInfo(nint Handle, string HardwareId, int X, int Y, i
         return string.Empty;
     }
 
+    /// <summary>Gets what the display is saved as: its hardware id, or <c>primary</c> for a main display without one.</summary>
+    public string SavedId => HardwareId.Length > 0 ? HardwareId : IsPrimary ? Primary : string.Empty;
+
     /// <summary>
     /// The display PC Pulse should fill, or null while that display isn't attached. Of two monitors
-    /// of one model, which share an id, it is the main display if one of them is that, or else the first.
+    /// of one model, which share an id, it is the one whose corner is at <paramref name="corner"/>
+    /// (where the dashboard was last made full screen); failing that the main display if one of
+    /// them is that, or else the first.
     /// </summary>
-    public static DisplayInfo? Find(IReadOnlyList<DisplayInfo> displays, string wantedId)
+    public static DisplayInfo? Find(IReadOnlyList<DisplayInfo> displays, string wantedId, ScreenPoint? corner = null)
     {
         if (wantedId.Equals(Primary, StringComparison.OrdinalIgnoreCase))
         {
@@ -42,6 +47,16 @@ public sealed record DisplayInfo(nint Handle, string HardwareId, int X, int Y, i
 
         return wantedId.Length == 0
             ? null
-            : displays.Where(d => d.HardwareId.Equals(wantedId, StringComparison.OrdinalIgnoreCase)).OrderByDescending(static d => d.IsPrimary).FirstOrDefault();
+            : displays.Where(d => d.HardwareId.Equals(wantedId, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(d => corner is not null && d.X == corner.X && d.Y == corner.Y)
+                .ThenByDescending(static d => d.IsPrimary)
+                .FirstOrDefault();
+    }
+
+    /// <summary>The display a point of the virtual desktop is on, or the nearest one; null without displays.</summary>
+    public static DisplayInfo? At(IReadOnlyList<DisplayInfo> displays, ScreenPoint point)
+    {
+        static long Away(int value, int from, int length) => value < from ? from - value : value >= from + length ? value - (from + length - 1) : 0;
+        return displays.MinBy(d => Away(point.X, d.X, d.Width) + Away(point.Y, d.Y, d.Height));
     }
 }

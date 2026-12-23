@@ -74,3 +74,25 @@ sensor), so a row that could only ever show a dash was removed.
 
 Still open: where PC Pulse should be installed, since a program that asks for
 administrator rights is safest in a folder only administrators can write to.
+
+## After the plan
+
+- **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
+  icon is enough), and the dashboard can leave full screen: a button in the
+  Progressive Day panel's header, the tray menu and F11 switch between full
+  screen and an ordinary window that can be moved to any display. Entering full
+  screen fills the display the window is on. Both the choice and the window's
+  place are remembered.
+- **2026-12-23, warning in yellow.** A temperature past its warning level is yellow
+  (amber in the light theme), only that device's row blinks, not the whole
+  Temperatures card, and a device at its limit has a red tint behind its row.
+- **2026-12-23, hard-drive temperature.** The reader asks a SATA drive for its
+  SMART data with an ATA pass-through command first and with the older SMART
+  request only where that fails. On this PC the Intel SATA driver refused the
+  older request (error 1117) although the drive was awake and SMART was on, so
+  the hard drive's row had gone back to a dash.
+- **2026-12-23, memory modules.** The Memory page lists every memory slot with
+  the module in it: size, speed, maker and part number, read from the firmware's
+  SMBIOS table (no administrator rights). The list replaces the Speed, Slots
+  used and Form factor tiles; Hardware reserved is its last line. Windows has no
+  figure for how much of each module is in use, so that is not shown.

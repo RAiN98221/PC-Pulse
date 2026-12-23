@@ -230,6 +230,21 @@ public class AppSettingsTests
             Assert.IsTrue(store.Load().AllTemperatureSensors);
             StringAssert.Contains(File.ReadAllText(store.Path), "\"allTemperatureSensors\": true");
 
+            // Full screen unless turned off; the window's place and the display's corner are remembered.
+            Assert.IsTrue(new AppSettings().FullScreen);
+            Assert.IsNull(new AppSettings().Window);
+            var windowed = new AppSettings { FullScreen = false, Window = new(-1800, 100, 1200, 700), DisplayId = "RTK2277", DisplayAt = new(-709, 2520) };
+            Assert.IsTrue(store.Save(windowed));
+            Assert.AreEqual(windowed, store.Load());
+            StringAssert.Contains(File.ReadAllText(store.Path), "\"fullScreen\": false");
+            Assert.IsFalse(File.ReadAllText(store.Path).Contains("centre", StringComparison.OrdinalIgnoreCase), "only the window's corner and size are saved");
+            Assert.IsFalse(File.ReadAllText(store.Path).Contains("isUsable", StringComparison.OrdinalIgnoreCase));
+
+            // A window too small to be one is forgotten, and a file without the setting is full screen.
+            File.WriteAllText(path, """{ "window": { "x": 0, "y": 0, "width": 10, "height": 10 } }""");
+            Assert.IsNull(new SettingsStore(path).Load().Window);
+            Assert.IsTrue(new SettingsStore(path).Load().FullScreen);
+
             File.WriteAllText(path, """{ "networkAdapterId": "x", "displayId": "  " }""");
             var loaded = new SettingsStore(path).Load();
             Assert.AreEqual(AppTheme.System, loaded.Theme);

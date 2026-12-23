@@ -68,6 +68,13 @@ public sealed partial class SettingsWindow : Window
 
         var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
         AppWindow.SetIcon(Path.Combine(assets, "PCPulse.ico"));
+
+        // Like the dashboard, no taskbar button; the tray icon's Settings brings this window forward.
+        AppWindow.IsShownInSwitchers = false;
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            presenter.IsMinimizable = false;
+        }
         Logo.Source = new BitmapImage(new Uri(Path.Combine(assets, "PCPulse.png")));
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = version is null ? string.Empty : $"Version {version.ToString(3)}";

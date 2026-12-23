@@ -61,6 +61,42 @@ public class TemperatureTests
     }
 
     [TestMethod]
+    public void TheSmartAttributesAreAlsoAskedForThroughAnAtaPassThrough()
+    {
+        var request = new byte[DiskTemperatures.SmartPassThroughSize];
+        Array.Fill(request, (byte)0xEE);
+
+        DiskTemperatures.WriteSmartPassThrough(request);
+
+        // The structure's size, "drive must be ready" and "data comes back", 512 bytes, a three
+        // second timeout, the data right after the structure, and SMART READ DATA with its signature.
+        Assert.AreEqual(48 + 512, request.Length);
+        CollectionAssert.AreEqual(new byte[] { 48, 0, 3, 0 }, request[..4]);
+        CollectionAssert.AreEqual(new byte[] { 0, 2, 0, 0, 3, 0, 0, 0 }, request[8..16]);
+        CollectionAssert.AreEqual(new byte[] { 48, 0, 0, 0, 0, 0, 0, 0 }, request[24..32]);
+        CollectionAssert.AreEqual(new byte[] { 0xD0, 1, 1, 0x4F, 0xC2, 0xA0, 0xB0, 0 }, request[40..48]);
+        Assert.AreEqual(12, request.Count(static value => value != 0));
+    }
+
+    [TestMethod]
+    public void ThePassThroughAnswerHoldsTheAttributesAfterItsRegisters()
+    {
+        // As this PC's Seagate drive answered: status 50h (ready, no error), then the attributes.
+        var answer = new byte[DiskTemperatures.SmartPassThroughSize];
+        answer[46] = 0x50;
+        Smart((190, [0x24, 0, 0x18, 0x26, 0, 0]), (194, [0x24, 0, 0, 0, 0x10, 0])).CopyTo(answer.AsSpan(48));
+
+        Assert.AreEqual(36f, DiskTemperatures.ParseSmartPassThrough(answer));
+
+        // The drive refused the command (the error bit of its status), or the answer is cut short.
+        answer[46] = 0x51;
+        Assert.IsNull(DiskTemperatures.ParseSmartPassThrough(answer));
+        answer[46] = 0x50;
+        Assert.IsNull(DiskTemperatures.ParseSmartPassThrough(answer.AsSpan(0, 48 + 100)));
+        Assert.IsNull(DiskTemperatures.ParseSmartPassThrough(new byte[DiskTemperatures.SmartPassThroughSize]));
+    }
+
+    [TestMethod]
     public void AHardDrivesTemperatureIsItsSmartAttribute194()
     {
         // As a Seagate drive answers: 194 with the lowest and highest ever in the bytes above.

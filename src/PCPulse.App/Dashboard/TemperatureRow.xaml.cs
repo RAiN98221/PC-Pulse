@@ -11,10 +11,14 @@ public sealed partial class TemperatureRow : UserControl
     /// <summary>The height of a full-size row.</summary>
     public const double FullHeight = 44;
 
+    // How strong the red behind a device at its limit is: a fifth.
+    private const byte TintAlpha = 51;
+
     private const double NameSize = 24, ValueSize = 31.2, EndSize = 16, FromWidth = 22, ToWidth = 30;
 
     private static readonly UISettings UserSettings = new();
     private readonly SolidColorBrush _brush = new();
+    private readonly SolidColorBrush _tint = new();
     private bool _hot;
 
     public TemperatureRow()
@@ -22,6 +26,7 @@ public sealed partial class TemperatureRow : UserControl
         InitializeComponent();
         Fill.Background = _brush;
         Value.Foreground = _brush;
+        Tint.Background = _tint;
         Loaded += (_, _) => ApplyBlink();
         Unloaded += (_, _) => Blink.Stop();
     }
@@ -49,7 +54,10 @@ public sealed partial class TemperatureRow : UserControl
         {
             Value.Text = reading.Text;
             _brush.Color = color.ToColor();
+            _tint.Color = Windows.UI.Color.FromArgb(TintAlpha, color.R, color.G, color.B);
         }
+
+        Tint.Visibility = reading.IsAvailable && reading.Level == UsageLevel.Attention ? Visibility.Visible : Visibility.Collapsed;
 
         Fill.Visibility = Value.Visibility = reading.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
         NoValue.Visibility = reading.IsAvailable ? Visibility.Collapsed : Visibility.Visible;

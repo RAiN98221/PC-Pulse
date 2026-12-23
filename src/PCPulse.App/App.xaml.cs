@@ -45,7 +45,8 @@ public partial class App : Application
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
         _window = new MainWindow(_options, _monitor, _simulation, _settings);
-        _tray = new Tray(ShowMainWindow, ShowSettings, Quit);
+        _tray = new Tray(ShowMainWindow, ShowSettings, () => _window.SetFullScreen(!_window.FullScreen), Quit, _window.FullScreen);
+        _window.FullScreenChanged += (_, _) => _tray?.SetFullScreen(_window.FullScreen);
         _window.SettingsRequested += (_, _) => ShowSettings();
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 

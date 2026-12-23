@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Temperatures card: every sensor of the PC with its reading. It blinks while a
-     device is past its warning level, and so do that device's bar and reading. -->
+<!-- The Temperatures card: every sensor of the PC with its reading. While a device is past
+     its warning level that device's bar and reading blink; the card itself does not. -->
 <UserControl
     x:Class="PCPulse.Dashboard.TemperaturesCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

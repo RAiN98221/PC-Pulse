@@ -23,6 +23,21 @@ public sealed record AppSettings
     public string? DisplayId { get; init; }
 
     /// <summary>
+    /// Gets the corner of the display the dashboard was last made full screen on. It tells two
+    /// monitors of one model apart, which share a <see cref="DisplayId"/>. Null until then.
+    /// </summary>
+    public ScreenPoint? DisplayAt { get; init; }
+
+    /// <summary>
+    /// Gets whether the dashboard fills its display. Off, it is an ordinary window that can be
+    /// moved to any display and sized.
+    /// </summary>
+    public bool FullScreen { get; init; } = true;
+
+    /// <summary>Gets where the dashboard's ordinary window was left. Null until it has been shown.</summary>
+    public WindowBounds? Window { get; init; }
+
+    /// <summary>
     /// Gets the number of the disk the dashboard's Disk card shows, as Windows numbers them.
     /// Null, or a disk that is gone, means the disk Windows is on.
     /// </summary>
@@ -43,6 +58,7 @@ public sealed record AppSettings
         Clock = (Clock ?? new()).Normalized(),
         Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,
         DisplayId = string.IsNullOrWhiteSpace(DisplayId) ? null : DisplayId.Trim(),
+        Window = Window is { IsUsable: true } ? Window : null,
     };
 }
 

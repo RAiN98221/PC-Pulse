@@ -52,7 +52,8 @@ public sealed partial class TemperaturesCard : UserControl
     {
         Summary.Text = list.Summary;
         LegendEnd.Text = list.More > 0 ? $"warning level · {list.More} more not shown" : "warning level";
-        Card.Level = list.Level;
+
+        // The card itself never blinks for a temperature: the hot device's own row does.
         Card.Description = list.Description;
 
         while (Rows.Children.Count > list.Rows.Count)

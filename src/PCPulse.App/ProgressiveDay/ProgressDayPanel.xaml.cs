@@ -36,6 +36,19 @@ public sealed partial class ProgressDayPanel : UserControl
     /// <summary>Raised when the gear is pressed, to open the settings window.</summary>
     public event EventHandler? SettingsRequested;
 
+    /// <summary>Raised when the full-screen button is pressed, with what is asked for: full screen, or a window.</summary>
+    public event EventHandler<bool>? FullScreenRequested;
+
+    /// <summary>Sets what the full-screen button shows: whether the dashboard fills its display now.</summary>
+    public bool IsFullScreen
+    {
+        set
+        {
+            ScreenButton.IsChecked = value;
+            ToolTipService.SetToolTip(ScreenButton, value ? "Exit full screen (F11)" : "Full screen (F11)");
+        }
+    }
+
     /// <summary>Raised when the ringing alarm's Dismiss is pressed.</summary>
     public event EventHandler? AlarmDismissed;
 
@@ -161,6 +174,12 @@ public sealed partial class ProgressDayPanel : UserControl
     {
         ShowKey(false);
         SettingsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnScreen(object sender, RoutedEventArgs e)
+    {
+        ShowKey(false);
+        FullScreenRequested?.Invoke(this, ScreenButton.IsChecked == true);
     }
 
     private void OnDismiss(object sender, RoutedEventArgs e) => AlarmDismissed?.Invoke(this, EventArgs.Empty);

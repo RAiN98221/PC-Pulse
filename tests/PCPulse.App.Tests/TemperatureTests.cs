@@ -8,11 +8,11 @@ namespace PCPulse.App.Tests;
 public class TemperatureColorTests
 {
     [TestMethod]
-    public void EachStatusHasOneColourOfTheProgressiveDayPalette()
+    public void EachStatusHasOneColour()
     {
-        // Blue, purple and red: the start, middle and end of the timeline's palette.
+        // Blue and red are the start and the end of the timeline's palette; the warning is yellow.
         Assert.AreEqual(new Rgb(66, 133, 255), TemperatureColor.For(UsageLevel.Normal, lightTheme: false));
-        Assert.AreEqual(new Rgb(161, 95, 235), TemperatureColor.For(UsageLevel.Warning, lightTheme: false));
+        Assert.AreEqual(new Rgb(252, 225, 0), TemperatureColor.For(UsageLevel.Warning, lightTheme: false));
         Assert.AreEqual(new Rgb(255, 69, 79), TemperatureColor.For(UsageLevel.Attention, lightTheme: false));
     }
 
@@ -20,7 +20,7 @@ public class TemperatureColorTests
     public void TheLightThemeHasItsOwnColours()
     {
         Assert.AreEqual(new Rgb(29, 93, 191), TemperatureColor.For(UsageLevel.Normal, lightTheme: true));
-        Assert.AreEqual(new Rgb(116, 58, 191), TemperatureColor.For(UsageLevel.Warning, lightTheme: true));
+        Assert.AreEqual(new Rgb(191, 135, 0), TemperatureColor.For(UsageLevel.Warning, lightTheme: true), "a darker amber: yellow does not show on white");
         Assert.AreEqual(new Rgb(197, 32, 52), TemperatureColor.For(UsageLevel.Attention, lightTheme: true));
     }
 
@@ -47,8 +47,8 @@ public class TemperatureColorTests
         Assert.AreEqual("#4285FF", At(25));
         Assert.AreEqual("#4285FF", At(60));
         Assert.AreEqual("#4285FF", At(82));
-        Assert.AreEqual("#A15FEB", At(83));
-        Assert.AreEqual("#A15FEB", At(92));
+        Assert.AreEqual("#FCE100", At(83));
+        Assert.AreEqual("#FCE100", At(92));
         Assert.AreEqual("#FF454F", At(93));
         Assert.AreEqual("#FF454F", At(120));
     }
@@ -168,7 +168,7 @@ public class TemperatureReadingTests
     }
 
     [TestMethod]
-    public void TheCardTakesTheLevelOfItsHottestSensor()
+    public void TheListHasTheLevelOfItsHottestSensor()
     {
         var cool = Sensor(TemperatureSensorKind.Cpu, 0, "CPU", TemperatureLimits.Cpu, 50);
         var warm = Sensor(TemperatureSensorKind.Gpu, 0, "GPU", TemperatureLimits.Gpu(), 85);

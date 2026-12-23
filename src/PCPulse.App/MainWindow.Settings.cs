@@ -65,7 +65,8 @@ public sealed partial class MainWindow
     {
         var moved = !string.Equals(displayId, _displayId, StringComparison.OrdinalIgnoreCase);
         _displayId = displayId;
-        UpdateSettings(settings => settings with { DisplayId = displayId });
+        // A display chosen by name is no longer the one the dashboard was made full screen on by hand.
+        UpdateSettings(settings => settings with { DisplayId = displayId, DisplayAt = moved ? null : settings.DisplayAt });
         if (moved && _wanted && !_quitting)
         {
             Place(orInAWindow: false, activate: false);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Memory page: usage over the last minute, what the memory is made up of, and the
-     facts about the system's memory and its modules. -->
+<!-- The Memory page: usage over the last minute, what the memory is made up of, the
+     facts about the system's memory, and each slot with the module in it. -->
 <UserControl
     x:Class="PCPulse.Pages.MemoryPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -119,22 +119,35 @@
                         <local:StatTile x:Name="PagedPool" Label="Paged pool" />
                         <local:StatTile x:Name="NonPagedPool" Grid.Column="1" Label="Non-paged pool" />
                     </Grid>
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <local:StatTile x:Name="Speed" Label="Speed" IsSmall="True" />
-                        <local:StatTile x:Name="SlotsUsed" Grid.Column="1" Label="Slots used" IsSmall="True" />
-                    </Grid>
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <local:StatTile x:Name="FormFactor" Label="Form factor" IsSmall="True" />
-                        <local:StatTile x:Name="HardwareReserved" Grid.Column="1" Label="Hardware reserved" IsSmall="True" />
-                    </Grid>
+                    <!-- The slots, one row each, and under a line what the hardware keeps for itself. -->
+                    <Border Style="{StaticResource PulsePageCardStyle}">
+                        <StackPanel>
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Modules" Style="{StaticResource PulsePageTitleStyle}" />
+                                <TextBlock x:Name="ModulesSummary" Grid.Column="1" Style="{StaticResource PulsePageLabelStyle}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                            </Grid>
+                            <StackPanel x:Name="Modules" />
+                            <TextBlock x:Name="ModulesNote" Style="{StaticResource PulsePageLabelStyle}" Margin="0,12,0,0"
+                                       TextWrapping="Wrap" TextTrimming="None" Visibility="Collapsed" />
+                            <Border Margin="0,12,0,0" Padding="0,12,0,0" BorderThickness="0,2,0,0"
+                                    BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Hardware reserved" Style="{StaticResource PulsePageLabelStyle}" />
+                                    <TextBlock x:Name="HardwareReserved" Grid.Column="1" Style="{StaticResource PulsePageLabelStyle}"
+                                               Foreground="{ThemeResource PulseTextBrush}" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
         </Grid>

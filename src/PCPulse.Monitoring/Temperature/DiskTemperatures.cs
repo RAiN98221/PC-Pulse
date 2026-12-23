@@ -23,7 +23,9 @@ internal interface IDiskTemperatureSource
 /// (<c>IOCTL_STORAGE_QUERY_PROPERTY</c>, <c>StorageDeviceTemperatureProperty</c>). NVMe drives
 /// answer it for any user. SATA drives keep their temperature in SMART data, which only an
 /// administrator can read, so for them the query fails. When it does, the SMART data is asked
-/// for directly: that works when PC Pulse runs as administrator, and needs no driver.
+/// for directly: that works when PC Pulse runs as administrator, and needs no driver. It is
+/// asked for with an ATA pass-through command first, and with the older SMART request where
+/// that fails: some SATA drivers (Intel's, on the PC this was written on) refuse the older one.
 /// </summary>
 internal sealed class DiskTemperatures : IDiskTemperatureSource
 {
@@ -50,6 +52,11 @@ internal sealed class DiskTemperatures : IDiskTemperatureSource
     internal const int AtaPassThroughSize = 48;
     private const int TaskFileOffset = 40;
     private const byte CheckPowerMode = 0xE5;
+
+    // The same request with data coming back: the 512 bytes follow the structure.
+    internal const int SmartPassThroughSize = AtaPassThroughSize + SmartDataSize;
+    private const ushort DriveMustBeReady = 1;
+    private const ushort DataComesBack = 2;
 
     // The attribute table in the drive's answer: 30 entries of 12 bytes after a 2 byte revision.
     // An entry is its id, 2 bytes of flags, the value, the worst value, then 6 raw bytes.
@@ -150,6 +157,37 @@ internal sealed class DiskTemperatures : IDiskTemperatureSource
         return airflow;
     }
 
+    /// <summary>
+    /// Fills in the ATA pass-through request for a drive's SMART attributes: the same SMART READ
+    /// DATA command as <see cref="WriteSmartCommand"/>, with room for its 512 bytes after it.
+    /// </summary>
+    internal static void WriteSmartPassThrough(Span<byte> request)
+    {
+        request.Clear();
+        BinaryPrimitives.WriteUInt16LittleEndian(request, AtaPassThroughSize);
+        BinaryPrimitives.WriteUInt16LittleEndian(request[2..], DriveMustBeReady | DataComesBack);
+        BinaryPrimitives.WriteUInt32LittleEndian(request[8..], SmartDataSize);
+        BinaryPrimitives.WriteUInt32LittleEndian(request[12..], 3); // seconds to wait
+        BinaryPrimitives.WriteUInt64LittleEndian(request[24..], AtaPassThroughSize); // where the data goes
+        request[TaskFileOffset] = 0xD0;     // features: read the attributes
+        request[TaskFileOffset + 1] = 1;    // sector count
+        request[TaskFileOffset + 2] = 1;    // sector number
+        request[TaskFileOffset + 3] = 0x4F; // cylinder low
+        request[TaskFileOffset + 4] = 0xC2; // cylinder high
+        request[TaskFileOffset + 5] = 0xA0; // drive and head
+        request[TaskFileOffset + 6] = 0xB0; // command: SMART
+    }
+
+    /// <summary>
+    /// Reads the temperature from the answer to <see cref="WriteSmartPassThrough"/>. Null if the
+    /// answer is cut short, the drive reported an error (bit 0 of its status register), or its
+    /// attributes hold no temperature.
+    /// </summary>
+    internal static float? ParseSmartPassThrough(ReadOnlySpan<byte> answer) =>
+        answer.Length >= SmartPassThroughSize && (answer[TaskFileOffset + 6] & 1) == 0
+            ? ParseSmart(answer.Slice(AtaPassThroughSize, SmartDataSize))
+            : null;
+
     /// <summary>Fills in the command that asks an ATA drive whether it is spun down (CHECK POWER MODE, E5h).</summary>
     internal static void WritePowerModeCommand(Span<byte> command)
     {
@@ -193,6 +231,16 @@ internal sealed class DiskTemperatures : IDiskTemperatureSource
             return new(TemperatureAvailability.NotSupported, default);
         }
 
+        var request = stackalloc byte[SmartPassThroughSize];
+        WriteSmartPassThrough(new Span<byte>(request, SmartPassThroughSize));
+        uint requestReturned;
+        if (PInvoke.DeviceIoControl((HANDLE)handle.DangerousGetHandle(), AtaPassThrough, request, SmartPassThroughSize, request, SmartPassThroughSize, &requestReturned, null)
+            && ParseSmartPassThrough(new ReadOnlySpan<byte>(request, (int)Math.Min(requestReturned, SmartPassThroughSize))) is { } direct)
+        {
+            return new(TemperatureAvailability.Available, new DiskTemperature(direct, 0, 0));
+        }
+
+        // The older way, for a driver that has no pass-through.
         var command = stackalloc byte[SmartCommandSize];
         WriteSmartCommand(new Span<byte>(command, SmartCommandSize), diskNumber);
         const int AnswerSize = SmartHeaderSize + SmartDataSize;
