@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The device's temperature at the top right of a detail page, in the colour of how warm
+     that is for it; where it can't be read, a dash and the reason. -->
+<UserControl
+    x:Class="PCPulse.Pages.TemperatureFigure"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <StackPanel HorizontalAlignment="Right">
+        <TextBlock Text="Temperature" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+        <Grid HorizontalAlignment="Right">
+            <TextBlock x:Name="Value" FontSize="56" FontWeight="SemiBold"
+                       LineHeight="72" LineStackingStrategy="BlockLineHeight" TextWrapping="NoWrap"
+                       Visibility="Collapsed" />
+            <TextBlock x:Name="NoValue" Text="—" FontSize="56" FontWeight="SemiBold"
+                       LineHeight="72" LineStackingStrategy="BlockLineHeight" TextWrapping="NoWrap"
+                       Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+        </Grid>
+        <TextBlock x:Name="Note" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right"
+                   Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>

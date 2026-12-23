@@ -3,12 +3,16 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Win32;
 using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
+using PCPulse.Pages;
+using VirtualKey = Windows.System.VirtualKey;
 using Windows.Graphics;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -32,6 +36,9 @@ public sealed partial class MainWindow : Window
     private readonly SystemMonitor _monitor;
     private readonly SimulationOptions _simulation;
     private readonly List<IDisposable> _sampling = [];
+    private DashboardView _view = DashboardView.Overview;
+    private IDisposable? _pageSampling;
+    private CpuPage? _cpuPage;
     private readonly DispatcherQueueTimer _displaysSettled;
     private bool _wanted = true;
     private bool _windowPlaced;
@@ -53,8 +60,15 @@ public sealed partial class MainWindow : Window
             };
 
             // Temperature colours are worked out for the theme, so they are redone when it changes.
-            root.ActualThemeChanged += (_, _) => UpdateCards();
+            root.ActualThemeChanged += (_, _) => UpdateView();
+
+            // Escape, a keyboard's or a mouse's Back button: from a page back to the overview.
+            root.KeyDown += (_, e) => e.Handled = e.Key is VirtualKey.Escape or VirtualKey.GoBack && GoBack();
+            root.PointerPressed += (_, e) => e.Handled = e.GetCurrentPoint(root).Properties.IsXButton1Pressed && GoBack();
         }
+
+        CpuCard.Click += (_, _) => Open(DashboardView.Cpu);
+        Open(options.StartView);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));
 
@@ -134,6 +148,67 @@ public sealed partial class MainWindow : Window
         Close();
     }
 
+    /// <summary>Shows the overview or a card's page. A card that has no page yet leaves the overview showing.</summary>
+    private void Open(DashboardView view)
+    {
+        UserControl? page = view switch
+        {
+            DashboardView.Cpu => _cpuPage ??= Created(new CpuPage()),
+            _ => null,
+        };
+        var from = _view;
+        _view = page is null ? DashboardView.Overview : view;
+
+        PageHost.Children.Clear();
+        if (page is not null)
+        {
+            PageHost.Children.Add(page);
+        }
+
+        PageHost.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+        Overview.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+
+        // The cards stay sampled under a page, so their minute of history is whole on the way back.
+        _pageSampling?.Dispose();
+        _pageSampling = _sampling.Count > 0 ? SubscribeFor(_view) : null;
+        UpdateView();
+
+        // The keyboard goes to the page's back button, and back to the card it was opened from.
+        if (page is IDetailPage opened)
+        {
+            DispatcherQueue.TryEnqueue(opened.FocusBack);
+        }
+        else if (from == DashboardView.Cpu)
+        {
+            DispatcherQueue.TryEnqueue(CpuCard.TakeFocus);
+        }
+    }
+
+    private T Created<T>(T page)
+        where T : IDetailPage
+    {
+        page.BackRequested += (_, _) => GoBack();
+        return page;
+    }
+
+    private bool GoBack()
+    {
+        if (_view == DashboardView.Overview)
+        {
+            return false;
+        }
+
+        Open(DashboardView.Overview);
+        return true;
+    }
+
+    /// <summary>Starts sampling what a page shows beyond the cards' metrics.</summary>
+    private IDisposable? SubscribeFor(DashboardView view) => view switch
+    {
+        DashboardView.Cpu => _monitor.SubscribeCpuDetails(),
+        _ => null,
+    };
+
     private void SetSampling(bool on)
     {
         if (on && _sampling.Count == 0)
@@ -143,19 +218,22 @@ public sealed partial class MainWindow : Window
                 _sampling.Add(_monitor.Subscribe(metric));
             }
 
-            UpdateCards();
+            _pageSampling = SubscribeFor(_view);
+            UpdateView();
         }
         else if (!on)
         {
             _sampling.ForEach(static subscription => subscription.Dispose());
             _sampling.Clear();
+            _pageSampling?.Dispose();
+            _pageSampling = null;
         }
     }
 
     // Raised on the sampling thread.
-    private void OnSampled(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(UpdateCards);
+    private void OnSampled(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(UpdateView);
 
-    private void UpdateCards()
+    private void UpdateView()
     {
         if (_sampling.Count == 0)
         {
@@ -168,6 +246,29 @@ public sealed partial class MainWindow : Window
             sensors.FirstOrDefault(sensor => sensor.Kind == kind && sensor.Index == index) is { } sensor
                 ? TemperatureReading.From(sensor, lightTheme)
                 : null;
+
+        if (_view == DashboardView.Cpu)
+        {
+            if (_monitor.Cpu is { } processor)
+            {
+                _cpuPage?.Show(CpuPageContent.From(
+                    CpuStats.ProcessorName,
+                    processor.Usage * 100,
+                    processor.Speed,
+                    processor.BaseSpeed,
+                    processor.ProcessCount,
+                    processor.ThreadCount,
+                    processor.HandleCount,
+                    CpuStats.Uptime,
+                    CpuStats.LogicalProcessorCount,
+                    processor.History.Snapshot(),
+                    processor.CoreUsage,
+                    processor.TopProcesses,
+                    Temperature(TemperatureSensorKind.Cpu, 0)));
+            }
+
+            return;
+        }
 
         if (_monitor.Cpu is { } cpu)
         {

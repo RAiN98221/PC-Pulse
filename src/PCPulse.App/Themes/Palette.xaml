@@ -17,6 +17,10 @@
             <SolidColorBrush x:Key="PulseDividerBrush" Color="#15FFFFFF" />
             <!-- The empty part of a bar. -->
             <SolidColorBrush x:Key="PulseTrackBrush" Color="#29FFFFFF" />
+            <SolidColorBrush x:Key="PulseAccentBrush" Color="#60CDFF" />
+            <SolidColorBrush x:Key="PulseButtonBackgroundBrush" Color="#10FFFFFF" />
+            <SolidColorBrush x:Key="PulseButtonHoverBrush" Color="#1FFFFFFF" />
+            <SolidColorBrush x:Key="PulseButtonStrokeBrush" Color="#18FFFFFF" />
             <!-- Chart colours (the Command Palette's ChartPalette). -->
             <SolidColorBrush x:Key="PulseChartCpuBrush" Color="#6E9BFF" />
             <SolidColorBrush x:Key="PulseChartMemoryBrush" Color="#B48CF2" />
@@ -45,6 +49,10 @@
             <SolidColorBrush x:Key="PulseDividerBrush" Color="#0F000000" />
             <!-- The empty part of a bar. -->
             <SolidColorBrush x:Key="PulseTrackBrush" Color="#1F000000" />
+            <SolidColorBrush x:Key="PulseAccentBrush" Color="#005FB8" />
+            <SolidColorBrush x:Key="PulseButtonBackgroundBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="PulseButtonHoverBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="PulseButtonStrokeBrush" Color="#0F000000" />
             <!-- Chart colours (the Command Palette's ChartPalette). -->
             <SolidColorBrush x:Key="PulseChartCpuBrush" Color="#2F6FE4" />
             <SolidColorBrush x:Key="PulseChartMemoryBrush" Color="#8764B8" />

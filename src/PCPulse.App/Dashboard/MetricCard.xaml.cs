@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
@@ -20,6 +19,13 @@ public sealed partial class MetricCard : UserControl
     {
         InitializeComponent();
         Temperature.Foreground = _temperatureBrush;
+    }
+
+    /// <summary>Raised when the card is chosen, to open its page.</summary>
+    public event RoutedEventHandler? Click
+    {
+        add => Card.Click += value;
+        remove => Card.Click -= value;
     }
 
     /// <summary>Gets or sets the card's icon, a Segoe Fluent Icons glyph.</summary>
@@ -56,6 +62,9 @@ public sealed partial class MetricCard : UserControl
         set => SetValue(SecondStrokeProperty, value);
     }
 
+    /// <summary>Moves the keyboard to the card.</summary>
+    public void TakeFocus() => Card.TakeFocus();
+
     /// <summary>Shows a new sample.</summary>
     public void Show(CardContent content)
     {
@@ -85,7 +94,7 @@ public sealed partial class MetricCard : UserControl
             NoTemperature.Visibility = Visibility.Collapsed;
         }
 
-        AutomationProperties.SetName(this, description);
+        Card.Description = description;
     }
 
     private static DependencyProperty Register<T>(string name, T defaultValue) =>

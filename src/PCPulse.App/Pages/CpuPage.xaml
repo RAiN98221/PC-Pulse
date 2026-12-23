@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The CPU page: utilization over the last minute, each logical processor, the system's
+     counts and the busiest processes. -->
+<UserControl
+    x:Class="PCPulse.Pages.CpuPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:local="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <local:PageFrame x:Name="Page" Glyph="&#xE950;" Title="CPU">
+        <Grid RowSpacing="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <local:Figure x:Name="Utilization" Label="Utilization" />
+                <local:Figure x:Name="Speed" Grid.Column="1" Label="Speed" Margin="48,0,0,0" />
+                <local:TemperatureFigure x:Name="Temperature" Grid.Column="3" Margin="48,0,0,0" />
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1200" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <TextBlock Text="% Utilization" Style="{StaticResource PulsePageLabelStyle}" />
+                            <TextBlock Text="100" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <charts:LineChart x:Name="Chart" Height="392"
+                                          Stroke="{ThemeResource PulseChartCpuBrush}"
+                                          GridBrush="{ThemeResource PulseDividerBrush}"
+                                          AreaOpacity="{ThemeResource PulseChartAreaOpacity}"
+                                          SizeFactor="2" MarkerFactor="1" Compact="False" ShowGrid="True"
+                                          AutomationProperties.Name="CPU utilization over the last 60 seconds, 0 to 100 percent" />
+                        <Grid>
+                            <TextBlock Text="60 seconds" Style="{StaticResource PulsePageLabelStyle}" />
+                            <TextBlock Text="0" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
+
+                    <Border Style="{StaticResource PulsePageCardStyle}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnSpacing="24">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Utilization by logical processor" Style="{StaticResource PulsePageTitleStyle}" />
+                                <TextBlock Grid.Column="1" Text="% Utilization, 0 to 100" Style="{StaticResource PulsePageLabelStyle}"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <charts:BarChart x:Name="Cores" PlotHeight="150"
+                                             Fill="{ThemeResource PulseChartCpuBrush}"
+                                             GridBrush="{ThemeResource PulseDividerBrush}"
+                                             LabelBrush="{ThemeResource PulseTextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="16">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:StatTile x:Name="Processes" Label="Processes" />
+                        <local:StatTile x:Name="Threads" Grid.Column="1" Label="Threads" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:StatTile x:Name="Handles" Label="Handles" />
+                        <local:StatTile x:Name="UpTime" Grid.Column="1" Label="Up time" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:StatTile x:Name="BaseSpeed" Label="Base speed" />
+                        <local:StatTile x:Name="LogicalProcessors" Grid.Column="1" Label="Logical processors" />
+                    </Grid>
+                    <Border Style="{StaticResource PulsePageCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Top processes" Style="{StaticResource PulsePageTitleStyle}" />
+                            <StackPanel x:Name="TopProcesses" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </local:PageFrame>
+</UserControl>

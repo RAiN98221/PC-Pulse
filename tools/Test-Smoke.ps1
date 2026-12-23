@@ -1,14 +1,16 @@
 <#
 .SYNOPSIS
 Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
-(or opens a window with -Windowed), shows its tray icon, closing hides the
-window, and a second launch exits and shows the first copy.
+(or opens a window with -Windowed), shows its tray icon, a card opens its page
+and the back button returns, closing hides the window, and a second launch
+exits and shows the first copy.
 
 .DESCRIPTION
 Only the app's own window is captured (PrintWindow), never the desktop; that
 capture is black while the PC is locked. The dashboard also saves its own picture
-(--snapshot) next to it, as <Shot>-dashboard.png, which works either way. The
-tray menu itself still needs a try by hand. PC Pulse must not be running.
+(--snapshot) next to it, as <Shot>-dashboard.png, which works either way. Cards
+and buttons are pressed through UI Automation, not the mouse, so that works on
+a locked PC too. The tray menu itself still needs a try by hand. PC Pulse must not be running.
 Without -Windowed the display PC Pulse looks for must be attached (see -Display);
 otherwise the dashboard stays hidden and the test fails.
 
@@ -26,6 +28,7 @@ param(
 $Exe = (Resolve-Path $Exe).Path
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class W {
@@ -110,6 +113,22 @@ if (Test-Path $dashboardShot) {
     $picture.Dispose()
 }
 Check 'dashboard saves a picture of itself with the CPU card drawn' $drawn
+
+# A card opens its page, and the page's back button returns to the dashboard.
+function Find-Button($like) {
+    $isButton = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+    [Windows.Automation.AutomationElement]::FromHandle($win).FindAll([Windows.Automation.TreeScope]::Descendants, $isButton) |
+        Where-Object { $_.Current.Name -like $like } | Select-Object -First 1
+}
+function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
+foreach ($card in 'CPU') {
+    $opener = Find-Button "$card *Open details"
+    if ($opener) { Press $opener }
+    $back = Find-Button 'Back to dashboard'
+    Check "the $card card opens its page" ($null -ne $opener -and $null -ne $back)
+    if ($back) { Press $back }
+    Check "back returns from the $card page" ($null -ne $back -and $null -ne (Find-Button "$card *Open details") -and $null -eq (Find-Button 'Back to dashboard'))
+}
 
 # Closing hides the window and keeps the app in the tray.
 [void][W]::PostMessage($win, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  # WM_CLOSE

@@ -25,6 +25,9 @@ public sealed class LineChart : UserControl
     public static readonly DependencyProperty GutterGapProperty = Register(nameof(GutterGap), 8.0);
     public static readonly DependencyProperty LabelFontSizeProperty = Register(nameof(LabelFontSize), 16.0);
     public static readonly DependencyProperty GridThicknessProperty = Register(nameof(GridThickness), 2.0);
+    public static readonly DependencyProperty CompactProperty = Register(nameof(Compact), true);
+    public static readonly DependencyProperty ShowGridProperty = Register(nameof(ShowGrid), false);
+    public static readonly DependencyProperty MarkerFactorProperty = Register(nameof(MarkerFactor), double.NaN);
 
     // Segoe UI's line is 1.33 times its size; labels are centred on their grid line.
     private const double LineHeightRatio = 1.33;
@@ -118,6 +121,30 @@ public sealed class LineChart : UserControl
         set => SetValue(GridThicknessProperty, value);
     }
 
+    /// <summary>Gets or sets whether this is a card's small chart (the default) or a page's large one, which leaves more room at the right.</summary>
+    public bool Compact
+    {
+        get => (bool)GetValue(CompactProperty);
+        set => SetValue(CompactProperty, value);
+    }
+
+    /// <summary>Gets or sets whether grid lines are drawn even without scale labels beside them.</summary>
+    public bool ShowGrid
+    {
+        get => (bool)GetValue(ShowGridProperty);
+        set => SetValue(ShowGridProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets how many times PowerToys' size the dot on the newest sample is drawn at.
+    /// Not set, it is three quarters of <see cref="SizeFactor"/>.
+    /// </summary>
+    public double MarkerFactor
+    {
+        get => (double)GetValue(MarkerFactorProperty);
+        set => SetValue(MarkerFactorProperty, value);
+    }
+
     /// <summary>
     /// Shows new samples. Each series is one line, oldest sample first, one sample per second;
     /// <paramref name="axis"/> is the scale they are drawn against.
@@ -145,21 +172,22 @@ public sealed class LineChart : UserControl
         }
 
         _plot.Margin = new Thickness(left, 0, 0, 0);
-        var plot = ChartPlot.Create(width, height, SizeFactor);
+        var plot = ChartPlot.Create(width, height, SizeFactor, Compact);
         DrawScale(plot, hasScale);
+        var marker = double.IsNaN(MarkerFactor) ? SizeFactor * 0.75 : MarkerFactor;
 
         var strokes = new[] { Stroke, SecondStroke };
         for (var i = 0; i < _marks.Length; i++)
         {
             var values = i < _series.Count ? _series[i] : Array.Empty<float>();
-            _marks[i].Draw(plot.MapPoints(values, _axis.Max), plot, strokes[i], AreaOpacity, SizeFactor);
+            _marks[i].Draw(plot.MapPoints(values, _axis.Max), plot, strokes[i], AreaOpacity, SizeFactor, marker);
         }
     }
 
     private void DrawScale(ChartPlot plot, bool hasScale)
     {
         _labels.Children.Clear();
-        if (!hasScale)
+        if (!hasScale && !ShowGrid)
         {
             _grid.Data = null;
             return;
@@ -170,6 +198,10 @@ public sealed class LineChart : UserControl
         {
             var y = Math.Round(plot.MapY(tick, _axis.Max));
             lines.Children.Add(new LineGeometry { StartPoint = new Point(0, y), EndPoint = new Point(plot.Width, y) });
+            if (!hasScale)
+            {
+                continue;
+            }
 
             var label = new TextBlock
             {
@@ -192,9 +224,9 @@ public sealed class LineChart : UserControl
     /// <summary>What is drawn for one series: the shaded area, the line, and the dot with its halo.</summary>
     private sealed class SeriesMarks
     {
-        // PowerToys' marker: a 7-unit dot in a 15-unit halo, at three quarters of the chart's scale.
-        private const double DotSize = 7 * 0.75;
-        private const double HaloSize = 15 * 0.75;
+        // PowerToys' marker: a 7-unit dot in a 15-unit halo.
+        private const double DotSize = 7;
+        private const double HaloSize = 15;
         private const double HaloOpacity = 0.28;
         private const double LineThickness = 2;
 
@@ -211,7 +243,7 @@ public sealed class LineChart : UserControl
             canvas.Children.Add(_dot);
         }
 
-        public void Draw(ChartPoint[] points, ChartPlot plot, Brush? stroke, double areaOpacity, double scale)
+        public void Draw(ChartPoint[] points, ChartPlot plot, Brush? stroke, double areaOpacity, double scale, double markerScale)
         {
             var visible = points.Length > 0 && stroke is not null ? Visibility.Visible : Visibility.Collapsed;
             _area.Visibility = _line.Visibility = _halo.Visibility = _dot.Visibility = visible;
@@ -229,8 +261,8 @@ public sealed class LineChart : UserControl
             _area.Fill = Shade(stroke, areaOpacity, plot);
 
             var last = points[^1];
-            Place(_halo, last, HaloSize * scale, stroke);
-            Place(_dot, last, DotSize * scale, stroke);
+            Place(_halo, last, HaloSize * markerScale, stroke);
+            Place(_dot, last, DotSize * markerScale, stroke);
         }
 
         private static PathGeometry Figure(ChartPoint start, CurveSegment[] curve, double? closedAt)

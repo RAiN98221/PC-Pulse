@@ -80,6 +80,7 @@ public class TemperatureReadingTests
         Assert.AreEqual(83 / 93d, reading.WarningMark, 1e-6);
         Assert.AreEqual("GPU 42 degrees", reading.Description);
         Assert.IsTrue(reading.IsAvailable);
+        Assert.AreEqual(string.Empty, reading.Note);
     }
 
     [TestMethod]
@@ -111,6 +112,8 @@ public class TemperatureReadingTests
         Assert.AreEqual(0, cpu.Bar);
         Assert.AreEqual(0.85, cpu.WarningMark, 1e-6);
         Assert.AreEqual("CPU temperature needs administrator", cpu.Description);
+        Assert.AreEqual("Needs administrator", cpu.Note);
+        Assert.AreEqual("No sensor", gpu.Note);
 
         Assert.AreEqual("GPU temperature not available", gpu.Description);
         Assert.AreEqual(UsageLevel.Normal, gpu.Level);

@@ -1,0 +1,39 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using PCPulse.Dashboard;
+
+namespace PCPulse.Pages;
+
+/// <summary>The temperature of the device a detail page is about.</summary>
+public sealed partial class TemperatureFigure : UserControl
+{
+    private readonly SolidColorBrush _brush = new();
+
+    public TemperatureFigure()
+    {
+        InitializeComponent();
+        Value.Foreground = _brush;
+    }
+
+    /// <summary>Shows a reading; with none, the figure is hidden.</summary>
+    public void Show(TemperatureReading? reading)
+    {
+        Visibility = reading is null ? Visibility.Collapsed : Visibility.Visible;
+        if (reading is null)
+        {
+            return;
+        }
+
+        if (reading.Color is { } color)
+        {
+            Value.Text = reading.Text;
+            _brush.Color = color.ToColor();
+        }
+
+        Value.Visibility = reading.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+        NoValue.Visibility = reading.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
+        Note.Text = reading.Note;
+        Note.Visibility = reading.Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+}

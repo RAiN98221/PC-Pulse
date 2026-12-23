@@ -60,5 +60,17 @@
 
         <ContentPresenter Content="{x:Bind Body, Mode=OneWay}"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+
+        <!-- Over the whole card once it has a page to open: a tap, a click, or Enter or Space
+             with the keyboard on it opens that page. -->
+        <Button x:Name="Opener" Visibility="Collapsed"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                CornerRadius="20.8" UseSystemFocusVisuals="True" FocusVisualMargin="-5">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" />
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
     </Grid>
 </UserControl>

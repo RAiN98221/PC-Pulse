@@ -10,7 +10,11 @@
          so it looks the same at any resolution or Windows display scale. -->
     <Grid Background="{ThemeResource PulsePageBackgroundBrush}">
         <Viewbox Stretch="Uniform">
-            <Grid Width="1920" Height="1080" Padding="28" RowSpacing="20">
+            <Grid Width="1920" Height="1080">
+            <!-- The page of a card, while one is open, in place of the overview. -->
+            <Grid x:Name="PageHost" Visibility="Collapsed" />
+
+            <Grid x:Name="Overview" Padding="28" RowSpacing="20">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="280" />
                     <RowDefinition Height="*" />
@@ -48,6 +52,7 @@
                                           SecondStroke="{ThemeResource PulseChartSendBrush}" />
                     <dashboard:TemperaturesCard x:Name="TemperaturesCard" Grid.Row="1" Grid.Column="2" />
                 </Grid>
+            </Grid>
             </Grid>
         </Viewbox>
     </Grid>

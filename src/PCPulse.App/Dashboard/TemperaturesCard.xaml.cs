@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace PCPulse.Dashboard;
@@ -14,13 +14,23 @@ public sealed partial class TemperaturesCard : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Raised when the card is chosen, to open its page.</summary>
+    public event RoutedEventHandler? Click
+    {
+        add => Card.Click += value;
+        remove => Card.Click -= value;
+    }
+
+    /// <summary>Moves the keyboard to the card.</summary>
+    public void TakeFocus() => Card.TakeFocus();
+
     /// <summary>Shows a new sample.</summary>
     public void Show(TemperatureList list)
     {
         Summary.Text = list.Summary;
         LegendEnd.Text = list.More > 0 ? $"warning · {list.More} more not shown" : "warning";
         Card.Level = list.Level;
-        AutomationProperties.SetName(this, list.Description);
+        Card.Description = list.Description;
 
         while (Rows.Children.Count > list.Rows.Count)
         {

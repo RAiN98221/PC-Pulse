@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
 using Windows.UI.ViewManagement;
@@ -22,6 +23,28 @@ public sealed partial class CardFrame : UserControl
         Unloaded += (_, _) => Blink.Stop();
     }
 
+    /// <summary>Raised when the card is tapped, clicked or chosen with the keyboard. A card nothing listens to can't be chosen.</summary>
+    public event RoutedEventHandler? Click
+    {
+        add
+        {
+            Opener.Click += value;
+            Opener.Visibility = Visibility.Visible;
+        }
+
+        remove => Opener.Click -= value;
+    }
+
+    /// <summary>Sets what a screen reader says for the card.</summary>
+    public string Description
+    {
+        set
+        {
+            AutomationProperties.SetName(this, value);
+            AutomationProperties.SetName(Opener, value + ". Open details");
+        }
+    }
+
     /// <summary>Gets or sets what the card shows.</summary>
     public UIElement? Body
     {
@@ -42,6 +65,9 @@ public sealed partial class CardFrame : UserControl
             }
         }
     }
+
+    /// <summary>Moves the keyboard to the card.</summary>
+    public void TakeFocus() => Opener.Focus(FocusState.Programmatic);
 
     private void ApplyLevel()
     {

@@ -25,6 +25,10 @@
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardContent.cs" Link="App\CardContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\TemperatureColor.cs" Link="App\TemperatureColor.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\TemperatureReading.cs" Link="App\TemperatureReading.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\DashboardView.cs" Link="App\DashboardView.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Charts\BarLayout.cs" Link="App\BarLayout.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\PageText.cs" Link="App\PageText.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\CpuPageContent.cs" Link="App\CpuPageContent.cs" />
   </ItemGroup>
 
   <ItemGroup>

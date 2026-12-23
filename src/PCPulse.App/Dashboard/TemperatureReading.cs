@@ -22,6 +22,9 @@ public sealed record TemperatureReading(
 {
     public bool IsAvailable => Color is not null;
 
+    /// <summary>Gets why there is no reading, such as <c>Needs administrator</c>; empty when there is one.</summary>
+    public string Note { get; init; } = string.Empty;
+
     public static TemperatureReading From(TemperatureSensor sensor, bool lightTheme)
     {
         var limits = sensor.Limits;
@@ -29,7 +32,10 @@ public sealed record TemperatureReading(
         if (!sensor.IsAvailable || !float.IsFinite(sensor.Celsius))
         {
             var reason = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "needs administrator" : "not available";
-            return new(sensor.Name, CardContent.NoReading, null, UsageLevel.Normal, 0, mark, $"{sensor.Name} temperature {reason}");
+            return new(sensor.Name, CardContent.NoReading, null, UsageLevel.Normal, 0, mark, $"{sensor.Name} temperature {reason}")
+            {
+                Note = sensor.Availability == TemperatureAvailability.NeedsAdministrator ? "Needs administrator" : "No sensor",
+            };
         }
 
         var degrees = (int)Math.Round(sensor.Celsius, MidpointRounding.AwayFromZero);
