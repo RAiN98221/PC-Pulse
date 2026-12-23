@@ -4,17 +4,18 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace PCPulse;
 
-/// <summary>The notification-area icon and its menu: Open and Quit for now.</summary>
+/// <summary>The notification-area icon and its menu: Open, Settings and Quit.</summary>
 public sealed class Tray : IDisposable
 {
     private readonly TaskbarIcon _icon;
     private readonly System.Drawing.Icon _image;
 
-    public Tray(Action open, Action quit)
+    public Tray(Action open, Action settings, Action quit)
     {
         var openCommand = new RelayCommand(open);
         var menu = new MenuFlyout();
         menu.Items.Add(new MenuFlyoutItem { Text = "Open PC Pulse", Command = openCommand });
+        menu.Items.Add(new MenuFlyoutItem { Text = "Settings", Command = new RelayCommand(settings) });
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(new MenuFlyoutItem { Text = "Quit PC Pulse", Command = new RelayCommand(quit) });
 
@@ -41,7 +42,7 @@ public sealed class Tray : IDisposable
         _icon.ToolTipText = text.Length > 127 ? text[..127] : text;
     }
 
-    /// <summary>Shows a notification from the icon; for an alarm that rings while the dashboard is closed.</summary>
+    /// <summary>Shows a notification from the icon; for an alarm that rings.</summary>
     public void Notify(string title, string message)
     {
         try

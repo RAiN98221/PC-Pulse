@@ -1,11 +1,9 @@
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Win32;
 using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
@@ -14,8 +12,6 @@ using PCPulse.Monitoring;
 using PCPulse.Settings;
 using VirtualKey = Windows.System.VirtualKey;
 using Windows.Graphics;
-using Windows.Graphics.Imaging;
-using Windows.Storage.Streams;
 
 namespace PCPulse;
 
@@ -46,16 +42,12 @@ public sealed partial class MainWindow : Window
         _networkDetails = new(ReadNetworkDetails, DetailsAge, RedrawSoon);
         _options = options;
         _monitor = monitor;
+        _displayId = options.DisplayFor(_settings.DisplayId);
+        _theme = options.ThemeFor(_settings.Theme);
         InitializeComponent();
+        ApplyTheme();
         if (Content is FrameworkElement root)
         {
-            root.RequestedTheme = options.Theme switch
-            {
-                AppTheme.Light => ElementTheme.Light,
-                AppTheme.Dark => ElementTheme.Dark,
-                _ => ElementTheme.Default,
-            };
-
             // Temperature colours are worked out for the theme, so they are redone when it changes.
             root.ActualThemeChanged += (_, _) => UpdateView();
 
@@ -124,26 +116,7 @@ public sealed partial class MainWindow : Window
     /// Saves a picture of the dashboard as it is drawn now, 1920×1080, as a PNG file. The dashboard
     /// draws it itself, so it also works while the PC is locked or the display is off.
     /// </summary>
-    public async Task SaveSnapshotAsync(string path)
-    {
-        const int Width = 1920, Height = 1080;
-        var picture = new RenderTargetBitmap();
-        // RenderAsync takes sizes in layout units and multiplies them by the display's scale.
-        var scale = Content.XamlRoot.RasterizationScale;
-        await picture.RenderAsync(Content, (int)Math.Round(Width / scale), (int)Math.Round(Height / scale));
-        var pixels = (await picture.GetPixelsAsync()).ToArray();
-
-        using var stream = new InMemoryRandomAccessStream();
-        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
-        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, (uint)picture.PixelWidth, (uint)picture.PixelHeight, 96, 96, pixels);
-        await encoder.FlushAsync();
-
-        var bytes = new byte[stream.Size];
-        await stream.ReadAsync(bytes.AsBuffer(), (uint)bytes.Length, InputStreamOptions.None);
-        var full = Path.GetFullPath(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        await File.WriteAllBytesAsync(full, bytes);
-    }
+    public Task SaveSnapshotAsync(string path) => Picture.SaveAsync(Content, path, 1920, 1080);
 
     public void CloseForQuit()
     {
@@ -174,7 +147,7 @@ public sealed partial class MainWindow : Window
 
     private void Place(bool orInAWindow, bool activate)
     {
-        var display = _options.Windowed ? null : DisplayInfo.Find(Displays.GetAll(), _options.DisplayId);
+        var display = _options.Windowed ? null : DisplayInfo.Find(Displays.GetAll(), _displayId);
         if (display is not null)
         {
             MoveTo(display);

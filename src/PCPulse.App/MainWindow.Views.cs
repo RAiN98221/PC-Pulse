@@ -117,10 +117,8 @@ public sealed partial class MainWindow
         {
             if (_monitor.Network is { } networks)
             {
-                // Kept for this run even if the file can't be written.
-                _settings = _settings with { NetworkAdapterId = networks.GetNetworkId(ShownNetworkIndex(networks)) };
-                _settingsStore.Save(_settings);
-                UpdateView();
+                var id = networks.GetNetworkId(ShownNetworkIndex(networks));
+                UpdateSettings(settings => settings with { NetworkAdapterId = id });
             }
         };
         return page;
@@ -134,10 +132,6 @@ public sealed partial class MainWindow
             UpdateView();
         }
     }
-
-    /// <summary>The disk the Disk card shows: the one Windows is on, until the settings window offers a choice.</summary>
-    private static int CardDiskIndex(DiskStats disks) =>
-        Math.Max(0, disks.GetDiskIndex(Path.GetPathRoot(Environment.SystemDirectory) ?? string.Empty));
 
     /// <summary>The network the Network card shows: the one set as default, or else all adapters together.</summary>
     private int CardNetworkIndex(NetworkStats networks) =>
@@ -397,7 +391,7 @@ public sealed partial class MainWindow
             isDefault: index == CardNetworkIndex(networks)));
     }
 
-    /// <summary>The number of the disk Windows is on, which comes first among the disks' temperatures; -1 if unknown.</summary>
+    /// <summary>The number of the Disk card's disk, which comes first among the disks' temperatures; -1 if unknown.</summary>
     private int WindowsDiskNumber() =>
         _monitor.Disk is { Count: > 0 } disks && DiskVolumes.TryGetDiskNumber(disks.GetInstanceName(CardDiskIndex(disks)), out var number) ? number : -1;
 
@@ -465,7 +459,7 @@ public sealed partial class MainWindow
 
         if (_monitor.Temperature is not null)
         {
-            // The disk Windows is on comes before the other disks, as on the Disk card.
+            // The Disk card's disk comes before the other disks.
             TemperaturesCard.Show(TemperatureList.From(sensors, windowsDisk, LightTheme));
         }
     }

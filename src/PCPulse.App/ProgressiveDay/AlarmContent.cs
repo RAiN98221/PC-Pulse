@@ -7,6 +7,10 @@ namespace PCPulse.ProgressiveDay;
 /// <param name="Hour12">Whether AM and PM show.</param>
 /// <param name="IsAfternoon">Whether PM is the one lit.</param>
 /// <param name="Text">The time in words, such as <c>3:00 PM</c>.</param>
+/// <summary>An alarm that has just rung, for its notification and its window.</summary>
+/// <param name="Summary">Where the day or the shift stands, such as <c>66% of shift · 2h 22m until 5:00 PM</c>.</param>
+public sealed record AlarmNotice(AlarmContent Content, string Summary);
+
 public sealed record AlarmContent(string Digits, bool Hour12, bool IsAfternoon, string Text)
 {
     /// <summary>What a screen reader announces when the alarm rings.</summary>

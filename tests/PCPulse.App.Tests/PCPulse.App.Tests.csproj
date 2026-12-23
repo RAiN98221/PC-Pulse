@@ -38,6 +38,9 @@
     <Compile Include="..\..\src\PCPulse.App\Pages\BackgroundCache.cs" Link="App\BackgroundCache.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\AppSettings.cs" Link="App\AppSettings.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\ClockSettings.cs" Link="App\ClockSettings.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\SchedulePreview.cs" Link="App\SchedulePreview.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\SettingChoice.cs" Link="App\SettingChoice.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\StartupRegistration.cs" Link="App\StartupRegistration.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\SevenSegment.cs" Link="App\SevenSegment.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\TimelineContent.cs" Link="App\TimelineContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\PanelContent.cs" Link="App\PanelContent.cs" />

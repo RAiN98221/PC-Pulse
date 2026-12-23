@@ -21,12 +21,18 @@ public sealed record ClockSettings
     /// <summary>Gets which sound an alarm rings with: <c>classic</c>, <c>chime</c>, <c>double</c> or <c>ping</c>.</summary>
     public string AlarmSound { get; init; } = "classic";
 
+    /// <summary>
+    /// Gets whether an alarm also opens in a small window on the main screen, to be seen when
+    /// nobody is looking at the dashboard.
+    /// </summary>
+    public bool AlarmWindow { get; init; } = true;
+
     /// <summary>Gets whether Workday mode shows the whole day once the shift is over and on days off.</summary>
     public bool AutoDay { get; init; }
 
     /// <summary>
-    /// Gets the work hours the clock goes by: the ones set, or until the settings window can
-    /// set them, Monday to Friday from 9 to 5.
+    /// Gets the work hours the clock goes by: the ones set, or until they are, Monday to
+    /// Friday from 9 to 5.
     /// </summary>
     [JsonIgnore]
     public WorkSchedule EffectiveSchedule => Schedule ?? WorkSchedule.Suggested;
@@ -39,9 +45,9 @@ public sealed record ClockSettings
 
     public bool Equals(ClockSettings? other) =>
         other is not null
-        && Mode == other.Mode && Hour12 == other.Hour12 && AutoDay == other.AutoDay
+        && Mode == other.Mode && Hour12 == other.Hour12 && AutoDay == other.AutoDay && AlarmWindow == other.AlarmWindow
         && Equals(Schedule, other.Schedule) && AlarmSound == other.AlarmSound
         && (AlarmTimes ?? Array.Empty<string>()).SequenceEqual(other.AlarmTimes ?? Array.Empty<string>());
 
-    public override int GetHashCode() => HashCode.Combine(Mode, Hour12, AutoDay, Schedule, AlarmSound, AlarmTimes?.Count ?? 0);
+    public override int GetHashCode() => HashCode.Combine(Mode, Hour12, AutoDay, AlarmWindow, Schedule, AlarmSound, AlarmTimes?.Count ?? 0);
 }

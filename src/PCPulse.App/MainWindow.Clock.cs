@@ -24,8 +24,11 @@ public sealed partial class MainWindow
     // When the alarm that is ringing was set for; it rings until it is dismissed or another takes its place.
     private long? _ringing;
 
-    /// <summary>Raised when an alarm rings, with its time in words such as <c>3:00 PM</c>.</summary>
-    public event EventHandler<string>? AlarmRang;
+    /// <summary>Raised when an alarm rings.</summary>
+    public event EventHandler<AlarmNotice>? AlarmRang;
+
+    /// <summary>Raised when the ringing alarm is dismissed, here or in its own window.</summary>
+    public event EventHandler? AlarmStopped;
 
     /// <summary>The time the clock shows, in milliseconds since 1970 UTC: the real time unless one was given to start from.</summary>
     private long ClockNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _clockOffset;
@@ -63,6 +66,7 @@ public sealed partial class MainWindow
         ProgressDay.ModeRequested += (_, mode) => ChooseClockMode(mode);
         ProgressDay.DetailsRequested += (_, _) => Open(DashboardView.Clock);
         ProgressDay.AlarmDismissed += (_, _) => DismissAlarm();
+        ProgressDay.SettingsRequested += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
         SystemEvents.TimeChanged += OnTimeChanged;
         CheckAlarms();
         ShowClock();
@@ -111,14 +115,24 @@ public sealed partial class MainWindow
         // Enter or Space dismisses it, as in the extension.
         DispatcherQueue.TryEnqueue(ProgressDay.FocusDismiss);
 
-        AlarmRang?.Invoke(this, _progressClock.FormatTime(time, _settings.Clock.Hour12));
+        var clock = _settings.Clock;
+        AlarmRang?.Invoke(this, new AlarmNotice(
+            AlarmContent.From(_progressClock, time, clock.Hour12),
+            _progressClock.Summary(ClockNow, clock.Mode, clock.EffectiveSchedule, clock.Hour12, clock.AutoDay)));
     }
 
-    private void DismissAlarm()
+    /// <summary>Stops the ringing alarm's banner. Its sound has played by then.</summary>
+    public void DismissAlarm()
     {
+        if (_ringing is null)
+        {
+            return;
+        }
+
         _ringing = null;
         ShowClock();
         ProgressDay.TakeFocus();
+        AlarmStopped?.Invoke(this, EventArgs.Empty);
     }
 
     private void ShowClock(bool zoom = false)
@@ -150,11 +164,7 @@ public sealed partial class MainWindow
     {
         var (settings, peek) = PanelContent.Choose(_progressClock, ClockNow, _settings.Clock, mode);
         _peekWorkday = peek;
-        if (settings != _settings.Clock)
-        {
-            _settings = _settings with { Clock = settings };
-            _settingsStore.Save(_settings);
-        }
+        UpdateSettings(all => all with { Clock = settings });
 
         ShowClock(zoom: true);
     }

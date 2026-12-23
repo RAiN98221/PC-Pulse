@@ -33,6 +33,9 @@ public sealed partial class ProgressDayPanel : UserControl
     /// <summary>Raised when the reading or the timeline is pressed, to open the Progressive Day page.</summary>
     public event EventHandler? DetailsRequested;
 
+    /// <summary>Raised when the gear is pressed, to open the settings window.</summary>
+    public event EventHandler? SettingsRequested;
+
     /// <summary>Raised when the ringing alarm's Dismiss is pressed.</summary>
     public event EventHandler? AlarmDismissed;
 
@@ -152,6 +155,12 @@ public sealed partial class ProgressDayPanel : UserControl
     {
         ShowKey(false);
         DetailsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnSettings(object sender, RoutedEventArgs e)
+    {
+        ShowKey(false);
+        SettingsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnDismiss(object sender, RoutedEventArgs e) => AlarmDismissed?.Invoke(this, EventArgs.Empty);

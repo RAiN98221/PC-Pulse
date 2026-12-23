@@ -1,9 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PCPulse.Kiosk;
 
 namespace PCPulse.Settings;
 
-/// <summary>What PC Pulse remembers between runs. The settings window (a later step) will add to it.</summary>
+/// <summary>What PC Pulse remembers between runs; the settings window changes it.</summary>
 public sealed record AppSettings
 {
     /// <summary>
@@ -12,11 +13,31 @@ public sealed record AppSettings
     /// </summary>
     public string? NetworkAdapterId { get; init; }
 
+    /// <summary>Gets the colours the dashboard uses: Windows' own, light or dark.</summary>
+    public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>
+    /// Gets the display the dashboard fills: a monitor hardware id such as <c>HJP7000</c>, or
+    /// <c>primary</c>. Null means the 7-inch panel PC Pulse was made for.
+    /// </summary>
+    public string? DisplayId { get; init; }
+
+    /// <summary>
+    /// Gets the number of the disk the dashboard's Disk card shows, as Windows numbers them.
+    /// Null, or a disk that is gone, means the disk Windows is on.
+    /// </summary>
+    public int? DiskNumber { get; init; }
+
     /// <summary>Gets what the Progressive Day clock remembers.</summary>
     public ClockSettings Clock { get; init; } = new();
 
     /// <summary>Returns these settings with anything a hand-edited file left out filled in.</summary>
-    public AppSettings Normalized() => this with { Clock = (Clock ?? new()).Normalized() };
+    public AppSettings Normalized() => this with
+    {
+        Clock = (Clock ?? new()).Normalized(),
+        Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,
+        DisplayId = string.IsNullOrWhiteSpace(DisplayId) ? null : DisplayId.Trim(),
+    };
 }
 
 [JsonSourceGenerationOptions(

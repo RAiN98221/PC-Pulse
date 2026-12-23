@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings window's colours, dark and light: those of the Progressive Day extension's settings page. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="SetBackgroundBrush" Color="#0E1B2B" />
+            <SolidColorBrush x:Key="SetPanelBrush" Color="#142539" />
+            <SolidColorBrush x:Key="SetTextBrush" Color="#F5F9FF" />
+            <SolidColorBrush x:Key="SetMutedBrush" Color="#B6C6D8" />
+            <SolidColorBrush x:Key="SetTrackBrush" Color="#2B4157" />
+            <SolidColorBrush x:Key="SetBorderBrush" Color="#627B92" />
+            <SolidColorBrush x:Key="SetAccentBrush" Color="#2DD4BF" />
+            <SolidColorBrush x:Key="SetOnAccentBrush" Color="#032622" />
+            <SolidColorBrush x:Key="SetAccentTextBrush" Color="#5EEAD4" />
+            <SolidColorBrush x:Key="SetTileBrush" Color="#1F2DD4BF" />
+            <SolidColorBrush x:Key="SetToastBrush" Color="#0F2A2C" />
+            <SolidColorBrush x:Key="SetAccentLineBrush" Color="#1F6F66" />
+            <SolidColorBrush x:Key="SetSideBrush" Color="#08111B" />
+            <SolidColorBrush x:Key="SetSideTextBrush" Color="#E6EEF5" />
+            <SolidColorBrush x:Key="SetSideMutedBrush" Color="#8EA3B6" />
+            <SolidColorBrush x:Key="SetSideLineBrush" Color="#1D3042" />
+            <SolidColorBrush x:Key="SetNavActiveBrush" Color="#242DD4BF" />
+            <SolidColorBrush x:Key="SetNavActiveTextBrush" Color="#5EEAD4" />
+            <SolidColorBrush x:Key="SetHoverBrush" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="SetErrorBrush" Color="#FF5A64" />
+            <SolidColorBrush x:Key="SetKnobBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="SetBackgroundBrush" Color="#F6F8FA" />
+            <SolidColorBrush x:Key="SetPanelBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SetTextBrush" Color="#102138" />
+            <SolidColorBrush x:Key="SetMutedBrush" Color="#465B70" />
+            <SolidColorBrush x:Key="SetTrackBrush" Color="#DBE4EC" />
+            <SolidColorBrush x:Key="SetBorderBrush" Color="#A5B6C5" />
+            <SolidColorBrush x:Key="SetAccentBrush" Color="#0F766E" />
+            <SolidColorBrush x:Key="SetOnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SetAccentTextBrush" Color="#0F766E" />
+            <SolidColorBrush x:Key="SetTileBrush" Color="#E0F2EF" />
+            <SolidColorBrush x:Key="SetToastBrush" Color="#E8F6F3" />
+            <SolidColorBrush x:Key="SetAccentLineBrush" Color="#9FD8CF" />
+            <SolidColorBrush x:Key="SetSideBrush" Color="#16252F" />
+            <SolidColorBrush x:Key="SetSideTextBrush" Color="#EEF4F7" />
+            <SolidColorBrush x:Key="SetSideMutedBrush" Color="#9DB0BD" />
+            <SolidColorBrush x:Key="SetSideLineBrush" Color="#2A3D4A" />
+            <SolidColorBrush x:Key="SetNavActiveBrush" Color="#0F766E" />
+            <SolidColorBrush x:Key="SetNavActiveTextBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SetHoverBrush" Color="#0F102138" />
+            <SolidColorBrush x:Key="SetErrorBrush" Color="#C52034" />
+            <SolidColorBrush x:Key="SetKnobBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- A drop-down list in the settings window. -->
+    <Style x:Key="SettingsListStyle" TargetType="ComboBox">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{ThemeResource SetPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SetBorderBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource SetTextBrush}" />
+    </Style>
+</ResourceDictionary>

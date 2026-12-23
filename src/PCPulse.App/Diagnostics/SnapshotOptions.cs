@@ -58,5 +58,12 @@ public sealed record SnapshotOptions(string Path, TimeSpan After, int Frames)
         return string.Concat(Path.AsSpan(0, Path.Length - extension.Length), "-", (frame + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), extension);
     }
 
+    /// <summary>The file for a second picture taken with one: the same name with something added, such as <c>-page</c>.</summary>
+    public static string Beside(string path, string suffix)
+    {
+        var extension = System.IO.Path.GetExtension(path);
+        return string.Concat(path.AsSpan(0, path.Length - extension.Length), suffix, extension);
+    }
+
     private static bool Is(string arg, string name) => arg.Equals(name, StringComparison.OrdinalIgnoreCase);
 }

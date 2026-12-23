@@ -7,7 +7,7 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 12 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+**Status:** step 13 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Across its top is the
 Progressive Day panel: how far through the day or the working shift it is, on
 seven-segment digits, the time, and a timeline of 48 blocks that fill up as the
@@ -20,15 +20,16 @@ next shift). Daily alarms ring with one of four sounds, played once: the panel's
 header gives way to an **ALARM** banner with the alarm's time, and the clock is lit
 from behind in the bar's colours until **Dismiss** is pressed. An alarm found up
 to five minutes late (the PC was asleep) still rings; an older one is passed
-over. If a card's page is open the dashboard comes back for the alarm, and if the
-dashboard is closed to the tray a Windows notification shows instead. Until the
-settings window exists (step 13) the shift is Monday to Friday, 9 to 5, and there
-are no alarms, unless the settings file says otherwise. Below the panel, the CPU, Memory, GPU, Disk
+over. If a card's page is open the dashboard comes back for the alarm. Each alarm
+also shows a Windows notification and, unless that is turned off, a small window
+at the top right of the main display, with its own **Dismiss**. The gear in the
+panel's header, or **Settings** in the tray menu, opens the settings window (see
+[Settings](#settings)). Until work hours are set there the shift is Monday to
+Friday, 9 to 5, and there are no alarms. Below the panel, the CPU, Memory, GPU, Disk
 and Network cards are live: the reading, a chart of the last minute with a
 labelled scale, and the minute's average and peak. A card blinks while its
-reading is at 85% or more. The Disk card shows the disk Windows is on. The Network
-card shows all adapters together, or the one adapter set as default on the
-Network page.
+reading is at 85% or more. The Disk card shows the disk Windows is on and the
+Network card all adapters together, unless the settings choose another.
 Temperatures are read without administrator rights where Windows allows it:
 NVIDIA GPUs and NVMe drives. They show on their device's card and on the
 Temperatures card, in a colour that goes from cold through green to the
@@ -44,7 +45,7 @@ receive and send rates, link speed and addresses, with buttons to step through
 the adapters and to set the one showing as the Network card's; the
 Temperatures page every sensor's reading, peak and limits, with the readable
 ones on one chart. The back arrow, Escape or a mouse's Back button returns to
-the dashboard. A tray icon (Open, Quit) shows live CPU
+the dashboard. A tray icon (Open, Settings, Quit) shows live CPU
 and memory use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
 keeps PC Pulse in the tray.
 
@@ -91,27 +92,61 @@ display by the monitor's hardware id (the model id in its EDID, such as
 The layout is designed for 1920×1080 and scaled as a whole to the display, so
 it looks the same at any resolution or Windows display scale.
 
-Until the settings window exists (step 13), the display and the theme are
-chosen on the command line:
+The display and the theme are chosen in the settings window. For one run, the
+command line wins over them:
 
 ```powershell
-PCPulse.exe                      # the 7-inch HJ070NA panel (HJP7000)
+PCPulse.exe                      # the display in the settings; at first the 7-inch HJ070NA panel (HJP7000)
 PCPulse.exe --display RTK2277    # another monitor, by hardware id
 PCPulse.exe --display primary    # the primary display
 PCPulse.exe --windowed           # an ordinary 1280×720 window
-PCPulse.exe --theme light        # light or dark; without it, follows Windows
+PCPulse.exe --theme light        # light or dark, whatever the settings say
 PCPulse.exe --page cpu           # open on a page: cpu, memory, gpu, disk, network, temperatures or clock
+PCPulse.exe --open-settings      # open the settings window at the start
 ```
 
-The default network adapter and the Progressive Day clock's settings are
-remembered in `%LOCALAPPDATA%\PCPulse\settings.json`. To try things without
-changing it, name another file: `PCPulse.exe --settings C:\Temp\test-settings.json`.
+## Settings
 
-Until the settings window exists, the clock's settings other than Day / Workday
-can only be changed in that file, with PC Pulse closed (Quit in the tray menu):
+The gear in the Progressive Day panel's header, or **Settings** in the tray
+menu, opens the settings window on the main display. It follows the settings
+page of the Progressive Day extension:
+
+- **Schedule**: the workdays, the shift's start and end, an optional break, and
+  whether Workday mode shows the whole day after the shift and on days off. A
+  preview draws the day as the dashboard's timeline will. **Save schedule**
+  saves it; hours that can't be (no workdays, a break outside the shift) are
+  refused with the reason.
+- **Daily alarms**: add and remove alarms, choose one of four sounds and try it,
+  and turn the alarm's small window on or off.
+- **Appearance**: the theme (Windows' own, light or dark) and the 12- or
+  24-hour clock.
+- **Dashboard**: which display the dashboard fills, whether PC Pulse starts
+  with Windows, and which disk and which network adapter their cards show.
+
+Everything but the schedule is saved as it is changed, and the dashboard
+follows at once. **Start with Windows** adds PC Pulse to your own account's
+startup programs (the `Run` key of the current user), which needs no
+administrator rights; turning PC Pulse off under Startup apps in Windows'
+settings or Task Manager is respected.
+
+Two monitors of the same model have the same hardware id, so the list of
+displays shows them as one; the dashboard then goes to the main display if that
+is one of them, or else the first.
+
+The settings are kept in `%LOCALAPPDATA%\PCPulse\settings.json`. To try things
+without changing it, name another file: `PCPulse.exe --settings C:\Temp\test-settings.json`.
+To try the **Start with Windows** switch without changing what starts with
+Windows, give it a registry key of its own under your account:
+`PCPulse.exe --startup-key Software\PCPulseTest`.
+
+The file can also be edited by hand, with PC Pulse closed (Quit in the tray menu):
 
 ```jsonc
 {
+  "theme": "System",              // or "Light", "Dark"
+  "displayId": "HJP7000",         // a monitor's hardware id, or "primary"
+  "diskNumber": 1,                // the Disk card's disk; leave out for the disk Windows is on
+  "networkAdapterId": null,       // the Network card's adapter; null for all together
   "clock": {
     "mode": "Workday",            // or "Day"
     "hour12": true,               // false for a 24-hour clock
@@ -124,13 +159,16 @@ can only be changed in that file, with PC Pulse closed (Quit in the tray menu):
       "breakEnd": "13:00"
     },
     "alarmTimes": ["10:30", "15:00"], // daily alarms, on a 24-hour clock
-    "alarmSound": "classic"       // or "chime", "double", "ping"
+    "alarmSound": "classic",      // or "chime", "double", "ping"
+    "alarmWindow": true           // false: no small window for an alarm
   }
 }
 ```
 
 To save a picture of the dashboard, which also works while the PC is locked or
-the display is off (a screen capture would be black):
+the display is off (a screen capture would be black). With `--open-settings` the
+picture is of the settings window, with the whole settings page beside it
+(`pulse-page.png`); an alarm's window that is open gets one too (`pulse-alarm.png`):
 
 ```powershell
 PCPulse.exe --snapshot C:\Temp\pulse.png                        # one picture, 5 seconds after starting
@@ -151,7 +189,7 @@ clock at a local time; it runs on from there:
 ```powershell
 PCPulse.exe --clock-time 2026-06-17T12:20:00    # a Wednesday, during the lunch break above
 PCPulse.exe --clock-time 2026-06-17T14:59:50    # ten seconds before the 15:00 alarm above
-PCPulse.exe --clock-time 2026-06-17T14:59:50 --mute    # the same, without the alarm's sound
+PCPulse.exe --clock-time 2026-06-17T14:59:50 --mute    # the same, without the alarm's sound (or Test sound's)
 ```
 
 To list the hardware ids of your monitors (the part after `DISPLAY\`):
@@ -196,7 +234,8 @@ your PC" the first time; choose **More info → Run anyway**.
 
 `src/PCPulse.Clock` is a C# port of `clock.mjs` from the Progressive Day
 browser extension: how far through the day or the working shift it is, the
-timeline's 48 blocks and its scale, alarms, and the wording of time left. `AlarmWatcher`
+timeline's 48 blocks and its scale, alarms, the wording of time left and the
+line an alarm's notification carries (from the extension's `toolbar.mjs`). `AlarmWatcher`
 beside it decides when an alarm rings, as the extension's `alarms.mjs` does. It has
 no UI and takes the time zone as a parameter. To be sure it answers as the
 extension does, `tests/PCPulse.Clock.Tests/Parity` holds the extension's
@@ -209,14 +248,14 @@ that folder for following a change in the extension.
 
 ```
 src/PCPulse.App/           WinUI 3 app: dashboard window, tray icon, single-instance startup
-src/PCPulse.App/Kiosk/     finding the dashboard's display; command-line options
+src/PCPulse.App/Kiosk/     finding the dashboard's display and its name; placing windows; command-line options
 src/PCPulse.App/Charts/    the line and bar charts, and their scale and curve maths
 src/PCPulse.App/Dashboard/ the dashboard's cards
 src/PCPulse.App/Pages/     the cards' detail pages
-src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline, key and alarms
+src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline, key and alarms; the alarm's window
 src/PCPulse.App/Assets/Sounds/ the alarm sounds, from the Progressive Day extension
-src/PCPulse.App/Settings/  what is remembered between runs
-src/PCPulse.App/Diagnostics/ saving a picture of the dashboard, simulated readings
+src/PCPulse.App/Settings/  what is remembered between runs; the settings window; starting with Windows
+src/PCPulse.App/Diagnostics/ saving pictures of the app's windows, simulated readings
 src/PCPulse.App/Themes/    dark and light colours, shared styles
 src/PCPulse.Monitoring/    collectors: CPU, memory, disk, network, GPU, battery, temperatures (no UI)
 src/PCPulse.Clock/         the Progressive Day clock's logic (no UI)

@@ -104,6 +104,55 @@
             </Setter>
         </Style>
 
+        <!-- The gear that opens the settings window. -->
+        <Style x:Key="GearButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource PulsePanelInkBrush}" />
+            <Setter Property="FocusVisualSecondaryBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent" CornerRadius="14">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Gear.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                            <Setter Target="Hub.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Gear.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                            <Setter Target="Hub.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Viewbox Width="34" Height="34">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="Gear" StrokeThickness="2" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Stroke="{ThemeResource PulsePanelMutedBrush}"
+                                          Data="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                                    <Ellipse x:Name="Hub" Canvas.Left="8" Canvas.Top="8" Width="8" Height="8" StrokeThickness="2"
+                                             Stroke="{ThemeResource PulsePanelMutedBrush}" />
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="KeyTextStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="28" />
             <Setter Property="LineHeight" Value="37.8" />
@@ -204,6 +253,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
@@ -236,6 +286,10 @@
                     <ToggleButton x:Name="KeyButton" Grid.Column="2" Margin="-4,0" Style="{StaticResource KeyButtonStyle}"
                                   AutomationProperties.Name="Show the key" ToolTipService.ToolTip="Key"
                                   Checked="OnKeyToggled" Unchecked="OnKeyToggled" />
+
+                    <Button x:Name="SettingsButton" Grid.Column="3" Margin="-4,0" Style="{StaticResource GearButtonStyle}"
+                            AutomationProperties.Name="Open settings" ToolTipService.ToolTip="Settings"
+                            Click="OnSettings" />
                 </Grid>
 
                 <!-- While an alarm rings, its banner takes the header's place. -->

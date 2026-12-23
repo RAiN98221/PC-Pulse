@@ -235,6 +235,50 @@ public sealed class ProgressClock(TimeZoneInfo zone)
     }
 
     /// <summary>
+    /// One line on where the day or the shift stands, for an alarm's notification: such as
+    /// <c>60% of today · 9h 36m until midnight</c>, or after the shift with "show the day after
+    /// work" on, <c>Shift done · 75% of today · 6h until midnight</c>. The wording is the extension's.
+    /// </summary>
+    public string Summary(long now, ClockMode mode, WorkSchedule? schedule, bool hour12, bool autoDay = false)
+    {
+        static string Whole(double percent) => RoundHalfUp(percent).ToString(CultureInfo.InvariantCulture);
+
+        var auto = AutoDayReason(now, mode, schedule, autoDay);
+        if (mode != ClockMode.Workday || auto is not null)
+        {
+            var day = DayProgress(now);
+            return $"{(auto is { } reason ? AutoDayTag(reason) + " · " : string.Empty)}{Whole(day.Percent)}% of today · {Duration(day.End - now)} until midnight";
+        }
+
+        var progress = WorkdayProgress(now, schedule);
+        var percent = $"{Whole(progress.Percent ?? 0)}% of shift";
+        switch (progress.State)
+        {
+            case WorkdayState.Working:
+                return $"{percent} · {Duration(progress.End!.Value - now)} until {FormatTime(progress.End.Value, hour12)}";
+            case WorkdayState.Break:
+                return $"{percent} · On break, back in {Duration(progress.Resume!.Value - now)} · ends {FormatTime(progress.End!.Value, hour12)}";
+            case WorkdayState.Setup:
+                return "Set your work hours in Settings";
+        }
+
+        var finished = progress.State == WorkdayState.Finished ? "Shift complete · " : string.Empty;
+        if (progress.Next is not { } next)
+        {
+            return finished + "No shift scheduled";
+        }
+
+        if (progress.State == WorkdayState.Before)
+        {
+            return $"Starts at {FormatTime(next, hour12)} · in {Duration(next - now)}";
+        }
+
+        // The day is named unless the shift is today.
+        var weekday = ToLocal(next).Date == ToLocal(now).Date ? string.Empty : ToLocal(next).ToString("ddd ", CultureInfo.InvariantCulture);
+        return $"{finished}Next shift {weekday}{FormatTime(next, hour12)}";
+    }
+
+    /// <summary>
     /// The time left, such as <c>1d 2h 5m</c>, from a number of milliseconds. Part of a minute
     /// counts as a whole one, and parts that are zero are left out.
     /// </summary>

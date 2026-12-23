@@ -19,8 +19,23 @@ public enum AppTheme
 /// </summary>
 public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Theme = AppTheme.System, DashboardView StartView = DashboardView.Overview)
 {
-    /// <summary>The 7-inch HJ070NA panel. The settings window will replace this default.</summary>
+    /// <summary>The 7-inch HJ070NA panel, which the dashboard fills until the settings name another display.</summary>
     public const string DefaultDisplayId = "HJP7000";
+
+    /// <summary>Gets whether the command line named the display; it then wins over the settings for this run.</summary>
+    public bool DisplayGiven { get; init; }
+
+    /// <summary>Gets whether the command line named the theme; it then wins over the settings for this run.</summary>
+    public bool ThemeGiven { get; init; }
+
+    /// <summary>Gets whether the settings window opens at the start (<c>--open-settings</c>); for trying it out.</summary>
+    public bool OpenSettings { get; init; }
+
+    /// <summary>The display to fill: the command line's, or else the one in the settings, or else the default.</summary>
+    public string DisplayFor(string? saved) => DisplayGiven || string.IsNullOrWhiteSpace(saved) ? DisplayId : saved;
+
+    /// <summary>The theme to use: the command line's, or else the one in the settings.</summary>
+    public AppTheme ThemeFor(AppTheme saved) => ThemeGiven ? Theme : saved;
 
     public static KioskOptions Parse(IReadOnlyList<string> args)
     {
@@ -28,6 +43,8 @@ public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Them
         var windowed = false;
         var theme = AppTheme.System;
         var view = DashboardView.Overview;
+        var displayGiven = false;
+        var themeGiven = false;
         for (var i = 0; i < args.Count; i++)
         {
             if (args[i].Equals("--windowed", StringComparison.OrdinalIgnoreCase))
@@ -37,11 +54,13 @@ public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Them
             else if (args[i].Equals("--display", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count)
             {
                 displayId = args[++i];
+                displayGiven = true;
             }
             else if (args[i].Equals("--theme", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count
                 && Enum.TryParse<AppTheme>(args[i + 1], ignoreCase: true, out var named) && Enum.IsDefined(named))
             {
                 theme = named;
+                themeGiven = true;
                 i++;
             }
             else if (args[i].Equals("--page", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count
@@ -52,6 +71,11 @@ public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Them
             }
         }
 
-        return new KioskOptions(displayId, windowed, theme, view);
+        return new KioskOptions(displayId, windowed, theme, view) 
+        {
+            DisplayGiven = displayGiven,
+            ThemeGiven = themeGiven,
+            OpenSettings = args.Contains("--open-settings", StringComparer.OrdinalIgnoreCase),
+        };
     }
 }

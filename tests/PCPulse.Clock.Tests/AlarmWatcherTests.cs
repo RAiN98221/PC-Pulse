@@ -113,3 +113,46 @@ public class AlarmWatcherTests
         Assert.AreEqual(8 * 3_600_000, ProgressClock.WorkedBy(At(17), At(9), At(17), null));
     }
 }
+
+[TestClass]
+public class SummaryTests
+{
+    private static readonly ProgressClock Utc = new(TimeZoneInfo.Utc);
+    private static readonly WorkSchedule Office = new([1, 2, 3, 4, 5], "09:00", "17:00", "12:00", "13:00");
+
+    // 17 June 2026 is a Wednesday.
+    private static long At(int hour, int minute = 0, int day = 17) =>
+        new DateTimeOffset(2026, 6, day, hour, minute, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    [TestMethod]
+    public void TheDayIsSummedUpToMidnight()
+    {
+        Assert.AreEqual("60% of today · 9h 36m until midnight", Utc.Summary(At(14, 24), ClockMode.Day, Office, hour12: true));
+        Assert.AreEqual("75% of today · 6h until midnight", Utc.Summary(At(18), ClockMode.Day, null, hour12: false));
+    }
+
+    [TestMethod]
+    public void TheShiftIsSummedUpToItsEnd()
+    {
+        Assert.AreEqual("71% of shift · 2h until 5:00 PM", Utc.Summary(At(15), ClockMode.Workday, Office, hour12: true));
+        Assert.AreEqual("71% of shift · 2h until 17:00", Utc.Summary(At(15), ClockMode.Workday, Office, hour12: false));
+        Assert.AreEqual("43% of shift · On break, back in 40m · ends 5:00 PM", Utc.Summary(At(12, 20), ClockMode.Workday, Office, hour12: true));
+    }
+
+    [TestMethod]
+    public void OutsideTheShiftItSaysWhenTheNextOneIs()
+    {
+        Assert.AreEqual("Starts at 9:00 AM · in 1h 50m", Utc.Summary(At(7, 10), ClockMode.Workday, Office, hour12: true));
+        Assert.AreEqual("Shift complete · Next shift Thu 9:00 AM", Utc.Summary(At(18), ClockMode.Workday, Office, hour12: true));
+        Assert.AreEqual("Next shift Mon 9:00 AM", Utc.Summary(At(10, day: 20), ClockMode.Workday, Office, hour12: true));
+        Assert.AreEqual("Set your work hours in Settings", Utc.Summary(At(10), ClockMode.Workday, null, hour12: true));
+    }
+
+    [TestMethod]
+    public void WithTheDayShownAfterWorkItSaysWhy()
+    {
+        Assert.AreEqual("Shift done · 75% of today · 6h until midnight", Utc.Summary(At(18), ClockMode.Workday, Office, hour12: true, autoDay: true));
+        Assert.AreEqual("Day off · 50% of today · 12h until midnight", Utc.Summary(At(12, day: 20), ClockMode.Workday, Office, hour12: true, autoDay: true));
+        Assert.AreEqual("71% of shift · 2h until 5:00 PM", Utc.Summary(At(15), ClockMode.Workday, Office, hour12: true, autoDay: true));
+    }
+}

@@ -29,7 +29,10 @@ public sealed record DisplayInfo(nint Handle, string HardwareId, int X, int Y, i
         return string.Empty;
     }
 
-    /// <summary>The display PC Pulse should fill, or null while that display isn't attached.</summary>
+    /// <summary>
+    /// The display PC Pulse should fill, or null while that display isn't attached. Of two monitors
+    /// of one model, which share an id, it is the main display if one of them is that, or else the first.
+    /// </summary>
     public static DisplayInfo? Find(IReadOnlyList<DisplayInfo> displays, string wantedId)
     {
         if (wantedId.Equals(Primary, StringComparison.OrdinalIgnoreCase))
@@ -39,6 +42,6 @@ public sealed record DisplayInfo(nint Handle, string HardwareId, int X, int Y, i
 
         return wantedId.Length == 0
             ? null
-            : displays.FirstOrDefault(d => d.HardwareId.Equals(wantedId, StringComparison.OrdinalIgnoreCase));
+            : displays.Where(d => d.HardwareId.Equals(wantedId, StringComparison.OrdinalIgnoreCase)).OrderByDescending(static d => d.IsPrimary).FirstOrDefault();
     }
 }

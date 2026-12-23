@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
+using PCPulse.ProgressiveDay;
 using PCPulse.Settings;
 
 namespace PCPulse;
@@ -15,15 +16,19 @@ public partial class App : Application
     private readonly SnapshotOptions? _snapshot;
     private readonly SimulationOptions _simulation;
     private readonly SettingsStore _settings;
+    private readonly StartupRegistration _startup;
     private readonly SystemMonitor _monitor = new();
     private readonly List<IDisposable> _subscriptions = [];
     private DispatcherQueue? _dispatcher;
     private MainWindow? _window;
     private Tray? _tray;
+    private SettingsWindow? _settingsWindow;
+    private AlarmWindow? _alarmWindow;
 
-    public App(SingleInstance instance, KioskOptions options, SnapshotOptions? snapshot, SimulationOptions simulation, SettingsStore settings)
+    public App(SingleInstance instance, KioskOptions options, SnapshotOptions? snapshot, SimulationOptions simulation, SettingsStore settings, StartupRegistration startup)
     {
         _settings = settings;
+        _startup = startup;
         _instance = instance;
         _options = options;
         _snapshot = snapshot;
@@ -37,17 +42,20 @@ public partial class App : Application
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
         _window = new MainWindow(_options, _monitor, _simulation, _settings);
-        _tray = new Tray(ShowMainWindow, Quit);
+        _tray = new Tray(ShowMainWindow, ShowSettings, Quit);
+        _window.SettingsRequested += (_, _) => ShowSettings();
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 
-        // With the dashboard closed to the notification area, an alarm shows as a notification instead.
-        _window.AlarmRang += (_, time) =>
+        // Besides the dashboard's banner, an alarm shows a notification and, unless turned off, a small window.
+        _window.AlarmRang += (_, alarm) =>
         {
-            if (!_window.IsShowing)
+            _tray?.Notify(alarm.Content.Announcement, alarm.Summary);
+            if (_window.Settings.Clock.AlarmWindow)
             {
-                _tray?.Notify("Alarm", time);
+                ShowAlarmWindow(alarm);
             }
         };
+        _window.AlarmStopped += (_, _) => _alarmWindow?.Close();
 
         // The tray tooltip always shows CPU and memory, so those two are always sampled.
         _monitor.Sampled += (_, _) => _dispatcher.TryEnqueue(UpdateTrayToolTip);
@@ -55,13 +63,30 @@ public partial class App : Application
         _subscriptions.Add(_monitor.Subscribe(Metric.Memory));
 
         _window.ShowAtStartup();
+        if (_options.OpenSettings)
+        {
+            ShowSettings();
+        }
+
         if (_snapshot is not null)
         {
-            _ = SaveSnapshotsAsync(_window, _snapshot);
+            // With the settings open, the picture is of them. An alarm's window gets one of its own (-alarm).
+            Func<string, Task> save = _settingsWindow is { } settings ? settings.SaveSnapshotAsync : _window.SaveSnapshotAsync;
+            _ = SaveSnapshotsAsync(
+                async path =>
+                {
+                    if (_alarmWindow is { } alarm)
+                    {
+                        await alarm.SaveSnapshotAsync(SnapshotOptions.Beside(path, "-alarm"));
+                    }
+
+                    await save(path);
+                },
+                _snapshot);
         }
     }
 
-    private static async Task SaveSnapshotsAsync(MainWindow window, SnapshotOptions snapshot)
+    private static async Task SaveSnapshotsAsync(Func<string, Task> save, SnapshotOptions snapshot)
     {
         try
         {
@@ -73,7 +98,7 @@ public partial class App : Application
                     await Task.Delay(SnapshotOptions.FrameGap);
                 }
 
-                await window.SaveSnapshotAsync(snapshot.FramePath(frame));
+                await save(snapshot.FramePath(frame));
             }
         }
         catch (Exception ex)
@@ -83,6 +108,49 @@ public partial class App : Application
     }
 
     private void ShowMainWindow() => _window?.ShowAndActivate();
+
+    private void ShowSettings()
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        if (_settingsWindow is null)
+        {
+            _settingsWindow = new SettingsWindow(_window, _monitor, _startup, _simulation.Mute);
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        }
+
+        if (_settingsWindow.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } minimized)
+        {
+            minimized.Restore();
+        }
+
+        _settingsWindow.Activate();
+    }
+
+    // One window, which a newer alarm takes over.
+    private void ShowAlarmWindow(AlarmNotice alarm)
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        if (_alarmWindow is null)
+        {
+            _alarmWindow = new AlarmWindow();
+            _alarmWindow.Dismissed += (_, _) => _window.DismissAlarm();
+            _alarmWindow.Closed += (_, _) =>
+            {
+                _alarmWindow = null;
+                _window.DismissAlarm();
+            };
+        }
+
+        _alarmWindow.Show(alarm, _window.ElementTheme);
+    }
 
     private void UpdateTrayToolTip()
     {
@@ -104,6 +172,8 @@ public partial class App : Application
         _tray?.Dispose();
         _tray = null;
         _subscriptions.ForEach(static s => s.Dispose());
+        _settingsWindow?.Close();
+        _alarmWindow?.Close();
         _monitor.Dispose();
         _window?.CloseForQuit();
         Exit();
