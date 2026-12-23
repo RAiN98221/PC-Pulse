@@ -29,6 +29,8 @@
     <Compile Include="..\..\src\PCPulse.App\Charts\BarLayout.cs" Link="App\BarLayout.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\PageText.cs" Link="App\PageText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\CpuPageContent.cs" Link="App\CpuPageContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\MemoryPageContent.cs" Link="App\MemoryPageContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Pages\GpuPageContent.cs" Link="App\GpuPageContent.cs" />
   </ItemGroup>
 
   <ItemGroup>

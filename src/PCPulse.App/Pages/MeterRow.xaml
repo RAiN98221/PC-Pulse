@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A name with its value at the right, and under them a bar that shows how full it is. -->
+<UserControl
+    x:Class="PCPulse.Pages.MeterRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <StackPanel>
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="RowName" Style="{StaticResource PulsePageTextStyle}"
+                       Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+            <TextBlock x:Name="RowValue" Grid.Column="1" Style="{StaticResource PulsePageTitleStyle}" />
+        </Grid>
+        <Grid Height="8" Margin="0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="FilledPart" Width="0*" />
+                <ColumnDefinition x:Name="EmptyPart" Width="1*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{ThemeResource PulseTrackBrush}" />
+            <Border x:Name="Fill" CornerRadius="4" Background="{ThemeResource PulseGoodBrush}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

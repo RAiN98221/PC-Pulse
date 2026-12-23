@@ -121,7 +121,7 @@ function Find-Button($like) {
         Where-Object { $_.Current.Name -like $like } | Select-Object -First 1
 }
 function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
-foreach ($card in 'CPU') {
+foreach ($card in 'CPU', 'Memory', 'GPU') {
     $opener = Find-Button "$card *Open details"
     if ($opener) { Press $opener }
     $back = Find-Button 'Back to dashboard'

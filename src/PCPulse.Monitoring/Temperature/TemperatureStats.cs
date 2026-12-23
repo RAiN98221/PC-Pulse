@@ -50,7 +50,10 @@ public sealed class TemperatureStats : IDisposable
 
         for (var i = 0; i < gpuSource.Count; i++)
         {
-            var gpu = new TemperatureSensor(TemperatureSensorKind.Gpu, i, gpuSource.Count == 1 ? "GPU" : $"GPU {i}", TemperatureLimits.Gpu(), TemperatureAvailability.NotSupported);
+            var gpu = new TemperatureSensor(TemperatureSensorKind.Gpu, i, gpuSource.Count == 1 ? "GPU" : $"GPU {i}", TemperatureLimits.Gpu(), TemperatureAvailability.NotSupported)
+            {
+                Device = gpuSource.GetName(i),
+            };
             _gpus.Add(gpu);
             sensors.Add(gpu);
         }

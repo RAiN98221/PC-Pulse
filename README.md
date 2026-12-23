@@ -7,7 +7,7 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 7 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+**Status:** step 8 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Its CPU, Memory, GPU, Disk
 and Network cards are live: the reading, a chart of the last minute with a
 labelled scale, and the minute's average and peak. A card blinks while its
@@ -19,10 +19,13 @@ Temperatures card, in a colour that goes from cold through green to the
 warning and limit colours of that device, and the Temperatures card blinks
 while a device is past its warning level. The CPU, memory and SATA drives
 need administrator rights (step 15) and show a dash until then. A tap or click
-on the CPU card opens the CPU page: utilization over the last minute on a
-large chart, each logical processor, the system's counts and the busiest
-processes. The back arrow, Escape or a mouse's Back button returns to the
-dashboard. The other cards get their pages in steps 8 and 9. The
+on the CPU, Memory or GPU card opens its page, with the last minute on a large
+chart. The CPU page adds each logical processor, the system's counts and the
+busiest processes; the Memory page what the memory is made up of, the commit
+and pool sizes and the installed modules; the GPU page each engine and the
+adapter's memory. The back arrow, Escape or a mouse's Back button returns to
+the dashboard. The Disk, Network and Temperatures cards get their pages in
+step 9. The
 Progressive Day panel is still empty. A tray icon (Open, Quit) shows live CPU
 and memory use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
 keeps PC Pulse in the tray.
@@ -79,7 +82,7 @@ PCPulse.exe --display RTK2277    # another monitor, by hardware id
 PCPulse.exe --display primary    # the primary display
 PCPulse.exe --windowed           # an ordinary 1280×720 window
 PCPulse.exe --theme light        # light or dark; without it, follows Windows
-PCPulse.exe --page cpu           # open on a card's page
+PCPulse.exe --page cpu           # open on a card's page: cpu, memory or gpu
 ```
 
 To save a picture of the dashboard, which also works while the PC is locked or

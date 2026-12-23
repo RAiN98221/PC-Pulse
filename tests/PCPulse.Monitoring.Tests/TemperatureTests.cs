@@ -130,6 +130,8 @@ public class TemperatureTests
 
         CollectionAssert.AreEqual(new[] { "CPU", "GPU 0", "GPU 1", "Memory" }, stats.Sensors.Select(static s => s.Name).ToArray());
         Assert.AreEqual(61, stats.Sensors[2].Celsius);
+        Assert.AreEqual("NVIDIA Test GPU 1", stats.Sensors[2].Device);
+        Assert.AreEqual(string.Empty, stats.Sensors[0].Device);
     }
 
     [TestMethod]
@@ -189,7 +191,7 @@ public class TemperatureTests
 
         foreach (var sensor in stats.Sensors)
         {
-            TestContext.WriteLine($"{sensor.Name}: {(sensor.IsAvailable ? sensor.Celsius + " °C" : sensor.Availability.ToString())}, " +
+            TestContext.WriteLine($"{sensor.Name} [{sensor.Device}]: {(sensor.IsAvailable ? sensor.Celsius + " °C" : sensor.Availability.ToString())}, " +
                 $"usual {sensor.Limits.Usual}, warning {sensor.Limits.Warning}, critical {sensor.Limits.Critical}");
             if (sensor.IsAvailable)
             {
@@ -234,6 +236,8 @@ public class TemperatureTests
         public int Count => Temperatures.Length;
 
         public GpuTemperature? Read(int index) => Temperatures[index] is { } celsius ? new GpuTemperature(celsius, 93) : null;
+
+        public string GetName(int index) => $"NVIDIA Test GPU {index}";
 
         public void Dispose()
         {

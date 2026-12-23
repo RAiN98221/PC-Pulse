@@ -12,6 +12,9 @@ internal interface IGpuTemperatureSource : IDisposable
 
     /// <summary>Reads GPU <paramref name="index"/>, or returns null if the read fails.</summary>
     GpuTemperature? Read(int index);
+
+    /// <summary>Returns the model of GPU <paramref name="index"/>, such as <c>NVIDIA GeForce RTX 3060</c>; empty if unknown.</summary>
+    string GetName(int index);
 }
 
 /// <summary>
@@ -30,6 +33,7 @@ internal sealed class NvidiaTemperatures : IGpuTemperatureSource
 
     private readonly nint[] _devices = [];
     private readonly float?[] _limits = [];
+    private readonly string[] _names = [];
     private bool _initialized;
     private bool _readFailureLogged;
 
@@ -59,6 +63,7 @@ internal sealed class NvidiaTemperatures : IGpuTemperatureSource
 
             _devices = [.. devices];
             _limits = [.. _devices.Select(ReadLimit)];
+            _names = [.. _devices.Select(ReadName)];
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
@@ -97,6 +102,8 @@ internal sealed class NvidiaTemperatures : IGpuTemperatureSource
         }
     }
 
+    public string GetName(int index) => (uint)index < (uint)_names.Length ? _names[index] : string.Empty;
+
     public void Dispose()
     {
         if (_initialized)
@@ -126,6 +133,19 @@ internal sealed class NvidiaTemperatures : IGpuTemperatureSource
             : null;
     }
 
+    private static string ReadName(nint device)
+    {
+        // NVML_DEVICE_NAME_V2_BUFFER_SIZE is 96.
+        var name = new byte[96];
+        if (nvmlDeviceGetName(device, name, (uint)name.Length) != Success)
+        {
+            return string.Empty;
+        }
+
+        var length = Array.IndexOf(name, (byte)0);
+        return System.Text.Encoding.ASCII.GetString(name, 0, length < 0 ? name.Length : length).Trim();
+    }
+
     // Only ever loaded from System32, where the driver installs it.
     [DllImport("nvml.dll", ExactSpelling = true, CallingConvention = CallingConvention.Cdecl)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -150,4 +170,8 @@ internal sealed class NvidiaTemperatures : IGpuTemperatureSource
     [DllImport("nvml.dll", ExactSpelling = true, CallingConvention = CallingConvention.Cdecl)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int nvmlDeviceGetTemperatureThreshold(nint device, int thresholdType, out uint celsius);
+
+    [DllImport("nvml.dll", ExactSpelling = true, CallingConvention = CallingConvention.Cdecl)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int nvmlDeviceGetName(nint device, [Out] byte[] name, uint length);
 }

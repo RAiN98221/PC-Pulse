@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The GPU page: utilization over the last minute, each engine, and the adapter's memory. -->
+<UserControl
+    x:Class="PCPulse.Pages.GpuPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:local="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <local:PageFrame x:Name="Page" Glyph="&#xE7F4;" Title="GPU">
+        <Grid RowSpacing="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <local:Figure x:Name="Utilization" Label="Utilization" />
+                <local:TemperatureFigure x:Name="Temperature" Grid.Column="2" Margin="16,0,0,0" />
+                <local:Figure x:Name="DedicatedMemory" Grid.Column="3" Label="Dedicated GPU memory" Margin="48,0,0,0"
+                              IsRightAligned="True" />
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1200" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="8">
+                    <Grid>
+                        <TextBlock Text="% Utilization" Style="{StaticResource PulsePageLabelStyle}" />
+                        <TextBlock Text="100" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <charts:LineChart x:Name="Chart" Height="696"
+                                      Stroke="{ThemeResource PulseChartGpuBrush}"
+                                      GridBrush="{ThemeResource PulseDividerBrush}"
+                                      AreaOpacity="{ThemeResource PulseChartAreaOpacity}"
+                                      SizeFactor="2" MarkerFactor="1" Compact="False" ShowGrid="True"
+                                      AutomationProperties.Name="GPU utilization over the last 60 seconds, 0 to 100 percent" />
+                    <Grid>
+                        <TextBlock Text="60 seconds" Style="{StaticResource PulsePageLabelStyle}" />
+                        <TextBlock Text="0" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="16">
+                    <TextBlock x:Name="AdapterName" Style="{StaticResource PulsePageTextStyle}" />
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:EngineTile x:Name="Engine0" />
+                        <local:EngineTile x:Name="Engine1" Grid.Column="1" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:EngineTile x:Name="Engine2" />
+                        <local:EngineTile x:Name="Engine3" Grid.Column="1" />
+                    </Grid>
+                    <Border Style="{StaticResource PulsePageCardStyle}">
+                        <StackPanel Spacing="8">
+                            <local:MeterRow x:Name="Dedicated" />
+                            <local:MeterRow x:Name="Shared" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </local:PageFrame>
+</UserControl>

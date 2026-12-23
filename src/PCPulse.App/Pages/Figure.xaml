@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One of the large figures at the top of a detail page: what it is, and its value. -->
+<!-- One of the large figures at the top of a detail page: what it is, its value, and
+     optionally a note under it. -->
 <UserControl
     x:Class="PCPulse.Pages.Figure"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -7,9 +8,11 @@
     IsTabStop="False">
 
     <StackPanel>
-        <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}" />
-        <TextBlock Text="{x:Bind Value, Mode=OneWay}" FontSize="56" FontWeight="SemiBold"
+        <TextBlock x:Name="LabelText" Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}" />
+        <TextBlock x:Name="ValueText" Text="{x:Bind Value, Mode=OneWay}" FontSize="56" FontWeight="SemiBold"
                    LineHeight="72" LineStackingStrategy="BlockLineHeight"
                    Foreground="{ThemeResource PulseTextBrush}" TextWrapping="NoWrap" />
+        <TextBlock x:Name="NoteText" Text="{x:Bind Note, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}"
+                   Visibility="Collapsed" />
     </StackPanel>
 </UserControl>

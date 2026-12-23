@@ -11,7 +11,6 @@ using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
-using PCPulse.Pages;
 using VirtualKey = Windows.System.VirtualKey;
 using Windows.Graphics;
 using Windows.Graphics.Imaging;
@@ -29,16 +28,9 @@ public sealed partial class MainWindow : Window
     private const int WindowedWidth = 1280;
     private const int WindowedHeight = 720;
 
-    /// <summary>What the dashboard's cards show.</summary>
-    private static readonly Metric[] CardMetrics = [Metric.Cpu, Metric.Memory, Metric.Gpu, Metric.Disk, Metric.Network, Metric.Temperature];
-
     private readonly KioskOptions _options;
     private readonly SystemMonitor _monitor;
     private readonly SimulationOptions _simulation;
-    private readonly List<IDisposable> _sampling = [];
-    private DashboardView _view = DashboardView.Overview;
-    private IDisposable? _pageSampling;
-    private CpuPage? _cpuPage;
     private readonly DispatcherQueueTimer _displaysSettled;
     private bool _wanted = true;
     private bool _windowPlaced;
@@ -68,6 +60,8 @@ public sealed partial class MainWindow : Window
         }
 
         CpuCard.Click += (_, _) => Open(DashboardView.Cpu);
+        MemoryCard.Click += (_, _) => Open(DashboardView.Memory);
+        GpuCard.Click += (_, _) => Open(DashboardView.Gpu);
         Open(options.StartView);
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));
@@ -146,188 +140,6 @@ public sealed partial class MainWindow : Window
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _displaysSettled.Stop();
         Close();
-    }
-
-    /// <summary>Shows the overview or a card's page. A card that has no page yet leaves the overview showing.</summary>
-    private void Open(DashboardView view)
-    {
-        UserControl? page = view switch
-        {
-            DashboardView.Cpu => _cpuPage ??= Created(new CpuPage()),
-            _ => null,
-        };
-        var from = _view;
-        _view = page is null ? DashboardView.Overview : view;
-
-        PageHost.Children.Clear();
-        if (page is not null)
-        {
-            PageHost.Children.Add(page);
-        }
-
-        PageHost.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
-        Overview.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
-
-        // The cards stay sampled under a page, so their minute of history is whole on the way back.
-        _pageSampling?.Dispose();
-        _pageSampling = _sampling.Count > 0 ? SubscribeFor(_view) : null;
-        UpdateView();
-
-        // The keyboard goes to the page's back button, and back to the card it was opened from.
-        if (page is IDetailPage opened)
-        {
-            DispatcherQueue.TryEnqueue(opened.FocusBack);
-        }
-        else if (from == DashboardView.Cpu)
-        {
-            DispatcherQueue.TryEnqueue(CpuCard.TakeFocus);
-        }
-    }
-
-    private T Created<T>(T page)
-        where T : IDetailPage
-    {
-        page.BackRequested += (_, _) => GoBack();
-        return page;
-    }
-
-    private bool GoBack()
-    {
-        if (_view == DashboardView.Overview)
-        {
-            return false;
-        }
-
-        Open(DashboardView.Overview);
-        return true;
-    }
-
-    /// <summary>Starts sampling what a page shows beyond the cards' metrics.</summary>
-    private IDisposable? SubscribeFor(DashboardView view) => view switch
-    {
-        DashboardView.Cpu => _monitor.SubscribeCpuDetails(),
-        _ => null,
-    };
-
-    private void SetSampling(bool on)
-    {
-        if (on && _sampling.Count == 0)
-        {
-            foreach (var metric in CardMetrics)
-            {
-                _sampling.Add(_monitor.Subscribe(metric));
-            }
-
-            _pageSampling = SubscribeFor(_view);
-            UpdateView();
-        }
-        else if (!on)
-        {
-            _sampling.ForEach(static subscription => subscription.Dispose());
-            _sampling.Clear();
-            _pageSampling?.Dispose();
-            _pageSampling = null;
-        }
-    }
-
-    // Raised on the sampling thread.
-    private void OnSampled(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(UpdateView);
-
-    private void UpdateView()
-    {
-        if (_sampling.Count == 0)
-        {
-            return;
-        }
-
-        var lightTheme = Content is FrameworkElement { ActualTheme: ElementTheme.Light };
-        var sensors = _simulation.Apply(_monitor.Temperature?.Sensors ?? []);
-        TemperatureReading? Temperature(TemperatureSensorKind kind, int index) =>
-            sensors.FirstOrDefault(sensor => sensor.Kind == kind && sensor.Index == index) is { } sensor
-                ? TemperatureReading.From(sensor, lightTheme)
-                : null;
-
-        if (_view == DashboardView.Cpu)
-        {
-            if (_monitor.Cpu is { } processor)
-            {
-                _cpuPage?.Show(CpuPageContent.From(
-                    CpuStats.ProcessorName,
-                    processor.Usage * 100,
-                    processor.Speed,
-                    processor.BaseSpeed,
-                    processor.ProcessCount,
-                    processor.ThreadCount,
-                    processor.HandleCount,
-                    CpuStats.Uptime,
-                    CpuStats.LogicalProcessorCount,
-                    processor.History.Snapshot(),
-                    processor.CoreUsage,
-                    processor.TopProcesses,
-                    Temperature(TemperatureSensorKind.Cpu, 0)));
-            }
-
-            return;
-        }
-
-        if (_monitor.Cpu is { } cpu)
-        {
-            CpuCard.Show(CardContent.Percent("CPU", cpu.Usage * 100, CardText.Speed(cpu.Speed), cpu.History.Snapshot())
-                with { Temperature = Temperature(TemperatureSensorKind.Cpu, 0) });
-        }
-
-        if (_monitor.Memory is { } memory)
-        {
-            MemoryCard.Show(CardContent.Percent("Memory", memory.Usage * 100, CardText.MemoryInUse(memory.Used, memory.Total), memory.History.Snapshot())
-                with { Temperature = Temperature(TemperatureSensorKind.Memory, 0) });
-        }
-
-        if (_monitor.Gpu is { } gpu)
-        {
-            // The first adapter; PCs with several get a choice on the GPU page.
-            GpuCard.Show(gpu.Count > 0
-                ? CardContent.Percent("GPU", gpu.GetUsage(0) * 100, gpu.GetDisplayInfo(0).ShortName, gpu.GetHistory(0))
-                    with { Temperature = Temperature(TemperatureSensorKind.Gpu, 0) }
-                : CardContent.Unavailable("GPU", "No GPU found"));
-        }
-
-        var windowsDisk = -1;
-        if (_monitor.Disk is { } disks)
-        {
-            if (disks.Count > 0)
-            {
-                // The disk Windows is on, until the settings window offers a choice.
-                var disk = Math.Max(0, disks.GetDiskIndex(Path.GetPathRoot(Environment.SystemDirectory) ?? string.Empty));
-                var instance = disks.GetInstanceName(disk);
-                var name = DiskVolumes.GetDisplayName(instance);
-                if (DiskVolumes.TryGetDiskNumber(instance, out var number))
-                {
-                    windowsDisk = number;
-                }
-
-                DiskCard.Title = name;
-                DiskCard.Show(CardContent.Percent(name + " active time", disks.GetUsage(disk).ActiveTime * 100, "Active time", disks.GetHistory(disk).ActiveTime.Snapshot())
-                    with { Temperature = Temperature(TemperatureSensorKind.Disk, windowsDisk) });
-            }
-            else
-            {
-                DiskCard.Show(CardContent.Unavailable("Disk", "No disk found"));
-            }
-        }
-
-        if (_monitor.Network is { } network)
-        {
-            // All adapters together, until the settings window offers a choice.
-            var usage = network.GetNetworkUsage(0);
-            var history = network.GetHistory(0);
-            NetworkCard.Show(CardContent.Rates("Network", usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), usage.Usage * 100));
-        }
-
-        if (_monitor.Temperature is not null)
-        {
-            // The disk Windows is on comes before the other disks, as on the Disk card.
-            TemperaturesCard.Show(TemperatureList.From(sensors, windowsDisk, lightTheme));
-        }
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>

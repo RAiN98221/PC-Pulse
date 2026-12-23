@@ -105,3 +105,38 @@ public sealed record TemperatureList(
     private static string Count(int sensors) =>
         sensors == 1 ? "1 sensor" : sensors.ToString(CultureInfo.InvariantCulture) + " sensors";
 }
+
+/// <summary>Finds the sensor that belongs to a device.</summary>
+public static class TemperatureSensors
+{
+    /// <summary>The sensor of a kind with a number: the CPU's, memory's, or a disk's by its disk number.</summary>
+    public static TemperatureSensor? Find(IReadOnlyList<TemperatureSensor> sensors, TemperatureSensorKind kind, int index) =>
+        sensors.FirstOrDefault(sensor => sensor.Kind == kind && sensor.Index == index);
+
+    /// <summary>
+    /// The sensor of the graphics adapter called <paramref name="adapterName"/>. GPU sensors and
+    /// adapters are numbered by different parts of Windows, so they are matched by model. An
+    /// adapter no sensor belongs to gets one that says so, when there are GPU sensors at all.
+    /// </summary>
+    public static TemperatureSensor? ForGpu(IReadOnlyList<TemperatureSensor> sensors, string adapterName)
+    {
+        var gpus = sensors.Where(static sensor => sensor.Kind == TemperatureSensorKind.Gpu).ToArray();
+        var named = gpus.Where(static sensor => sensor.Device.Length > 0).ToArray();
+        if (named.Length == 0)
+        {
+            // No source that knows its devices: the one sensor listed stands for the one GPU.
+            return gpus.Length == 1 ? gpus[0] : null;
+        }
+
+        var model = Model(adapterName);
+        return named.FirstOrDefault(sensor => model.Length > 0 && Model(sensor.Device) is var device && (device.Contains(model, StringComparison.OrdinalIgnoreCase) || model.Contains(device, StringComparison.OrdinalIgnoreCase)))
+            ?? new TemperatureSensor(TemperatureSensorKind.Gpu, -1, "GPU", TemperatureLimits.Gpu(), TemperatureAvailability.NotSupported);
+    }
+
+    /// <summary>A model name without the maker's name in front, which not every source includes.</summary>
+    private static string Model(string name)
+    {
+        name = name.Trim();
+        return name.StartsWith("NVIDIA ", StringComparison.OrdinalIgnoreCase) ? name[7..].TrimStart() : name;
+    }
+}

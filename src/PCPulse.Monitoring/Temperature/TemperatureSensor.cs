@@ -80,6 +80,9 @@ public sealed class TemperatureSensor
     /// <summary>Gets the name to show, such as <c>GPU</c> or <c>Disk 1 (C:)</c>.</summary>
     public string Name { get; }
 
+    /// <summary>Gets the device's model where the sensor's source knows it, such as <c>NVIDIA GeForce RTX 3060</c>; otherwise empty.</summary>
+    public string Device { get; init; } = string.Empty;
+
     public TemperatureAvailability Availability { get; internal set; }
 
     public bool IsAvailable => Availability == TemperatureAvailability.Available;

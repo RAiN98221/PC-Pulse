@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A box with one fact on a detail page: what it is, and its value. -->
+<!-- A box with one fact on a detail page: what it is, its value, and optionally a note
+     under it. -->
 <UserControl
     x:Class="PCPulse.Pages.StatTile"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -9,10 +10,12 @@
     <Border Style="{StaticResource PulsePageCardStyle}">
         <StackPanel>
             <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}" />
-            <TextBlock Text="{x:Bind Value, Mode=OneWay}" FontSize="40"
+            <TextBlock x:Name="ValueText" Text="{x:Bind Value, Mode=OneWay}" FontSize="40"
                        LineHeight="52" LineStackingStrategy="BlockLineHeight"
                        Foreground="{ThemeResource PulseTextBrush}"
                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="NoteText" Text="{x:Bind Note, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}"
+                       Visibility="Collapsed" />
         </StackPanel>
     </Border>
 </UserControl>

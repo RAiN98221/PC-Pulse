@@ -28,6 +28,9 @@
             <SolidColorBrush x:Key="PulseChartDiskBrush" Color="#B5E34C" />
             <SolidColorBrush x:Key="PulseChartReceiveBrush" Color="#3DD6C6" />
             <SolidColorBrush x:Key="PulseChartSendBrush" Color="#F5B33C" />
+            <SolidColorBrush x:Key="PulseChartLightBlueBrush" Color="#5CC8FF" />
+            <SolidColorBrush x:Key="PulseChartNeutralBrush" Color="#9E9E9E" />
+            <SolidColorBrush x:Key="PulseGoodBrush" Color="#6CCB5F" />
             <x:Double x:Key="PulseChartAreaOpacity">0.36</x:Double>
             <!-- A card that blinks: its edge, the tint over its background (22%) and the glow around it (40%). -->
             <SolidColorBrush x:Key="PulseWarningBrush" Color="#FCE100" />
@@ -60,6 +63,9 @@
             <SolidColorBrush x:Key="PulseChartDiskBrush" Color="#5B8A00" />
             <SolidColorBrush x:Key="PulseChartReceiveBrush" Color="#038387" />
             <SolidColorBrush x:Key="PulseChartSendBrush" Color="#B86E00" />
+            <SolidColorBrush x:Key="PulseChartLightBlueBrush" Color="#0F86C4" />
+            <SolidColorBrush x:Key="PulseChartNeutralBrush" Color="#8A8A8A" />
+            <SolidColorBrush x:Key="PulseGoodBrush" Color="#0F7B0F" />
             <x:Double x:Key="PulseChartAreaOpacity">0.24</x:Double>
             <!-- A card that blinks: its edge, the tint over its background (22%) and the glow around it (40%). -->
             <SolidColorBrush x:Key="PulseWarningBrush" Color="#9D5D00" />

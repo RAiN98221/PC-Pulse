@@ -32,5 +32,5 @@ public sealed record SimulationOptions(float AddDegrees)
     public IReadOnlyList<TemperatureSensor> Apply(IReadOnlyList<TemperatureSensor> sensors) =>
         AddDegrees == 0
             ? sensors
-            : sensors.Select(sensor => new TemperatureSensor(sensor.Kind, sensor.Index, sensor.Name, sensor.Limits, sensor.Availability, sensor.Celsius + AddDegrees)).ToArray();
+            : sensors.Select(sensor => new TemperatureSensor(sensor.Kind, sensor.Index, sensor.Name, sensor.Limits, sensor.Availability, sensor.Celsius + AddDegrees) { Device = sensor.Device }).ToArray();
 }
