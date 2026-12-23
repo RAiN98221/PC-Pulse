@@ -1,0 +1,49 @@
+# PC Pulse roadmap
+
+PC Pulse is built one feature per step. Every step ends with an app you can run
+and check by hand, and with one commit. The design reference is the dashboard
+mockup (claude.ai artifact "PC Pulse dashboard mockup"); when a step shows the
+mockup needs to change, the mockup is updated first.
+
+The main use is an always-open dashboard on a dedicated 7" display (HJ070NA,
+monitor id `HJP7000`) running at 1920×1080.
+
+| # | Feature | Check by hand when done |
+|---|---|---|
+| 1 ✅ | App shell: window, tray icon, single instance, publishable exe | — |
+| 2 ✅ | Monitoring library: CPU, memory, GPU, disk, network and battery collectors adapted from PowerToys (MIT) | — |
+| 3 | **Kiosk window**: borderless full screen on the 7" display, found by monitor id; reopens there, waits while it is unplugged and returns when it is plugged back in. Dark and light theme colours. The layout is drawn at 1920×1080 and scaled to the screen. | PC Pulse fills the 7" screen with empty card outlines. Unplug and replug the screen: it comes back there. |
+| 4 | **Chart + CPU card**: one chart control for every page (smooth line, shaded area, end dot, labelled scale, grid lines). The CPU card with live usage, Avg / Peak, and the high-load blink. | A live CPU card that matches the mockup; it blinks under heavy load. |
+| 5 | **Memory, GPU, Disk and Network cards** | All five usage cards update live. |
+| 6 | **Temperatures without administrator rights**: GPU (NVIDIA driver) and the NVMe drive (storage temperature query); colour follows temperature; other sensors shown as unavailable. | GPU and Disk 1 temperatures appear and change colour as they warm up. |
+| 7 | **Detail pages: navigation + CPU page**. Tap a card to open its page, back arrow to return; the big-graph page layout. | The CPU page with the large graph, per-core bars and top processes. |
+| 8 | **Memory and GPU pages** | Both pages are live. |
+| 9 | **Disk and Network pages**, with previous / next and "Set as default" | Step through your disks and network adapters. |
+| 10 | **Clock logic**: C# port of Progressive Day's `clock.mjs`, with parity tests against the JavaScript. No UI. | The tests pass. |
+| 11 | **Progressive Day panel on the dashboard**: LCD digits, timeline blocks, Day / Workday switch, key, all workday states. Uses the default 9–17 schedule until step 13. | The panel matches the extension side by side. |
+| 12 | **Clock details page and alarms**: banner, backlight, sounds. | An alarm set a minute ahead rings. |
+| 13 | **Settings window** (from the tray): schedule, theme, time format, which display, which disk and network, start with Windows. Saved in `%LOCALAPPDATA%\PCPulse`. | Change shift hours and the dashboard follows; after a restart of Windows PC Pulse starts on the 7" screen. |
+| 14 | **World clocks**: other time zones in the Progressive Day panel, between the reading and the local clock, each with a short name, LCD digits and a "Tomorrow" / "Yesterday" tag when its date differs. A "World clocks" section in Settings to add and remove them (name + Windows time zone, up to 4). They follow the 12 / 24-hour setting and daylight saving time. | Add Tokyo in Settings: it appears on the dashboard with the right time, and stays right across a daylight-saving change (check by setting the PC clock). |
+| 15 | **Administrator temperatures**: the "All temperature sensors" switch; SATA drive through SMART; CPU and memory need a kernel driver (decision below). Temperatures page complete. | With the switch on, CPU and hard-drive temperatures appear. |
+| 16 | **Release**: version number, release build, zip or installer, GitHub release. | Install on a clean Windows user account and it works. |
+
+## Why this order
+
+- **The real screen first.** Step 3 puts PC Pulse on the 7" display, so every
+  later step is judged at its real size.
+- **One card end to end before the rest.** The chart control carries most of
+  the visual risk; once the CPU card matches the mockup, steps 5–9 reuse it.
+- **Monitoring before the clock.** The collectors already exist. The clock is a
+  port that needs parity tests (step 10) before its UI (step 11).
+- **Settings late.** Until step 13 everything runs on defaults (9–17 schedule,
+  first network adapter, system theme), which keeps earlier steps small.
+- **World clocks after Settings.** They need the panel (step 11) to sit in and
+  the settings window (step 13) to choose time zones in.
+- **Administrator sensors last.** The one open decision lives there.
+
+## Open decision (step 15)
+
+CPU temperature on Windows needs a kernel driver. The common free one (WinRing0,
+used by LibreHardwareMonitor) is flagged by Microsoft Defender as a known
+vulnerable driver. Options: accept that, find a signed alternative, or show CPU
+temperature only where the board reports it another way.

@@ -1,18 +1,25 @@
 <#
 .SYNOPSIS
-Smoke-tests a built PCPulse.exe: it starts, shows its window and tray icon,
-closing hides the window, and a second launch exits and shows the first copy.
+Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
+(or opens a window with -Windowed), shows its tray icon, closing hides the
+window, and a second launch exits and shows the first copy.
 
 .DESCRIPTION
 Only the app's own window is captured (PrintWindow), never the desktop. The
 tray menu itself still needs a try by hand. PC Pulse must not be running.
+Without -Windowed the display PC Pulse looks for must be attached (see -Display);
+otherwise the dashboard stays hidden and the test fails.
 
 .EXAMPLE
 pwsh tools/Test-Smoke.ps1 -Exe publish/win-x64/PCPulse.exe -Shot $env:TEMP/pcpulse.png
 #>
 param(
     [Parameter(Mandatory)][string]$Exe,
-    [string]$Shot = (Join-Path ([IO.Path]::GetTempPath()) 'pcpulse-window.png')
+    [string]$Shot = (Join-Path ([IO.Path]::GetTempPath()) 'pcpulse-window.png'),
+    # Test the ordinary window instead of the full-screen dashboard.
+    [switch]$Windowed,
+    # The display to fill: a monitor hardware id or "primary". Default: the app's own.
+    [string]$Display
 )
 $Exe = (Resolve-Path $Exe).Path
 $ErrorActionPreference = 'Stop'
@@ -28,7 +35,12 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
+  [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int index);
+  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
   public struct RECT { public int L, T, R, B; }
+  public struct MONITORINFO { public int Size; public RECT Monitor, Work; public uint Flags; }
   public static IntPtr Find(uint target, string cls) {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, l) => { uint pid; GetWindowThreadProcessId(h, out pid); var c = new StringBuilder(256); GetClassName(h, c, 256);
@@ -37,11 +49,16 @@ public static class W {
   }
 }
 "@
+# Real pixels on every display, whatever its scale (per-monitor aware v2).
+[void][W]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $results = [System.Collections.Generic.List[string]]::new()
 function Check($name, $ok) { $results.Add(("{0}  {1}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name)) }
 
 Get-Process PCPulse -ErrorAction SilentlyContinue | ForEach-Object { throw "PCPulse already running (PID $($_.Id))" }
-$main = Start-Process $Exe -PassThru
+$appArgs = @()
+if ($Windowed) { $appArgs += '--windowed' }
+if ($Display) { $appArgs += '--display', $Display }
+$main = if ($appArgs) { Start-Process $Exe -ArgumentList $appArgs -PassThru } else { Start-Process $Exe -PassThru }
 $id = [uint]$main.Id
 $clock = [Diagnostics.Stopwatch]::StartNew()
 do {
@@ -58,6 +75,17 @@ Check 'tray icon window created' ($tray -ne [IntPtr]::Zero)
 
 # Screenshot of the app's own window only (PrintWindow, full content).
 $r = New-Object W+RECT; [void][W]::GetWindowRect($win, [ref]$r)
+$mi = New-Object W+MONITORINFO; $mi.Size = [Runtime.InteropServices.Marshal]::SizeOf($mi)
+[void][W]::GetMonitorInfo([W]::MonitorFromWindow($win, 2), [ref]$mi)
+$fills = $r.L -eq $mi.Monitor.L -and $r.T -eq $mi.Monitor.T -and $r.R -eq $mi.Monitor.R -and $r.B -eq $mi.Monitor.B
+$caption = ([long][W]::GetWindowLongPtr($win, -16) -band 0x00C00000) -eq 0x00C00000  # WS_CAPTION
+"window {0}x{1} at {2},{3}; display {4}x{5} at {6},{7}" -f ($r.R - $r.L), ($r.B - $r.T), $r.L, $r.T, ($mi.Monitor.R - $mi.Monitor.L), ($mi.Monitor.B - $mi.Monitor.T), $mi.Monitor.L, $mi.Monitor.T | Write-Output
+if ($Windowed) {
+    Check 'opens in an ordinary window' ($caption -and -not $fills)
+} else {
+    Check 'fills its display' $fills
+    Check 'has no title bar' (-not $caption)
+}
 $bmp = [System.Drawing.Bitmap]::new($r.R - $r.L, $r.B - $r.T)
 $g = [System.Drawing.Graphics]::FromImage($bmp); $hdc = $g.GetHdc()
 [void][W]::PrintWindow($win, $hdc, 2); $g.ReleaseHdc($hdc); $g.Dispose(); $bmp.Save($Shot); $bmp.Dispose()

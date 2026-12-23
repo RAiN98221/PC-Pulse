@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC Pulse colours, dark and light. The card colours are the Command Palette's Fluent
+     tokens; the page and panel colours are Progressive Day's. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="PulsePageBackgroundBrush" Color="#0E1B2B" />
+            <SolidColorBrush x:Key="PulseTextBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="PulseTextSecondaryBrush" Color="#C5FFFFFF" />
+            <SolidColorBrush x:Key="PulseCardBackgroundBrush" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="PulseCardStrokeBrush" Color="#19000000" />
+            <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#060D16" />
+            <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#2B4157" />
+            <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#D6DEE8" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="PulsePageBackgroundBrush" Color="#F6F8FA" />
+            <SolidColorBrush x:Key="PulseTextBrush" Color="#E4000000" />
+            <SolidColorBrush x:Key="PulseTextSecondaryBrush" Color="#9E000000" />
+            <SolidColorBrush x:Key="PulseCardBackgroundBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="PulseCardStrokeBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="PulsePanelBackgroundBrush" Color="#F4F6F8" />
+            <SolidColorBrush x:Key="PulsePanelStrokeBrush" Color="#C3D0DC" />
+            <SolidColorBrush x:Key="PulsePanelInkBrush" Color="#102138" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

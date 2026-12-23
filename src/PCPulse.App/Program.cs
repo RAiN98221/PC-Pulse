@@ -1,12 +1,13 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using PCPulse.Kiosk;
 
 namespace PCPulse;
 
 public static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         // A second launch asks the running copy to show its window, then exits,
         // so there is only ever one tray icon.
@@ -22,7 +23,7 @@ public static class Program
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            _ = new App(instance);
+            _ = new App(instance, KioskOptions.Parse(args));
         });
     }
 }

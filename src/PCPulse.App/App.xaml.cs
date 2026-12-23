@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using PCPulse.Kiosk;
 using PCPulse.Monitoring;
 
 namespace PCPulse;
@@ -8,15 +9,17 @@ namespace PCPulse;
 public partial class App : Application
 {
     private readonly SingleInstance _instance;
+    private readonly KioskOptions _options;
     private readonly SystemMonitor _monitor = new();
     private readonly List<IDisposable> _subscriptions = [];
     private DispatcherQueue? _dispatcher;
     private MainWindow? _window;
     private Tray? _tray;
 
-    public App(SingleInstance instance)
+    public App(SingleInstance instance, KioskOptions options)
     {
         _instance = instance;
+        _options = options;
         InitializeComponent();
         UnhandledException += (_, e) => CrashLog.Write(e.Exception);
         MonitorLog.Sink = CrashLog.Note;
@@ -25,7 +28,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
-        _window = new MainWindow();
+        _window = new MainWindow(_options);
         _tray = new Tray(ShowMainWindow, Quit);
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 
@@ -34,7 +37,7 @@ public partial class App : Application
         _subscriptions.Add(_monitor.Subscribe(Metric.Cpu));
         _subscriptions.Add(_monitor.Subscribe(Metric.Memory));
 
-        ShowMainWindow();
+        _window.ShowAtStartup();
     }
 
     private void ShowMainWindow() => _window?.ShowAndActivate();

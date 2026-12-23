@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests for the app's logic that has no UI. The app is a WinUI executable, so
+       the files under test are compiled into this project instead of referenced.
+       TargetFramework comes from Directory.Build.props. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\PCPulse.App\Kiosk\DisplayInfo.cs" Link="App\DisplayInfo.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Kiosk\KioskOptions.cs" Link="App\KioskOptions.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+</Project>

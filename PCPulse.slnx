@@ -4,6 +4,7 @@
     <Project Path="src/PCPulse.Monitoring/PCPulse.Monitoring.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PCPulse.App.Tests/PCPulse.App.Tests.csproj" />
     <Project Path="tests/PCPulse.Monitoring.Tests/PCPulse.Monitoring.Tests.csproj" />
   </Folder>
 </Solution>

@@ -7,10 +7,12 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 2 of 7. A main window and a tray icon (Open, Quit); the tray
-tooltip shows live CPU and memory use. The monitoring library collects CPU,
-memory, disk, network, GPU and battery data, ready for the tiles in step 4.
-Only one copy runs at a time; closing the window keeps PC Pulse in the tray.
+**Status:** step 3 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+fills its own display with no border or title bar, showing the layout with empty
+cards for now. A tray icon (Open, Quit) shows live CPU and memory use in its
+tooltip. The monitoring library collects CPU, memory, disk, network, GPU and
+battery data, ready for the cards in step 4. Only one copy runs at a time;
+closing the dashboard (Alt+F4) keeps PC Pulse in the tray.
 
 ## Requirements
 
@@ -28,16 +30,48 @@ src/PCPulse.App/bin/Debug/net11.0-windows10.0.26100.0/win-x64/PCPulse.exe
 # Release: the folder to ship, with PCPulse.exe inside
 dotnet publish src/PCPulse.App -c Release -r win-x64 -o publish/win-x64
 
-# Smoke test a build (PC Pulse must not already be running)
+# Smoke test a build (PC Pulse must not already be running).
+# Add -Windowed on a PC without the dashboard's display.
 pwsh tools/Test-Smoke.ps1 -Exe publish/win-x64/PCPulse.exe
 
 # Unit tests, plus live checks of every collector on this machine
-dotnet test tests/PCPulse.Monitoring.Tests
+dotnet test PCPulse.slnx
 ```
 
 Unhandled exceptions are written to `%LOCALAPPDATA%\PCPulse\crash.log`; problems
 the app survives, such as a performance counter that can't be read, go to
 `app.log` in the same folder.
+
+## The dashboard's display
+
+PC Pulse is made to stay open on a small dedicated display. It finds that
+display by the monitor's hardware id (the model id in its EDID, such as
+`HJP7000`), which stays the same when Windows renumbers displays.
+
+- While the display is attached, the dashboard fills it, full screen.
+- While it is unplugged, the dashboard hides and PC Pulse waits in the tray.
+  It returns when the display is plugged back in.
+- **Open PC Pulse** in the tray menu shows the dashboard in an ordinary window
+  if its display is away.
+
+The layout is designed for 1920×1080 and scaled as a whole to the display, so
+it looks the same at any resolution or Windows display scale.
+
+Until the settings window exists (step 13), the display is chosen on the
+command line:
+
+```powershell
+PCPulse.exe                      # the 7-inch HJ070NA panel (HJP7000)
+PCPulse.exe --display RTK2277    # another monitor, by hardware id
+PCPulse.exe --display primary    # the primary display
+PCPulse.exe --windowed           # an ordinary 1280×720 window
+```
+
+To list the hardware ids of your monitors (the part after `DISPLAY\`):
+
+```powershell
+Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID | Select-Object InstanceName
+```
 
 ## Monitoring
 
@@ -68,19 +102,16 @@ your PC" the first time; choose **More info → Run anyway**.
 ## Layout
 
 ```
-src/PCPulse.App/           WinUI 3 app: window, tray icon, single-instance startup
+src/PCPulse.App/           WinUI 3 app: dashboard window, tray icon, single-instance startup
+src/PCPulse.App/Kiosk/     finding the dashboard's display
+src/PCPulse.App/Themes/    dark and light colours
 src/PCPulse.Monitoring/    collectors: CPU, memory, disk, network, GPU, battery (no UI)
 tests/                     unit tests
+docs/ROADMAP.md            the build plan, one feature per step
 tools/                     icon generator, smoke test
 ```
 
 ## Plan
 
-1. **Skeleton**: window, tray icon, single instance, publishable exe (done)
-2. **Monitoring library**: CPU, memory, GPU, disk, network and battery
-   collectors adapted from PowerToys' Performance Monitor (MIT) (done)
-3. Clock library: C# port of Progressive Day's `clock.mjs`, with parity tests
-4. Overview tiles and per-metric flyouts with 60-second charts
-5. Dock bar along a screen edge
-6. Clock panel, settings, alarms, start with Windows
-7. Release: smaller package, installer
+PC Pulse is built one feature per step; see [docs/ROADMAP.md](docs/ROADMAP.md)
+for all 16 steps and what to check after each.

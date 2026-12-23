@@ -5,33 +5,98 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="PC Pulse">
 
-    <Window.SystemBackdrop>
-        <MicaBackdrop />
-    </Window.SystemBackdrop>
+    <!-- The dashboard is laid out for 1920×1080 and scaled as a whole to the window,
+         so it looks the same at any resolution or Windows display scale. -->
+    <Grid Background="{ThemeResource PulsePageBackgroundBrush}">
+        <Grid.Resources>
+            <Style x:Key="CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource PulseCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource PulseCardStrokeBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="CornerRadius" Value="20.8" />
+                <Setter Property="Padding" Value="20" />
+            </Style>
+            <Style x:Key="CardHeaderStyle" TargetType="StackPanel">
+                <Setter Property="Orientation" Value="Horizontal" />
+                <Setter Property="Spacing" Value="10.4" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+            </Style>
+            <Style x:Key="CardIconStyle" TargetType="FontIcon">
+                <Setter Property="FontSize" Value="41.6" />
+                <Setter Property="Foreground" Value="{ThemeResource PulseTextBrush}" />
+            </Style>
+            <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="31.2" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource PulseTextBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </Grid.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="48" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Viewbox Stretch="Uniform">
+            <Grid Width="1920" Height="1080" Padding="28" RowSpacing="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="280" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-        <Grid x:Name="TitleBar" Padding="16,0,0,0" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Image Source="Assets/PCPulse.png" Width="16" Height="16" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="PC Pulse" VerticalAlignment="Center"
-                       Style="{StaticResource CaptionTextBlockStyle}" />
-        </Grid>
+                <!-- Progressive Day panel -->
+                <Border Background="{ThemeResource PulsePanelBackgroundBrush}"
+                        BorderBrush="{ThemeResource PulsePanelStrokeBrush}"
+                        BorderThickness="2" CornerRadius="24" Padding="24,12">
+                    <TextBlock Text="PROGRESSIVE DAY" FontSize="28" FontWeight="Bold" CharacterSpacing="60"
+                               Foreground="{ThemeResource PulsePanelInkBrush}" VerticalAlignment="Top" />
+                </Border>
 
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-            <Image Source="Assets/PCPulse.png" Width="64" Height="64" HorizontalAlignment="Center" />
-            <TextBlock Text="PC Pulse" HorizontalAlignment="Center"
-                       Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock HorizontalAlignment="Center" TextAlignment="Center"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="System monitor and Progressive Day clock are on the way.&#x0a;Closing this window keeps PC Pulse in the tray." />
-        </StackPanel>
+                <Grid Grid.Row="1" RowSpacing="20" ColumnSpacing="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Style="{StaticResource CardHeaderStyle}">
+                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xE950;" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="CPU" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                        <StackPanel Style="{StaticResource CardHeaderStyle}">
+                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xEEA0;" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Memory" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                        <StackPanel Style="{StaticResource CardHeaderStyle}">
+                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xE7F4;" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="GPU" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+                        <StackPanel Style="{StaticResource CardHeaderStyle}">
+                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xEDA2;" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Disk" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardStyle}">
+                        <StackPanel Style="{StaticResource CardHeaderStyle}">
+                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xE839;" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Network" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}">
+                        <StackPanel Style="{StaticResource CardHeaderStyle}">
+                            <FontIcon Style="{StaticResource CardIconStyle}" Glyph="&#xF42F;" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Temperatures" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Viewbox>
     </Grid>
 </Window>
