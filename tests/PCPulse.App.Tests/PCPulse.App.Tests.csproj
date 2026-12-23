@@ -21,6 +21,11 @@
     <Compile Include="..\..\src\PCPulse.App\Charts\ChartPlot.cs" Link="App\ChartPlot.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\UsageLevel.cs" Link="App\UsageLevel.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardText.cs" Link="App\CardText.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\CardContent.cs" Link="App\CardContent.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PCPulse.Monitoring\PCPulse.Monitoring.csproj" />
   </ItemGroup>
 
   <ItemGroup>

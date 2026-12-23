@@ -15,6 +15,13 @@ public static class CardText
             ? (megahertz / 1000).ToString("0.00", CultureInfo.InvariantCulture) + " GHz"
             : string.Empty;
 
+    /// <summary>Memory in use out of the memory installed, as Task Manager shows it: <c>22.8 / 63.7 GB</c>.</summary>
+    public static string MemoryInUse(ulong usedBytes, ulong totalBytes)
+    {
+        const double Gigabyte = 1024d * 1024 * 1024;
+        return string.Format(CultureInfo.InvariantCulture, "{0:0.0} / {1:0.0} GB", usedBytes / Gigabyte, totalBytes / Gigabyte);
+    }
+
     /// <summary>The minute's average and peak of a percentage, such as <c>Avg 24% · Peak 54%</c>.</summary>
     public static string PercentStats(IReadOnlyList<float> samples)
     {

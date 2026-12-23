@@ -7,11 +7,13 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 4 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
-fills its own display with no border or title bar. Its CPU card is live: the
-reading, the speed, a chart of the last minute with a labelled scale, and the
-minute's average and peak; the card blinks while the CPU is at 85% or more. The
-other cards are still empty. A tray icon (Open, Quit) shows live CPU and memory
+**Status:** step 5 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+fills its own display with no border or title bar. Its CPU, Memory, GPU, Disk
+and Network cards are live: the reading, a chart of the last minute with a
+labelled scale, and the minute's average and peak. A card blinks while its
+reading is at 85% or more. The Disk card shows the disk Windows is on and the
+Network card all adapters together, until the settings window offers a choice.
+The Temperatures card and the Progressive Day panel are still empty. A tray icon (Open, Quit) shows live CPU and memory
 use in its tooltip. Only one copy runs at a time; closing the dashboard (Alt+F4)
 keeps PC Pulse in the tray.
 

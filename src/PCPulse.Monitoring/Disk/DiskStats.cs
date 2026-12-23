@@ -151,6 +151,40 @@ public sealed class DiskStats : PerformanceCounterSourceBase, IDisposable
     public DiskHistory GetHistory(int diskIndex) =>
         IsValid(diskIndex) ? _disks[diskIndex].History : EmptyHistory;
 
+    /// <summary>
+    /// Returns the index of the disk that holds <paramref name="driveLetter"/> (such as <c>C:</c>
+    /// or <c>C:\</c>), or -1 if no disk does.
+    /// </summary>
+    public int GetDiskIndex(string driveLetter)
+    {
+        var names = new string[_disks.Count];
+        for (var i = 0; i < names.Length; i++)
+        {
+            names[i] = _disks[i].InstanceName;
+        }
+
+        return FindDiskIndex(names, driveLetter);
+    }
+
+    internal static int FindDiskIndex(IReadOnlyList<string> instanceNames, string driveLetter)
+    {
+        if (driveLetter.Length < 2 || !char.IsAsciiLetter(driveLetter[0]) || driveLetter[1] != ':')
+        {
+            return -1;
+        }
+
+        var wanted = driveLetter[..2].ToUpperInvariant();
+        for (var i = 0; i < instanceNames.Count; i++)
+        {
+            if (DiskVolumes.GetDriveLetters(instanceNames[i]).Contains(wanted))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     public int GetPrevDiskIndex(int diskIndex) =>
         _disks.Count == 0 ? 0 : diskIndex <= 0 || diskIndex >= _disks.Count ? _disks.Count - 1 : diskIndex - 1;
 

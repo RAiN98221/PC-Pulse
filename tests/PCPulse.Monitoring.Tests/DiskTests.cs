@@ -42,6 +42,20 @@ public class DiskTests
     }
 
     [TestMethod]
+    public void ADiskIsFoundByADriveLetterItHolds()
+    {
+        string[] disks = ["0 D: E: F:", "1 C:", "2"];
+
+        Assert.AreEqual(1, DiskStats.FindDiskIndex(disks, "C:"));
+        Assert.AreEqual(1, DiskStats.FindDiskIndex(disks, @"c:\"));
+        Assert.AreEqual(0, DiskStats.FindDiskIndex(disks, "E:"));
+        Assert.AreEqual(-1, DiskStats.FindDiskIndex(disks, "Z:"));
+        Assert.AreEqual(-1, DiskStats.FindDiskIndex(disks, "C"));
+        Assert.AreEqual(-1, DiskStats.FindDiskIndex(disks, string.Empty));
+        Assert.AreEqual(-1, DiskStats.FindDiskIndex([], "C:"));
+    }
+
+    [TestMethod]
     public void DisksAreOrderedByNumber()
     {
         string[] names = ["10 E:", "2 D:", "0 C:", "unnumbered", "1"];

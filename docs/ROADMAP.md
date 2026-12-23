@@ -14,7 +14,7 @@ monitor id `HJP7000`) running at 1920×1080.
 | 2 ✅ | Monitoring library: CPU, memory, GPU, disk, network and battery collectors adapted from PowerToys (MIT) | — |
 | 3 ✅ | **Kiosk window**: borderless full screen on the 7" display, found by monitor id; reopens there, waits while it is unplugged and returns when it is plugged back in. Dark and light theme colours. The layout is drawn at 1920×1080 and scaled to the screen. | PC Pulse fills the 7" screen with empty card outlines. Unplug and replug the screen: it comes back there. |
 | 4 ✅ | **Chart + CPU card**: one chart control for every page (smooth line, shaded area, end dot, labelled scale, grid lines). The CPU card with live usage, Avg / Peak, and the high-load blink. | A live CPU card that matches the mockup; it blinks under heavy load. |
-| 5 | **Memory, GPU, Disk and Network cards** | All five usage cards update live. |
+| 5 ✅ | **Memory, GPU, Disk and Network cards** | All five usage cards update live. |
 | 6 | **Temperatures without administrator rights**: GPU (NVIDIA driver) and the NVMe drive (storage temperature query); colour follows temperature; other sensors shown as unavailable. | GPU and Disk 1 temperatures appear and change colour as they warm up. |
 | 7 | **Detail pages: navigation + CPU page**. Tap a card to open its page, back arrow to return; the big-graph page layout. | The CPU page with the large graph, per-core bars and top processes. |
 | 8 | **Memory and GPU pages** | Both pages are live. |
@@ -39,7 +39,7 @@ still worth doing on the real display.
 - **Monitoring before the clock.** The collectors already exist. The clock is a
   port that needs parity tests (step 10) before its UI (step 11).
 - **Settings late.** Until step 13 everything runs on defaults (9–17 schedule,
-  first network adapter, system theme), which keeps earlier steps small.
+  the Windows disk, all network adapters, system theme), which keeps earlier steps small.
 - **World clocks after Settings.** They need the panel (step 11) to sit in and
   the settings window (step 13) to choose time zones in.
 - **Administrator sensors last.** The one open decision lives there.

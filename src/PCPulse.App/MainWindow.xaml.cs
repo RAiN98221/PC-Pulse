@@ -24,6 +24,9 @@ public sealed partial class MainWindow : Window
     private const int WindowedWidth = 1280;
     private const int WindowedHeight = 720;
 
+    /// <summary>What the dashboard's cards show.</summary>
+    private static readonly Metric[] CardMetrics = [Metric.Cpu, Metric.Memory, Metric.Gpu, Metric.Disk, Metric.Network];
+
     private readonly KioskOptions _options;
     private readonly SystemMonitor _monitor;
     private readonly List<IDisposable> _sampling = [];
@@ -129,7 +132,11 @@ public sealed partial class MainWindow : Window
     {
         if (on && _sampling.Count == 0)
         {
-            _sampling.Add(_monitor.Subscribe(Metric.Cpu));
+            foreach (var metric in CardMetrics)
+            {
+                _sampling.Add(_monitor.Subscribe(metric));
+            }
+
             UpdateCards();
         }
         else if (!on)
@@ -151,7 +158,44 @@ public sealed partial class MainWindow : Window
 
         if (_monitor.Cpu is { } cpu)
         {
-            CpuCard.ShowPercent(cpu.Usage * 100, CardText.Speed(cpu.Speed), cpu.History.Snapshot());
+            CpuCard.Show(CardContent.Percent("CPU", cpu.Usage * 100, CardText.Speed(cpu.Speed), cpu.History.Snapshot()));
+        }
+
+        if (_monitor.Memory is { } memory)
+        {
+            MemoryCard.Show(CardContent.Percent("Memory", memory.Usage * 100, CardText.MemoryInUse(memory.Used, memory.Total), memory.History.Snapshot()));
+        }
+
+        if (_monitor.Gpu is { } gpu)
+        {
+            // The first adapter; PCs with several get a choice on the GPU page.
+            GpuCard.Show(gpu.Count > 0
+                ? CardContent.Percent("GPU", gpu.GetUsage(0) * 100, gpu.GetDisplayInfo(0).ShortName, gpu.GetHistory(0))
+                : CardContent.Unavailable("GPU", "No GPU found"));
+        }
+
+        if (_monitor.Disk is { } disks)
+        {
+            if (disks.Count > 0)
+            {
+                // The disk Windows is on, until the settings window offers a choice.
+                var disk = Math.Max(0, disks.GetDiskIndex(Path.GetPathRoot(Environment.SystemDirectory) ?? string.Empty));
+                var name = DiskVolumes.GetDisplayName(disks.GetInstanceName(disk));
+                DiskCard.Title = name;
+                DiskCard.Show(CardContent.Percent(name + " active time", disks.GetUsage(disk).ActiveTime * 100, "Active time", disks.GetHistory(disk).ActiveTime.Snapshot()));
+            }
+            else
+            {
+                DiskCard.Show(CardContent.Unavailable("Disk", "No disk found"));
+            }
+        }
+
+        if (_monitor.Network is { } network)
+        {
+            // All adapters together, until the settings window offers a choice.
+            var usage = network.GetNetworkUsage(0);
+            var history = network.GetHistory(0);
+            NetworkCard.Show(CardContent.Rates("Network", usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), usage.Usage * 100));
         }
     }
 

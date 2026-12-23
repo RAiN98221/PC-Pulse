@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using PCPulse.Charts;
 using Windows.UI.ViewManagement;
 
 namespace PCPulse.Dashboard;
@@ -60,28 +59,18 @@ public sealed partial class MetricCard : UserControl
         set => SetValue(SecondStrokeProperty, value);
     }
 
-    /// <summary>
-    /// Shows a percentage reading: the value, a detail at the top right, and the last minute of
-    /// samples with their average and peak.
-    /// </summary>
-    public void ShowPercent(double percent, string detail, IReadOnlyList<float> history)
+    /// <summary>Shows a new sample.</summary>
+    public void Show(CardContent content)
     {
-        var peak = 0f;
-        foreach (var sample in history)
+        Reading.Text = content.Reading;
+        Detail.Text = content.Detail;
+        Span = content.Span;
+        Stats.Text = content.Stats;
+        Chart.Show(content.Series, content.Axis);
+        AutomationProperties.SetName(this, content.Description);
+        if (content.Level != _level)
         {
-            peak = Math.Max(peak, sample);
-        }
-
-        Reading.Text = CardText.Percent(percent);
-        Detail.Text = detail;
-        Stats.Text = CardText.PercentStats(history);
-        Chart.Show(new[] { history }, ChartScale.ForCard(peak, percent: true));
-
-        var level = UsageLevels.ForPercent(percent);
-        AutomationProperties.SetName(this, CardText.PercentDescription(Title, percent, level));
-        if (level != _level)
-        {
-            _level = level;
+            _level = content.Level;
             ApplyLevel();
         }
     }
