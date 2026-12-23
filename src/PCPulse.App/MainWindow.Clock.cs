@@ -7,15 +7,25 @@ using PCPulse.ProgressiveDay;
 
 namespace PCPulse;
 
-/// <summary>The Progressive Day clock: redrawn once a second, just after the second begins.</summary>
+/// <summary>
+/// The Progressive Day clock: redrawn once a second, just after the second begins. The same beat
+/// watches for alarms, also while the dashboard is hidden.
+/// </summary>
 public sealed partial class MainWindow
 {
+    private readonly AlarmWatcher _alarms = new();
     private DispatcherQueueTimer? _clockTimer;
     private ProgressClock _progressClock = new(TimeZoneInfo.Local);
     private long _clockOffset;
 
     // Whether Workday was pressed to look at the finished shift while the day shows after work.
     private bool _peekWorkday;
+
+    // When the alarm that is ringing was set for; it rings until it is dismissed or another takes its place.
+    private long? _ringing;
+
+    /// <summary>Raised when an alarm rings, with its time in words such as <c>3:00 PM</c>.</summary>
+    public event EventHandler<string>? AlarmRang;
 
     /// <summary>The time the clock shows, in milliseconds since 1970 UTC: the real time unless one was given to start from.</summary>
     private long ClockNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _clockOffset;
@@ -30,23 +40,33 @@ public sealed partial class MainWindow
         _clockTimer.IsRepeating = false;
         _clockTimer.Tick += (_, _) =>
         {
-            ShowClock();
+            try
+            {
+                CheckAlarms();
+
+                // Nothing is drawn while the dashboard is hidden.
+                if (AppWindow.IsVisible)
+                {
+                    ShowClock();
+                }
+            }
+            catch (Exception ex)
+            {
+                // A failure in a timer ends the app without reaching the handler that writes crash.log.
+                CrashLog.Write(ex);
+                throw;
+            }
+
             WaitForNextSecond();
         };
 
         ProgressDay.ModeRequested += (_, mode) => ChooseClockMode(mode);
+        ProgressDay.DetailsRequested += (_, _) => Open(DashboardView.Clock);
+        ProgressDay.AlarmDismissed += (_, _) => DismissAlarm();
         SystemEvents.TimeChanged += OnTimeChanged;
+        CheckAlarms();
         ShowClock();
-    }
-
-    private void RunClock(bool run)
-    {
-        _clockTimer?.Stop();
-        if (run)
-        {
-            ShowClock();
-            WaitForNextSecond();
-        }
+        WaitForNextSecond();
     }
 
     private void StopClock()
@@ -65,15 +85,56 @@ public sealed partial class MainWindow
         }
     }
 
-    private void ShowClock(bool zoom = false)
+    private void CheckAlarms()
     {
-        if (_view != DashboardView.Overview)
+        if (_alarms.Check(_progressClock, _settings.Clock.AlarmTimes, ClockNow) is not { } time)
         {
             return;
         }
 
+        _ringing = time;
+        if (!_simulation.Mute)
+        {
+            AlarmPlayer.Play(AlarmSounds.Find(_settings.Clock.AlarmSound));
+        }
+
+        // The banner and its Dismiss are on the overview, so a page gives way to it.
+        if (_view != DashboardView.Overview)
+        {
+            Open(DashboardView.Overview);
+        }
+        else
+        {
+            ShowClock();
+        }
+
+        // Enter or Space dismisses it, as in the extension.
+        DispatcherQueue.TryEnqueue(ProgressDay.FocusDismiss);
+
+        AlarmRang?.Invoke(this, _progressClock.FormatTime(time, _settings.Clock.Hour12));
+    }
+
+    private void DismissAlarm()
+    {
+        _ringing = null;
+        ShowClock();
+        ProgressDay.TakeFocus();
+    }
+
+    private void ShowClock(bool zoom = false)
+    {
         var now = ClockNow;
         var settings = _settings.Clock;
+        if (_view == DashboardView.Clock)
+        {
+            _clockPage?.Show(ClockPageContent.From(_progressClock, now, settings, _ringing), now);
+            return;
+        }
+
+        if (_view != DashboardView.Overview)
+        {
+            return;
+        }
 
         // Looking at the finished shift ends when the next shift begins and the day no longer takes over.
         if (_peekWorkday && _progressClock.AutoDayReason(now, settings.Mode, settings.EffectiveSchedule, settings.AutoDay) is null)
@@ -81,7 +142,8 @@ public sealed partial class MainWindow
             _peekWorkday = false;
         }
 
-        ProgressDay.Show(PanelContent.From(_progressClock, now, settings, _peekWorkday), now, zoom);
+        var alarm = _ringing is { } rang ? AlarmContent.From(_progressClock, rang, settings.Hour12) : null;
+        ProgressDay.Show(PanelContent.From(_progressClock, now, settings, _peekWorkday), now, zoom, alarm);
     }
 
     private void ChooseClockMode(ClockMode mode)

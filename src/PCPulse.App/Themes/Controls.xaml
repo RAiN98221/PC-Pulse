@@ -64,6 +64,16 @@
         <Setter Property="FontSize" Value="28" />
     </Style>
 
+    <!-- Progressive Day's lettering: narrow, bold capitals, as on the browser extension. Bahnschrift
+         sits a little higher in its line here than in a browser, so each use is nudged down to match. -->
+    <Style x:Key="PulseNarrowTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Bahnschrift" />
+        <Setter Property="FontStretch" Value="SemiCondensed" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
+        <Setter Property="TextLineBounds" Value="Full" />
+    </Style>
+
     <!-- A box on a detail page. -->
     <Style x:Key="PulsePageCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource PulseCardBackgroundBrush}" />

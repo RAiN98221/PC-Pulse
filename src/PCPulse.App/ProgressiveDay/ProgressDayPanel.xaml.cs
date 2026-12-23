@@ -1,11 +1,9 @@
-using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using PCPulse.Clock;
-using Windows.UI.ViewManagement;
 using VirtualKey = Windows.System.VirtualKey;
 
 namespace PCPulse.ProgressiveDay;
@@ -13,42 +11,40 @@ namespace PCPulse.ProgressiveDay;
 /// <summary>
 /// The Progressive Day panel at the top of the dashboard: how far through the day or the shift
 /// it is, the clock, and the timeline, as the Progressive Day browser extension shows them.
+/// While an alarm rings, its banner takes the header's place until it is dismissed.
 /// </summary>
 public sealed partial class ProgressDayPanel : UserControl
 {
-    private const double ZoomMilliseconds = 420;
-
-    private static readonly UISettings UserSettings = new();
-
-    private readonly Stopwatch _zoomClock = new();
     private PanelContent? _content;
-    private long _now;
-    private (double From, double To)? _shown;
-    private (double From, double To)? _zoomFrom;
-    private bool _zooming;
+    private AlarmContent? _alarm;
     private bool _showing;
 
     public ProgressDayPanel()
     {
         InitializeComponent();
         SizeChanged += (_, e) => Canvas.SetLeft(Key, e.NewSize.Width - 2 - 24 - Key.Width);
-        ActualThemeChanged += (_, _) => Redraw();
-        Unloaded += (_, _) => StopZoom();
+        ActualThemeChanged += (_, _) => DrawKey();
         KeyDown += OnKeyDown;
     }
 
     /// <summary>Raised when Day or Workday is pressed.</summary>
     public event EventHandler<ClockMode>? ModeRequested;
 
+    /// <summary>Raised when the reading or the timeline is pressed, to open the Progressive Day page.</summary>
+    public event EventHandler? DetailsRequested;
+
+    /// <summary>Raised when the ringing alarm's Dismiss is pressed.</summary>
+    public event EventHandler? AlarmDismissed;
+
     private bool IsLight => ActualTheme == ElementTheme.Light;
 
     /// <summary>Shows the panel as it is at one moment.</summary>
     /// <param name="now">That moment, in milliseconds since 1970 UTC; it sets the beat of the blink.</param>
     /// <param name="zoom">Whether the timeline moves over to its new range; for a change of mode.</param>
-    public void Show(PanelContent content, long now, bool zoom = false)
+    /// <param name="alarm">The alarm that is ringing, if one is.</param>
+    public void Show(PanelContent content, long now, bool zoom = false, AlarmContent? alarm = null)
     {
         _content = content;
-        _now = now;
 
         // Not a press of Day or Workday: the switch is being set to what is showing.
         _showing = true;
@@ -56,83 +52,51 @@ public sealed partial class ProgressDayPanel : UserControl
         WorkdayMode.IsChecked = !content.IsDay;
         _showing = false;
 
-        PercentGroup.Visibility = content.ShowPercent ? Visibility.Visible : Visibility.Collapsed;
-        PercentDigits.Text = content.PercentDigits;
-        PercentDigits.Description = $"{content.Percent}% {content.Unit}";
-        Unit.Text = content.Unit.ToUpperInvariant().Replace(' ', '\n');
-        TagChip.Visibility = content.Tag.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        // Shown in capitals; a screen reader gets the words as written.
-        TagText.Text = content.Tag.ToUpperInvariant();
-        AutomationProperties.SetName(TagText, content.Tag);
-        StateText.Visibility = content.ShowPercent ? Visibility.Collapsed : Visibility.Visible;
-        StateText.Text = content.State.ToUpperInvariant();
-        AutomationProperties.SetName(StateText, content.State);
-
-        ClockDigits.Text = content.ClockDigits;
-        ClockDigits.Description = content.ClockText;
-        SecondDigits.Text = content.SecondDigits;
-        Meridiem.Visibility = content.Hour12 ? Visibility.Visible : Visibility.Collapsed;
-        VisualStateManager.GoToState(this, content.IsAfternoon ? "Afternoon" : "Morning", useTransitions: false);
-
-        // The timeline zooms only from a range that overlaps the new one, as the extension does.
-        if (zoom && _shown is { } from && content.Range is { } to && from.From < to.End && to.Start < from.To && UserSettings.AnimationsEnabled)
+        Reading.Show(content, now, zoom, alarming: alarm is not null);
+        KeyButton.Visibility = Reading.HasTimeline ? Visibility.Visible : Visibility.Collapsed;
+        if (!Reading.HasTimeline)
         {
-            _zoomFrom = from;
-            _zoomClock.Restart();
-            if (!_zooming)
-            {
-                _zooming = true;
-                CompositionTarget.Rendering += OnFrame;
-            }
-        }
-
-        var hasTimeline = content.Range is not null;
-        Timeline.Visibility = hasTimeline ? Visibility.Visible : Visibility.Collapsed;
-        KeyButton.Visibility = hasTimeline ? Visibility.Visible : Visibility.Collapsed;
-        if (!hasTimeline)
-        {
-            StopZoom();
-            _shown = null;
             ShowKey(false);
         }
 
-        DrawTimeline();
+        ShowAlarm(alarm);
         DrawKey();
     }
 
-    private void Redraw()
+    /// <summary>Moves the keyboard to the reading, which opens the Progressive Day page; for the way back from it.</summary>
+    public void TakeFocus() => DetailsButton.Focus(FocusState.Programmatic);
+
+    /// <summary>Moves the keyboard to the ringing alarm's Dismiss.</summary>
+    public void FocusDismiss()
     {
-        if (_content is not null)
+        if (_alarm is not null)
         {
-            DrawTimeline();
-            DrawKey();
+            DismissButton.Focus(FocusState.Programmatic);
         }
     }
 
-    private void DrawTimeline()
+    private void ShowAlarm(AlarmContent? alarm)
     {
-        if (_content is not { Range: { } target } content)
+        if (alarm == _alarm)
         {
             return;
         }
 
-        (double From, double To) range = (target.Start, target.End);
-        if (_zoomFrom is { } from)
+        _alarm = alarm;
+        Header.Visibility = alarm is null ? Visibility.Visible : Visibility.Collapsed;
+        AlarmBanner.Visibility = alarm is null ? Visibility.Collapsed : Visibility.Visible;
+        if (alarm is null)
         {
-            var progress = _zoomClock.Elapsed.TotalMilliseconds / ZoomMilliseconds;
-            if (progress < 1)
-            {
-                var eased = Ease(Math.Max(0, progress));
-                range = (from.From + ((range.From - from.From) * eased), from.To + ((range.To - from.To) * eased));
-            }
-            else
-            {
-                StopZoom();
-            }
+            return;
         }
 
-        _shown = range;
-        Timeline.Show(content.Timeline(range.From, range.To, dark: !IsLight), PanelPalette.For(IsLight), content.MeterLabel, content.Percent, _now);
+        // The header's key can't be reached while the banner is in its place.
+        ShowKey(false);
+        AlarmDigits.Text = alarm.Digits;
+        AlarmMeridiem.Visibility = alarm.Hour12 ? Visibility.Visible : Visibility.Collapsed;
+        VisualStateManager.GoToState(this, alarm.IsAfternoon ? "AlarmAfternoon" : "AlarmMorning", useTransitions: false);
+        AutomationProperties.SetName(AlarmTitle, alarm.Announcement);
+        FrameworkElementAutomationPeer.FromElement(AlarmTitle)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void DrawKey()
@@ -163,18 +127,6 @@ public sealed partial class ProgressDayPanel : UserControl
         KeyShiftEnds.Visibility = workday;
     }
 
-    private void OnFrame(object? sender, object e) => DrawTimeline();
-
-    private void StopZoom()
-    {
-        _zoomFrom = null;
-        if (_zooming)
-        {
-            _zooming = false;
-            CompositionTarget.Rendering -= OnFrame;
-        }
-    }
-
     private void ShowKey(bool open)
     {
         KeyButton.IsChecked = open;
@@ -196,6 +148,14 @@ public sealed partial class ProgressDayPanel : UserControl
 
     private void OnKeyToggled(object sender, RoutedEventArgs e) => ShowKey(KeyButton.IsChecked == true);
 
+    private void OnDetails(object sender, RoutedEventArgs e)
+    {
+        ShowKey(false);
+        DetailsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnDismiss(object sender, RoutedEventArgs e) => AlarmDismissed?.Invoke(this, EventArgs.Empty);
+
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Escape && Key.Visibility == Visibility.Visible)
@@ -205,7 +165,4 @@ public sealed partial class ProgressDayPanel : UserControl
             e.Handled = true;
         }
     }
-
-    // Slow, fast, slow: the extension's ease for the zoom.
-    private static double Ease(double t) => t < 0.5 ? 4 * t * t * t : 1 - (Math.Pow((-2 * t) + 2, 3) / 2);
 }

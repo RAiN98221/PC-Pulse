@@ -93,7 +93,7 @@ public sealed partial class MainWindow : Window
             if (args.DidVisibilityChange)
             {
                 SetSampling(sender.IsVisible && !_quitting);
-                RunClock(sender.IsVisible && !_quitting);
+                ShowClock();
             }
         };
 
@@ -104,6 +104,9 @@ public sealed partial class MainWindow : Window
         _displaysSettled.Tick += (_, _) => OnDisplaysChanged();
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
+
+    /// <summary>Gets whether the dashboard is on screen, not closed to the notification area.</summary>
+    public bool IsShowing => AppWindow.IsVisible;
 
     private bool IsFullScreen => AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
 

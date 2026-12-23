@@ -77,7 +77,6 @@ public sealed record PanelContent(
         };
 
         var local = clock.ToLocal(now);
-        var hour = settings.Hour12 ? (local.Hour % 12 == 0 ? 12 : local.Hour % 12).ToString(CultureInfo.InvariantCulture).PadLeft(2) : Two(local.Hour);
         var clockText = clock.FormatTime(now, settings.Hour12);
         TimeRange? range = day ? new(today.Start, today.End)
             : work!.Shift is { } shift ? new TimeRange(shift.Start, shift.End)
@@ -96,7 +95,7 @@ public sealed record PanelContent(
             tag,
             state,
             work?.State == WorkdayState.Setup,
-            hour + Two(local.Minute),
+            TimeDigits(local, settings.Hour12),
             Two(local.Second),
             settings.Hour12,
             local.Hour >= 12,
@@ -129,6 +128,10 @@ public sealed record PanelContent(
     /// </summary>
     public TimelineContent Timeline(double from, double to, bool dark) =>
         TimelineContent.Create(_clock, _now, from, to, IsDay, _pause, _shifts, _alarmTimes, dark);
+
+    /// <summary>A time on four digits. A 12-hour clock leaves the first dark before 10, as a space.</summary>
+    internal static string TimeDigits(DateTime local, bool hour12) =>
+        (hour12 ? (local.Hour % 12 == 0 ? 12 : local.Hour % 12).ToString(CultureInfo.InvariantCulture).PadLeft(2) : Two(local.Hour)) + Two(local.Minute);
 
     private static string Two(int value) => value.ToString("00", CultureInfo.InvariantCulture);
 }

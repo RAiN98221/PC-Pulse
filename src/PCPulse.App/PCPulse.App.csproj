@@ -40,6 +40,7 @@
   <ItemGroup>
     <Content Include="Assets\PCPulse.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PCPulse.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

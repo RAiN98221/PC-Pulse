@@ -40,6 +40,15 @@ public partial class App : Application
         _tray = new Tray(ShowMainWindow, Quit);
         _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
 
+        // With the dashboard closed to the notification area, an alarm shows as a notification instead.
+        _window.AlarmRang += (_, time) =>
+        {
+            if (!_window.IsShowing)
+            {
+                _tray?.Notify("Alarm", time);
+            }
+        };
+
         // The tray tooltip always shows CPU and memory, so those two are always sampled.
         _monitor.Sampled += (_, _) => _dispatcher.TryEnqueue(UpdateTrayToolTip);
         _subscriptions.Add(_monitor.Subscribe(Metric.Cpu));

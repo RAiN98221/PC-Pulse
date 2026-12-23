@@ -310,8 +310,11 @@ public sealed class ProgressClock(TimeZoneInfo zone)
         return value - floor >= 0.5 ? floor + 1 : floor;
     }
 
-    /// <summary>Work time passed from <paramref name="from"/> by <paramref name="time"/>, leaving out the pause.</summary>
-    private static double WorkedBy(double time, double from, double to, TimeRange? pause)
+    /// <summary>
+    /// Work time passed by <paramref name="time"/> in a shift from <paramref name="from"/> to
+    /// <paramref name="to"/>, in milliseconds, leaving out the pause.
+    /// </summary>
+    public static double WorkedBy(double time, double from, double to, TimeRange? pause)
     {
         var clamped = Math.Min(to, Math.Max(from, time));
         var paused = pause is { } range ? Math.Max(0, Math.Min(clamped, range.End) - range.Start) : 0;

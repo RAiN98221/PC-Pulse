@@ -2,11 +2,13 @@
 .SYNOPSIS
 Smoke-tests a built PCPulse.exe: it starts, fills its display with no border
 (or opens a window with -Windowed), shows its tray icon, the Progressive Day panel
-shows a reading and the time, its Day / Workday switch is saved and its key opens,
-each card opens its page
+shows a reading and the time, its Day / Workday switch is saved, its key opens and
+its reading opens the Progressive Day page, each card opens its page
 and the back button returns, the Disk page steps to the next disk, the Network
 page's choice of default adapter is saved, closing hides the window, and a second
-launch exits and shows the first copy.
+launch exits and shows the first copy. Then PC Pulse is started once more with its
+clock set just before an alarm: the alarm rings (without its sound) over an open
+page, shows on the Progressive Day page, and is dismissed.
 
 .DESCRIPTION
 Only the app's own window is captured (PrintWindow), never the desktop; that
@@ -151,13 +153,23 @@ $day = Find-Element $radioType 'Day'
 if ($day) { $day.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
 Check 'Day shows the day again and is saved' ($null -ne (Find-Text '*% of today') -and (Get-ClockMode) -eq 'Day')
 
-# A card opens its page, and the page's back button returns to the dashboard.
+# The reading opens the Progressive Day page, and its back button returns.
 function Find-Button($like) {
     $isButton = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
     [Windows.Automation.AutomationElement]::FromHandle($win).FindAll([Windows.Automation.TreeScope]::Descendants, $isButton) |
         Where-Object { $_.Current.Name -like $like } | Select-Object -First 1
 }
 function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
+$details = Find-Button 'Open Progressive Day details'
+if ($details) { Press $details }
+$workHeading = Find-Text 'Workday · *'
+Check "the reading opens the Progressive Day page ('$($workHeading.Current.Name)')" ($null -ne $details -and $null -ne $workHeading -and $null -ne (Find-Text 'Day · 2? hours') -and $null -ne (Find-Button 'Back to dashboard'))
+Check 'the page shows the workday, the day and today''s figures' ($null -ne (Find-Element $barType 'Workday progress') -and $null -ne (Find-Element $barType 'Day progress') -and $null -ne (Find-Text 'Next alarm') -and $null -ne (Find-Text 'No alarms set'))
+$back = Find-Button 'Back to dashboard'
+if ($back) { Press $back }
+Check 'back returns from the Progressive Day page' ($null -ne $back -and $null -ne (Find-Button 'Open Progressive Day details') -and $null -eq (Find-Button 'Back to dashboard'))
+
+# A card opens its page, and the page's back button returns to the dashboard.
 foreach ($card in 'CPU', 'Memory', 'GPU', 'Disk', 'Network', 'Temperatures') {
     $opener = Find-Button "$card*Open details"
     if ($opener) { Press $opener }
@@ -229,4 +241,39 @@ Check 'second launch shows the hidden window' ([W]::IsWindowVisible($win))
 Check 'still one PCPulse process' (@(Get-Process PCPulse).Count -eq 1)
 
 Stop-Process -Id $id
+(Get-Process -Id $id -ErrorAction SilentlyContinue)?.WaitForExit(5000) | Out-Null
+
+# An alarm: PC Pulse is started with its clock a few seconds before one, and without its sound.
+'{ "clock": { "alarmTimes": ["15:00"] } }' | Set-Content $settingsFile
+$alarmArgs = @('--mute', '--clock-time', ((Get-Date).ToString('yyyy-MM-dd') + 'T14:59:50'), '--settings', ('"{0}"' -f $settingsFile))
+if ($Windowed) { $alarmArgs += '--windowed' }
+if ($Display) { $alarmArgs += '--display', $Display }
+$main = Start-Process $Exe -ArgumentList $alarmArgs -PassThru
+$id = [uint]$main.Id
+$clock = [Diagnostics.Stopwatch]::StartNew()
+do {
+    Start-Sleep -Milliseconds 250
+    $win = [W]::Find($id, 'WinUIDesktopWin32WindowClass')
+} until (($win -ne [IntPtr]::Zero -and [W]::IsWindowVisible($win)) -or $clock.Elapsed.TotalSeconds -gt 15 -or $main.HasExited)
+Start-Sleep -Milliseconds 500
+$opener = Find-Button 'CPU*Open details'
+if ($opener) { Press $opener }
+$onPage = $null -ne (Find-Button 'Back to dashboard')
+$waited = [Diagnostics.Stopwatch]::StartNew()
+do { Start-Sleep -Milliseconds 500; $dismiss = Find-Button 'Dismiss' } until ($dismiss -or $waited.Elapsed.TotalSeconds -gt 25 -or $main.HasExited)
+"alarm showed {0:N1} s after starting" -f $clock.Elapsed.TotalSeconds | Write-Output
+Check 'an alarm rings and takes the dashboard back from a page' ($onPage -and $null -ne $dismiss -and $null -eq (Find-Button 'Back to dashboard'))
+$banner = Find-Text 'Alarm · *'
+Check "its banner names the alarm ('$($banner.Current.Name)') in place of Day / Workday" ($null -ne $banner -and $banner.Current.Name -eq 'Alarm · 3:00 PM' -and $null -eq (Find-Element $radioType 'Workday'))
+$details = Find-Button 'Open Progressive Day details'
+if ($details) { Press $details }
+Check 'the Progressive Day page shows it ringing' ($null -ne (Find-Text 'Ringing now') -and $null -eq (Find-Text 'Next alarm'))
+$back = Find-Button 'Back to dashboard'
+if ($back) { Press $back }
+$dismiss = Find-Button 'Dismiss'
+if ($dismiss) { Press $dismiss }
+Check 'Dismiss puts the header back' ($null -ne $dismiss -and $null -eq (Find-Button 'Dismiss') -and $null -eq (Find-Text 'Alarm · *') -and $null -ne (Find-Element $radioType 'Workday'))
+Check 'still running after the alarm' (-not $main.HasExited)
+Remove-Item $settingsFile -ErrorAction SilentlyContinue
+if (-not $main.HasExited) { Stop-Process -Id $id }
 $results

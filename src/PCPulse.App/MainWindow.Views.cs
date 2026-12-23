@@ -29,6 +29,7 @@ public sealed partial class MainWindow
     private DiskPage? _diskPage;
     private NetworkPage? _networkPage;
     private TemperaturesPage? _temperaturesPage;
+    private ClockPage? _clockPage;
 
     // Which disk and network their pages show. A page opens on the one its card shows, which
     // is what None stands for until the disks and networks have been listed.
@@ -49,6 +50,7 @@ public sealed partial class MainWindow
             DashboardView.Disk => _diskPage ??= CreateDiskPage(),
             DashboardView.Network => _networkPage ??= CreateNetworkPage(),
             DashboardView.Temperatures => _temperaturesPage ??= Created(new TemperaturesPage()),
+            DashboardView.Clock => _clockPage ??= Created(new ClockPage()),
             _ => null,
         };
         var from = _view;
@@ -194,6 +196,9 @@ public sealed partial class MainWindow
             case DashboardView.Temperatures:
                 TemperaturesCard.TakeFocus();
                 break;
+            case DashboardView.Clock:
+                ProgressDay.TakeFocus();
+                break;
         }
     }
 
@@ -255,6 +260,9 @@ public sealed partial class MainWindow
                 break;
             case DashboardView.Temperatures:
                 _temperaturesPage?.Show(TemperaturePageContent.From(sensors, WindowsDiskNumber(), LightTheme));
+                break;
+            case DashboardView.Clock:
+                // The clock keeps its own time.
                 break;
             default:
                 UpdateOverview(sensors);

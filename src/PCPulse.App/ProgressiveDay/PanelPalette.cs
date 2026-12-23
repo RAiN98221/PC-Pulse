@@ -87,14 +87,14 @@ internal sealed class PanelPalette
     /// <summary>The progress colour at a point of the bar, 0 to 1.</summary>
     public Brush Progress(double position) => Progress(ProgressClock.ProgressColor(position, !Light));
 
-    /// <summary>The bar's colours from start to end, for the key.</summary>
-    public Brush ProgressGradient()
+    /// <summary>The bar's colours from start to end: solid for the key, faint for the clock's backlight.</summary>
+    public Brush ProgressGradient(byte alpha = 255)
     {
         var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
         foreach (var stop in new[] { 0, 0.5, 1 })
         {
             var color = ProgressClock.ProgressColor(stop, !Light);
-            brush.GradientStops.Add(new GradientStop { Offset = stop, Color = Color.FromArgb(255, color.R, color.G, color.B) });
+            brush.GradientStops.Add(new GradientStop { Offset = stop, Color = Color.FromArgb(alpha, color.R, color.G, color.B) });
         }
 
         return brush;

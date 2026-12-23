@@ -18,6 +18,9 @@ public sealed record ClockSettings
     /// <summary>Gets the daily alarms, as <c>HH:MM</c> times.</summary>
     public IReadOnlyList<string> AlarmTimes { get; init; } = Array.Empty<string>();
 
+    /// <summary>Gets which sound an alarm rings with: <c>classic</c>, <c>chime</c>, <c>double</c> or <c>ping</c>.</summary>
+    public string AlarmSound { get; init; } = "classic";
+
     /// <summary>Gets whether Workday mode shows the whole day once the shift is over and on days off.</summary>
     public bool AutoDay { get; init; }
 
@@ -29,13 +32,16 @@ public sealed record ClockSettings
     public WorkSchedule EffectiveSchedule => Schedule ?? WorkSchedule.Suggested;
 
     /// <summary>Returns these settings with anything a hand-edited file left out filled in.</summary>
-    public ClockSettings Normalized() => AlarmTimes is null ? this with { AlarmTimes = Array.Empty<string>() } : this;
+    public ClockSettings Normalized() =>
+        AlarmTimes is null || AlarmSound is null
+            ? this with { AlarmTimes = AlarmTimes ?? Array.Empty<string>(), AlarmSound = AlarmSound ?? "classic" }
+            : this;
 
     public bool Equals(ClockSettings? other) =>
         other is not null
         && Mode == other.Mode && Hour12 == other.Hour12 && AutoDay == other.AutoDay
-        && Equals(Schedule, other.Schedule)
+        && Equals(Schedule, other.Schedule) && AlarmSound == other.AlarmSound
         && (AlarmTimes ?? Array.Empty<string>()).SequenceEqual(other.AlarmTimes ?? Array.Empty<string>());
 
-    public override int GetHashCode() => HashCode.Combine(Mode, Hour12, AutoDay, Schedule, AlarmTimes?.Count ?? 0);
+    public override int GetHashCode() => HashCode.Combine(Mode, Hour12, AutoDay, Schedule, AlarmSound, AlarmTimes?.Count ?? 0);
 }

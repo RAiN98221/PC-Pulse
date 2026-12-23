@@ -7,15 +7,23 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 11 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+**Status:** step 12 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Across its top is the
 Progressive Day panel: how far through the day or the working shift it is, on
 seven-segment digits, the time, and a timeline of 48 blocks that fill up as the
 time passes, with the block the present is in blinking. **Day** and **Workday**
 switch between the whole day and the shift (the choice is remembered), and
-**?** opens a key to the timeline's marks. Until the settings window exists
-(step 13) the shift is Monday to Friday, 9 to 5, unless the settings file says
-otherwise. Below the panel, the CPU, Memory, GPU, Disk
+**?** opens a key to the timeline's marks. A tap or click on the reading or the
+timeline opens the Progressive Day page: the workday and the day one above the
+other, and today's figures (time worked, the shift, the break, the next alarm, the
+next shift). Daily alarms ring with one of four sounds, played once: the panel's
+header gives way to an **ALARM** banner with the alarm's time, and the clock is lit
+from behind in the bar's colours until **Dismiss** is pressed. An alarm found up
+to five minutes late (the PC was asleep) still rings; an older one is passed
+over. If a card's page is open the dashboard comes back for the alarm, and if the
+dashboard is closed to the tray a Windows notification shows instead. Until the
+settings window exists (step 13) the shift is Monday to Friday, 9 to 5, and there
+are no alarms, unless the settings file says otherwise. Below the panel, the CPU, Memory, GPU, Disk
 and Network cards are live: the reading, a chart of the last minute with a
 labelled scale, and the minute's average and peak. A card blinks while its
 reading is at 85% or more. The Disk card shows the disk Windows is on. The Network
@@ -92,7 +100,7 @@ PCPulse.exe --display RTK2277    # another monitor, by hardware id
 PCPulse.exe --display primary    # the primary display
 PCPulse.exe --windowed           # an ordinary 1280×720 window
 PCPulse.exe --theme light        # light or dark; without it, follows Windows
-PCPulse.exe --page cpu           # open on a card's page: cpu, memory, gpu, disk, network or temperatures
+PCPulse.exe --page cpu           # open on a page: cpu, memory, gpu, disk, network, temperatures or clock
 ```
 
 The default network adapter and the Progressive Day clock's settings are
@@ -115,7 +123,8 @@ can only be changed in that file, with PC Pulse closed (Quit in the tray menu):
       "breakStart": "12:00",      // leave both out for no break
       "breakEnd": "13:00"
     },
-    "alarmTimes": ["10:30"]       // marked on the timeline; they ring from step 12
+    "alarmTimes": ["10:30", "15:00"], // daily alarms, on a 24-hour clock
+    "alarmSound": "classic"       // or "chime", "double", "ping"
   }
 }
 ```
@@ -141,6 +150,8 @@ clock at a local time; it runs on from there:
 
 ```powershell
 PCPulse.exe --clock-time 2026-06-17T12:20:00    # a Wednesday, during the lunch break above
+PCPulse.exe --clock-time 2026-06-17T14:59:50    # ten seconds before the 15:00 alarm above
+PCPulse.exe --clock-time 2026-06-17T14:59:50 --mute    # the same, without the alarm's sound
 ```
 
 To list the hardware ids of your monitors (the part after `DISPLAY\`):
@@ -185,7 +196,8 @@ your PC" the first time; choose **More info → Run anyway**.
 
 `src/PCPulse.Clock` is a C# port of `clock.mjs` from the Progressive Day
 browser extension: how far through the day or the working shift it is, the
-timeline's 48 blocks and its scale, alarms, and the wording of time left. It has
+timeline's 48 blocks and its scale, alarms, and the wording of time left. `AlarmWatcher`
+beside it decides when an alarm rings, as the extension's `alarms.mjs` does. It has
 no UI and takes the time zone as a parameter. To be sure it answers as the
 extension does, `tests/PCPulse.Clock.Tests/Parity` holds the extension's
 JavaScript, a script that runs it for a spread of moments, schedules and time
@@ -201,7 +213,8 @@ src/PCPulse.App/Kiosk/     finding the dashboard's display; command-line options
 src/PCPulse.App/Charts/    the line and bar charts, and their scale and curve maths
 src/PCPulse.App/Dashboard/ the dashboard's cards
 src/PCPulse.App/Pages/     the cards' detail pages
-src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline and key
+src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline, key and alarms
+src/PCPulse.App/Assets/Sounds/ the alarm sounds, from the Progressive Day extension
 src/PCPulse.App/Settings/  what is remembered between runs
 src/PCPulse.App/Diagnostics/ saving a picture of the dashboard, simulated readings
 src/PCPulse.App/Themes/    dark and light colours, shared styles

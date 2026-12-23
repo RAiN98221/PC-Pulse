@@ -41,6 +41,20 @@ public sealed class Tray : IDisposable
         _icon.ToolTipText = text.Length > 127 ? text[..127] : text;
     }
 
+    /// <summary>Shows a notification from the icon; for an alarm that rings while the dashboard is closed.</summary>
+    public void Notify(string title, string message)
+    {
+        try
+        {
+            // PC Pulse plays the alarm's own sound.
+            _icon.ShowNotification(title, message, NotificationIcon.Info, sound: false);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            CrashLog.Note("The alarm's notification couldn't be shown.", ex);
+        }
+    }
+
     public void Dispose()
     {
         _icon.Dispose();

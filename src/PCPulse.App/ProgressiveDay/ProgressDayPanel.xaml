@@ -8,16 +8,6 @@
     IsTabStop="False">
 
     <UserControl.Resources>
-        <!-- The panel's lettering: narrow, bold capitals, as on the Progressive Day extension. Bahnschrift
-             sits a little higher in its line here than in a browser, so each use is nudged down to match. -->
-        <Style x:Key="NarrowTextStyle" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Bahnschrift" />
-            <Setter Property="FontStretch" Value="SemiCondensed" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
-            <Setter Property="TextLineBounds" Value="Full" />
-        </Style>
-
         <!-- Day / Workday: the chosen one is filled in. -->
         <Style x:Key="ModeButtonStyle" TargetType="RadioButton">
             <Setter Property="MinWidth" Value="0" />
@@ -46,7 +36,7 @@
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
                             <TextBlock x:Name="Label" Text="{TemplateBinding Content}"
-                                       Style="{StaticResource NarrowTextStyle}" Foreground="{ThemeResource PulsePanelMutedBrush}"
+                                       Style="{StaticResource PulseNarrowTextStyle}" Foreground="{ThemeResource PulsePanelMutedBrush}"
                                        FontSize="24" CharacterSpacing="60" LineHeight="28.8" LineStackingStrategy="BlockLineHeight"
                                        Margin="0,2,0,-2" AutomationProperties.AccessibilityView="Raw" />
                         </Grid>
@@ -120,17 +110,80 @@
             <Setter Property="Foreground" Value="{ThemeResource PulsePanelTextBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+
+        <!-- The reading and the timeline are one button that opens the Progressive Day page. -->
+        <Style x:Key="ReadingButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-6" />
+            <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource PulsePanelInkBrush}" />
+            <Setter Property="FocusVisualSecondaryBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- No rounded corners here: they would cut off the ends of the scale and the clock's backlight. -->
+                        <Grid Background="Transparent">
+                            <ContentPresenter HorizontalContentAlignment="Stretch" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dismiss, on the alarm's banner: filled in, as the chosen mode is. -->
+        <Style x:Key="DismissButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="16,6" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-6" />
+            <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource PulsePanelInkBrush}" />
+            <Setter Property="FocusVisualSecondaryBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Face" Background="{ThemeResource PulsePanelInkBrush}"
+                              CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Face.Opacity" Value="0.9" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Face.Opacity" Value="0.75" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource PulseNarrowTextStyle}"
+                                       Foreground="{ThemeResource PulsePanelBackgroundBrush}"
+                                       FontSize="24" CharacterSpacing="60" LineHeight="28.8" LineStackingStrategy="BlockLineHeight"
+                                       Margin="0,2,0,-2" AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid x:Name="Root">
         <VisualStateManager.VisualStateGroups>
-            <!-- Which of AM and PM is lit. -->
-            <VisualStateGroup x:Name="MeridiemStates">
-                <VisualState x:Name="Morning" />
-                <VisualState x:Name="Afternoon">
+            <!-- Which of AM and PM is lit on the alarm's banner. -->
+            <VisualStateGroup x:Name="AlarmMeridiemStates">
+                <VisualState x:Name="AlarmMorning" />
+                <VisualState x:Name="AlarmAfternoon">
                     <VisualState.Setters>
-                        <Setter Target="Pm.Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
-                        <Setter Target="Am.Foreground" Value="{ThemeResource PulsePanelGhostTextBrush}" />
+                        <Setter Target="AlarmPm.Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
+                        <Setter Target="AlarmAm.Foreground" Value="{ThemeResource PulsePanelGhostTextBrush}" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -143,11 +196,10 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="40" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- Header: the name, Day / Workday and the key. -->
-                <Grid ColumnSpacing="12">
+                <Grid x:Name="Header" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -163,7 +215,7 @@
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Stroke="{ThemeResource PulsePanelInkBrush}" />
                         </Grid>
-                        <TextBlock Text="PROGRESSIVE DAY" Style="{StaticResource NarrowTextStyle}"
+                        <TextBlock Text="PROGRESSIVE DAY" Style="{StaticResource PulseNarrowTextStyle}"
                                    FontSize="28" CharacterSpacing="30" VerticalAlignment="Center" Margin="0,3,0,0"
                                    AutomationProperties.Name="Progressive Day"
                                    AutomationProperties.HeadingLevel="Level1" />
@@ -186,62 +238,53 @@
                                   Checked="OnKeyToggled" Unchecked="OnKeyToggled" />
                 </Grid>
 
-                <!-- The reading: the percent or the state of the shift, and the clock. -->
-                <Border Grid.Row="1" Margin="0,8,0,0" MinHeight="74" Padding="0,0,0,8"
-                        BorderBrush="{ThemeResource PulsePanelStrokeBrush}" BorderThickness="0,0,0,2">
-                    <Grid ColumnSpacing="24">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                <!-- While an alarm rings, its banner takes the header's place. -->
+                <Grid x:Name="AlarmBanner" Visibility="Collapsed" ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                        <StackPanel x:Name="PercentGroup" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <local:SegmentDisplay x:Name="PercentDigits" Slots="888" DigitHeight="62" VerticalAlignment="Bottom"
-                                                  LitBrush="{ThemeResource PulsePanelInkBrush}"
-                                                  UnlitBrush="{ThemeResource PulsePanelGhostBrush}" />
-                            <TextBlock Text="%" FontSize="34" FontWeight="Bold" Margin="0,0,4,-6" VerticalAlignment="Bottom"
+                    <Viewbox Width="34" Height="34" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Stroke="{ThemeResource PulsePanelInkBrush}" />
+                            <Path Data="M10.3 21a1.94 1.94 0 0 0 3.4 0" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Stroke="{ThemeResource PulsePanelInkBrush}" />
+                        </Canvas>
+                    </Viewbox>
+                    <!-- Announced when it appears, with the alarm's time. -->
+                    <TextBlock x:Name="AlarmTitle" Grid.Column="1" Text="ALARM" Style="{StaticResource PulseNarrowTextStyle}"
+                               FontSize="30" CharacterSpacing="60" VerticalAlignment="Center" Margin="0,3,0,0"
+                               AutomationProperties.LiveSetting="Assertive" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <local:SegmentDisplay x:Name="AlarmDigits" Slots="88:88" DigitHeight="36" VerticalAlignment="Bottom"
+                                              LitBrush="{ThemeResource PulsePanelInkBrush}"
+                                              UnlitBrush="{ThemeResource PulsePanelGhostBrush}" />
+                        <StackPanel x:Name="AlarmMeridiem" Spacing="3" VerticalAlignment="Bottom" Margin="0,0,0,-1">
+                            <TextBlock x:Name="AlarmPm" Text="PM" FontSize="18" FontWeight="Bold" CharacterSpacing="40"
+                                       LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                       Foreground="{ThemeResource PulsePanelGhostTextBrush}"
+                                       AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock x:Name="AlarmAm" Text="AM" FontSize="18" FontWeight="Bold" CharacterSpacing="40"
+                                       LineHeight="18" LineStackingStrategy="BlockLineHeight"
                                        Foreground="{ThemeResource PulsePanelInkBrush}"
                                        AutomationProperties.AccessibilityView="Raw" />
-                            <TextBlock x:Name="Unit" Style="{StaticResource NarrowTextStyle}" VerticalAlignment="Bottom" Margin="0,0,0,-2"
-                                       Foreground="{ThemeResource PulsePanelMutedBrush}"
-                                       FontSize="22" CharacterSpacing="60" LineHeight="24.2" LineStackingStrategy="BlockLineHeight"
-                                       AutomationProperties.AccessibilityView="Raw" />
-                            <Border x:Name="TagChip" Visibility="Collapsed" VerticalAlignment="Center" Padding="12,5"
-                                    BorderBrush="{ThemeResource PulsePanelStrokeBrush}" BorderThickness="2" CornerRadius="9">
-                                <TextBlock x:Name="TagText" Style="{StaticResource NarrowTextStyle}" Margin="0,2,0,-2"
-                                           FontSize="22" CharacterSpacing="60" LineHeight="24.2" LineStackingStrategy="BlockLineHeight" />
-                            </Border>
                         </StackPanel>
+                    </StackPanel>
+                    <Button x:Name="DismissButton" Grid.Column="3" Content="DISMISS" Style="{StaticResource DismissButtonStyle}"
+                            VerticalAlignment="Center" AutomationProperties.Name="Dismiss" Click="OnDismiss" />
+                </Grid>
 
-                        <TextBlock x:Name="StateText" Visibility="Collapsed" Style="{StaticResource NarrowTextStyle}"
-                                   FontSize="40" CharacterSpacing="40" VerticalAlignment="Center" Margin="0,5,0,0" />
-
-                        <Rectangle Grid.Column="1" Width="2" VerticalAlignment="Stretch"
-                                   Fill="{ThemeResource PulsePanelStrokeBrush}" />
-
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                            <local:SegmentDisplay x:Name="ClockDigits" Slots="88:88" DigitHeight="56" VerticalAlignment="Bottom"
-                                                  LitBrush="{ThemeResource PulsePanelInkBrush}"
-                                                  UnlitBrush="{ThemeResource PulsePanelGhostBrush}" />
-                            <local:SegmentDisplay x:Name="SecondDigits" Slots="88" DigitHeight="32" VerticalAlignment="Bottom"
-                                                  LitBrush="{ThemeResource PulsePanelInkBrush}"
-                                                  UnlitBrush="{ThemeResource PulsePanelGhostBrush}" />
-                            <StackPanel x:Name="Meridiem" Spacing="3" VerticalAlignment="Bottom" Margin="0,0,0,-1">
-                                <TextBlock x:Name="Pm" Text="PM" FontSize="17" FontWeight="Bold" CharacterSpacing="40"
-                                           LineHeight="17" LineStackingStrategy="BlockLineHeight"
-                                           Foreground="{ThemeResource PulsePanelGhostTextBrush}"
-                                           AutomationProperties.AccessibilityView="Raw" />
-                                <TextBlock x:Name="Am" Text="AM" FontSize="17" FontWeight="Bold" CharacterSpacing="40"
-                                           LineHeight="17" LineStackingStrategy="BlockLineHeight"
-                                           Foreground="{ThemeResource PulsePanelInkBrush}"
-                                           AutomationProperties.AccessibilityView="Raw" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <local:TimelineView x:Name="Timeline" Grid.Row="2" Margin="0,6,0,0" />
+                <!-- The reading and the timeline, which open the Progressive Day page. -->
+                <Button x:Name="DetailsButton" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource ReadingButtonStyle}"
+                        AutomationProperties.Name="Open Progressive Day details" Click="OnDetails">
+                    <local:ClockReading x:Name="Reading" />
+                </Button>
             </Grid>
         </Border>
 
@@ -295,7 +338,7 @@
                         </StackPanel>
                         <StackPanel x:Name="KeyShiftEnds" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="22">
                             <StackPanel Width="60" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="9" Style="{StaticResource NarrowTextStyle}" FontSize="28" Margin="19,0,6,0"
+                                <TextBlock Text="9" Style="{StaticResource PulseNarrowTextStyle}" FontSize="28" Margin="19,0,6,0"
                                            AutomationProperties.AccessibilityView="Raw"
                                            VerticalAlignment="Bottom" Foreground="{ThemeResource PulsePanelShiftBrush}" />
                                 <Rectangle Width="4" Height="28" VerticalAlignment="Bottom" Fill="{ThemeResource PulsePanelShiftBrush}" />
@@ -327,7 +370,7 @@
                         </StackPanel>
                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="22">
                             <Grid Width="60" VerticalAlignment="Center">
-                                <TextBlock Text="10" Style="{StaticResource NarrowTextStyle}" FontSize="28" FontWeight="SemiBold"
+                                <TextBlock Text="10" Style="{StaticResource PulseNarrowTextStyle}" FontSize="28" FontWeight="SemiBold"
                                            HorizontalAlignment="Center" Foreground="{ThemeResource PulsePanelLabelPastBrush}"
                                            AutomationProperties.AccessibilityView="Raw" />
                             </Grid>

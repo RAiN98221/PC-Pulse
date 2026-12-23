@@ -41,6 +41,9 @@
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\SevenSegment.cs" Link="App\SevenSegment.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\TimelineContent.cs" Link="App\TimelineContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\PanelContent.cs" Link="App\PanelContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\AlarmContent.cs" Link="App\AlarmContent.cs" />
+    <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\AlarmSounds.cs" Link="App\AlarmSounds.cs" />
+    <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\ClockPageContent.cs" Link="App\ClockPageContent.cs" />
   </ItemGroup>
 
   <ItemGroup>
