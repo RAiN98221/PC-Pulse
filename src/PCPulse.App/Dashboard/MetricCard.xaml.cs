@@ -12,18 +12,21 @@ public sealed partial class MetricCard : UserControl
     public static readonly DependencyProperty SpanProperty = Register(nameof(Span), "Last 60 s");
     public static readonly DependencyProperty StrokeProperty = Register<Brush?>(nameof(Stroke), null);
 
-    // The second line's reading is the detail at the top right, which takes the line's colour.
+    // The second series' reading is the detail at the top right, which takes the series' colour.
     public static readonly DependencyProperty SecondStrokeProperty =
         DependencyProperty.Register(nameof(SecondStroke), typeof(Brush), typeof(MetricCard), new PropertyMetadata(null, static (card, e) =>
         {
             if (e.NewValue is Brush brush)
             {
-                ((MetricCard)card).Detail.Foreground = brush;
+                ((MetricCard)card).Detail.Ink = brush;
             }
         }));
 
     public static readonly DependencyProperty ReadingGapProperty =
         DependencyProperty.Register(nameof(ReadingGap), typeof(double), typeof(MetricCard), new PropertyMetadata(20.8, static (card, e) => ((MetricCard)card).ReadingRow.ColumnSpacing = (double)e.NewValue));
+
+    // The percent sign of the reading is in the plain font, as on the clock.
+    private static readonly FontFamily Plain = new("Segoe UI");
 
     public MetricCard()
     {
@@ -57,7 +60,7 @@ public sealed partial class MetricCard : UserControl
         set => SetValue(SpanProperty, value);
     }
 
-    /// <summary>Gets or sets the colour of the chart's line, which the reading takes too.</summary>
+    /// <summary>Gets or sets the colour of the graph, which the reading takes too.</summary>
     public Brush? Stroke
     {
         get => (Brush?)GetValue(StrokeProperty);
@@ -65,8 +68,8 @@ public sealed partial class MetricCard : UserControl
     }
 
     /// <summary>
-    /// Gets or sets the colour of the chart's second line, on cards that have one. The detail at
-    /// the top right is then that line's reading, and takes its colour.
+    /// Gets or sets the colour of the graph's second series, on cards that have one. The detail
+    /// at the top right is then that series' reading, and takes its colour.
     /// </summary>
     public Brush? SecondStroke
     {
@@ -87,18 +90,33 @@ public sealed partial class MetricCard : UserControl
     /// <summary>Shows a new sample.</summary>
     public void Show(CardContent content)
     {
-        Reading.Text = content.Reading;
-        Detail.Text = content.Detail;
+        // A percentage keeps three places; where there is nothing to read they stay unlit.
+        var (readingArrow, reading) = Arrow(content.Reading);
+        Reading.IsUnlit = !content.HasReading;
+        Reading.Places = !content.HasReading || reading.EndsWith('%') ? 3 : 0;
+        Reading.UnitFontFamily = Reading.Places > 0 ? Plain : null;
+        Reading.UnitSize = Reading.Places > 0 ? 34 : 30;
+        Reading.Text = content.HasReading ? reading : "%";
+        ReadingArrow.Visibility = readingArrow && content.HasReading ? Visibility.Visible : Visibility.Collapsed;
+
+        // The detail is a reading too, unless it is the device's name.
+        var (detailArrow, detail) = Arrow(content.Detail);
+        Detail.ShowDigits = Detail.AllCaps = !content.DetailIsName;
+        Detail.Text = detail;
+        DetailArrow.Visibility = detailArrow ? Visibility.Visible : Visibility.Collapsed;
+
         Span = content.Span;
         Stats.Text = content.Stats;
         Chart.Show(content.Series, content.Axis);
         Card.Level = content.Level;
         SpecName.Text = content.Spec.Name;
-        SpecDetail.Text = content.Spec.Detail;
+        SpecDetail.Text = ReadoutText.Caps(content.Spec.Detail);
         Card.Description = content.Spec.Name.Length > 0 ? content.Description + ", " + content.Spec.Name : content.Description;
-        Reading.Visibility = content.HasReading ? Visibility.Visible : Visibility.Collapsed;
-        NoReading.Visibility = content.HasReading ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    // A rate comes with the arrow of its direction in front, which the card draws.
+    private static (bool HasArrow, string Text) Arrow(string text) =>
+        text.Length > 0 && text[0] is '\u2193' or '\u2191' ? (true, text[1..].TrimStart()) : (false, text);
 
     private static DependencyProperty Register<T>(string name, T defaultValue) =>
         DependencyProperty.Register(name, typeof(T), typeof(MetricCard), new PropertyMetadata(defaultValue));

@@ -1,4 +1,3 @@
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using PCPulse.Monitoring;
@@ -17,12 +16,13 @@ public sealed partial class VolumeRowView : UserControl
     {
         VolumeName.Text = row.Name;
         Free.Text = row.Text;
-        var bar = double.IsFinite(row.Bar) ? Math.Clamp(row.Bar, 0, 1) : 0;
-        FilledPart.Width = new GridLength(bar, GridUnitType.Star);
-        EmptyPart.Width = new GridLength(1 - bar, GridUnitType.Star);
-        Normal.Visibility = Shown(row.Level == CapacityLevel.Normal);
-        Warning.Visibility = Shown(row.Level == CapacityLevel.Warning);
-        Attention.Visibility = Shown(row.Level == CapacityLevel.Attention);
+        Bar.Fill = (row.Level switch
+        {
+            CapacityLevel.Warning => Warning,
+            CapacityLevel.Attention => Attention,
+            _ => Normal,
+        }).Background;
+        Bar.Show(double.IsFinite(row.Bar) ? Math.Clamp(row.Bar, 0, 1) : 0);
         AutomationProperties.SetName(this, row.Name + ", " + row.Text);
     }
 
@@ -44,6 +44,4 @@ public sealed partial class VolumeRowView : UserControl
             ((VolumeRowView)panel.Children[i]).Show(rows[i]);
         }
     }
-
-    private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 }

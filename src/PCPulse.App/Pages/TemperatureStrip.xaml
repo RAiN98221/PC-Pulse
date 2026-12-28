@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One sensor's last minute on the Temperatures page: its name and warning level, the ends
+     of its scale, and a step graph from 20 °C to the device's critical level in the status
+     colour of its reading, with a dashed line at the warning level. A sensor that can't be
+     read keeps its graph, empty. -->
+<UserControl
+    x:Class="PCPulse.Pages.TemperatureStrip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:dashboard="using:PCPulse.Dashboard"
+    IsTabStop="False" Height="156">
+
+    <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="204" />
+            <ColumnDefinition Width="34" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel VerticalAlignment="Center" Spacing="6">
+            <dashboard:TextLine x:Name="SensorName" FontSize="26" Line="30" CharacterSpacing="40"
+                                Foreground="{ThemeResource PulseTextBrush}" />
+            <!-- "Needs administrator" takes two lines here. -->
+            <dashboard:TextLine x:Name="Note" FontSize="20" Line="24" Wraps="True" />
+        </StackPanel>
+
+        <!-- The ends of the scale, in °C. A screen reader gets the reading. -->
+        <dashboard:TextLine x:Name="ScaleTop" Grid.Column="1" FontSize="20" Line="20" CharacterSpacing="20"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            AutomationProperties.AccessibilityView="Raw" />
+        <dashboard:TextLine x:Name="ScaleBottom" Grid.Column="1" FontSize="20" Line="20" CharacterSpacing="20"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            AutomationProperties.AccessibilityView="Raw" />
+
+        <charts:StepGraph x:Name="Graph" Grid.Column="2"
+                          DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                          MarkBrush="{ThemeResource PulseTextBrush}" />
+    </Grid>
+</UserControl>

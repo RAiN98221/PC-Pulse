@@ -19,8 +19,9 @@
     <Compile Include="..\..\src\PCPulse.App\Diagnostics\SnapshotOptions.cs" Link="App\SnapshotOptions.cs" />
     <Compile Include="..\..\src\PCPulse.App\Diagnostics\SimulationOptions.cs" Link="App\SimulationOptions.cs" />
     <Compile Include="..\..\src\PCPulse.App\Charts\ChartScale.cs" Link="App\ChartScale.cs" />
-    <Compile Include="..\..\src\PCPulse.App\Charts\ChartCurve.cs" Link="App\ChartCurve.cs" />
-    <Compile Include="..\..\src\PCPulse.App\Charts\ChartPlot.cs" Link="App\ChartPlot.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Charts\StepSeconds.cs" Link="App\StepSeconds.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Charts\StepGraphLayout.cs" Link="App\StepGraphLayout.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\ReadoutText.cs" Link="App\ReadoutText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\UsageLevel.cs" Link="App\UsageLevel.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardText.cs" Link="App\CardText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardContent.cs" Link="App\CardContent.cs" />
@@ -28,7 +29,6 @@
     <Compile Include="..\..\src\PCPulse.App\Dashboard\TemperatureColor.cs" Link="App\TemperatureColor.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\TemperatureReading.cs" Link="App\TemperatureReading.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\DashboardView.cs" Link="App\DashboardView.cs" />
-    <Compile Include="..\..\src\PCPulse.App\Charts\BarLayout.cs" Link="App\BarLayout.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\PageText.cs" Link="App\PageText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\CpuPageContent.cs" Link="App\CpuPageContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Pages\MemoryPageContent.cs" Link="App\MemoryPageContent.cs" />
@@ -42,6 +42,7 @@
     <Compile Include="..\..\src\PCPulse.App\Settings\ClockSettings.cs" Link="App\ClockSettings.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\SchedulePreview.cs" Link="App\SchedulePreview.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\SettingChoice.cs" Link="App\SettingChoice.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\SettingsSection.cs" Link="App\SettingsSection.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\WorldClock.cs" Link="App\WorldClock.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\WorldClockContent.cs" Link="App\WorldClockContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\StartupRegistration.cs" Link="App\StartupRegistration.cs" />

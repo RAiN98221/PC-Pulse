@@ -1,18 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One of the large figures at the top of a detail page: what it is, its value, and
-     optionally a note under it. -->
+<!-- One of the large readings at the top of a detail page: what it is, its value as digits,
+     and optionally a line under it. -->
 <UserControl
     x:Class="PCPulse.Pages.Figure"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dashboard="using:PCPulse.Dashboard"
     IsTabStop="False">
 
-    <StackPanel>
-        <TextBlock x:Name="LabelText" Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}" />
-        <TextBlock x:Name="ValueText" Text="{x:Bind Value, Mode=OneWay}" FontSize="56" FontWeight="SemiBold"
-                   LineHeight="72" LineStackingStrategy="BlockLineHeight"
-                   Foreground="{ThemeResource PulseTextBrush}" TextWrapping="NoWrap" />
-        <TextBlock x:Name="NoteText" Text="{x:Bind Note, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}"
-                   Visibility="Collapsed" />
+    <StackPanel x:Name="Lines">
+        <dashboard:TextLine x:Name="LabelText" Text="{x:Bind Label, Mode=OneWay}" />
+
+        <!-- The digits stand on a line 62 below the top of this row, with the unit beside them. -->
+        <Grid Height="72">
+            <dashboard:Readout x:Name="ValueText" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                               DigitHeight="52" UnitSize="30" TextSize="56"
+                               UnitInk="{ThemeResource PulsePanelGhostTextBrush}"
+                               AutomationProperties.AccessibilityView="Raw" />
+        </Grid>
+
+        <!-- The line under the value: words, or a reading of its own such as "35% of 63.73 GB". -->
+        <dashboard:TextLine x:Name="NoteText" Visibility="Collapsed" />
+        <Grid x:Name="NoteRow" Height="32" Visibility="Collapsed">
+            <dashboard:Readout x:Name="NoteReading" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                               AllCaps="True" Spacing="60" DigitHeight="20" UnitSize="22" TextSize="22"
+                               Ink="{ThemeResource PulseTextSecondaryBrush}"
+                               AutomationProperties.AccessibilityView="Raw" />
+        </Grid>
     </StackPanel>
 </UserControl>

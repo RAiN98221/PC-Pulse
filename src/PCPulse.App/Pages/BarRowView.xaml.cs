@@ -1,10 +1,10 @@
-using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
 namespace PCPulse.Pages;
 
-/// <summary>A name, a bar and a value in one row.</summary>
+/// <summary>A name, a level bar and a value in one row.</summary>
 public sealed partial class BarRowView : UserControl
 {
     public BarRowView()
@@ -12,20 +12,19 @@ public sealed partial class BarRowView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Gets or sets the colour of the bar; the accent colour unless set.</summary>
+    /// <summary>Gets or sets the colour of the bar; the CPU's unless set.</summary>
     public Brush? BarBrush
     {
-        get => Fill.Background;
-        set => Fill.Background = value;
+        get => Bar.Fill;
+        set => Bar.Fill = value;
     }
 
     public void Show(BarRow row)
     {
         RowName.Text = row.Name;
         RowValue.Text = row.Text;
-        var bar = double.IsFinite(row.Bar) ? Math.Clamp(row.Bar, 0, 1) : 0;
-        FilledPart.Width = new GridLength(bar, GridUnitType.Star);
-        EmptyPart.Width = new GridLength(1 - bar, GridUnitType.Star);
+        Bar.Show(double.IsFinite(row.Bar) ? Math.Clamp(row.Bar, 0, 1) : 0);
+        AutomationProperties.SetName(this, row.Name + " " + row.Text);
     }
 
     /// <summary>Shows <paramref name="rows"/> in <paramref name="panel"/>, reusing the rows already there.</summary>

@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A name with its value at the right, and under them a bar that shows how full it is. -->
+<!-- A name with its value as digits at the right, and under them a level bar of how full it is. -->
 <UserControl
     x:Class="PCPulse.Pages.MeterRow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:dashboard="using:PCPulse.Dashboard"
     IsTabStop="False">
 
     <StackPanel>
-        <Grid ColumnSpacing="16">
+        <!-- The name stands on the line the digits stand on, 30 below the top. -->
+        <Grid Height="41" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="RowName" Style="{StaticResource PulsePageTextStyle}"
-                       Foreground="{ThemeResource PulseTextSecondaryBrush}" />
-            <TextBlock x:Name="RowValue" Grid.Column="1" Style="{StaticResource PulsePageTitleStyle}" />
+            <dashboard:TextLine x:Name="RowName" Caps="False" FontSize="28" Line="38" FontWeight="SemiBold" CharacterSpacing="20"
+                                VerticalAlignment="Bottom" />
+            <dashboard:Readout x:Name="RowValue" Grid.Column="1" VerticalAlignment="Top" Margin="0,6,0,0"
+                               DigitHeight="24" UnitSize="22" TextSize="28"
+                               AutomationProperties.AccessibilityView="Raw" />
         </Grid>
-        <Grid Height="8" Margin="0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="FilledPart" Width="0*" />
-                <ColumnDefinition x:Name="EmptyPart" Width="1*" />
-            </Grid.ColumnDefinitions>
-            <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{ThemeResource PulseTrackBrush}" />
-            <Border x:Name="Fill" CornerRadius="4" Background="{ThemeResource PulseGoodBrush}" />
-        </Grid>
+        <charts:LevelBar x:Name="Bar" Margin="0,8,0,0"
+                         Fill="{ThemeResource PulseChartGpuBrush}"
+                         UnlitBrush="{ThemeResource PulseUnlitBrush}" />
     </StackPanel>
 </UserControl>

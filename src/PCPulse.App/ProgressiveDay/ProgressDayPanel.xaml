@@ -24,6 +24,23 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Grid x:Name="Root" Background="Transparent" CornerRadius="12" Padding="12,4">
                             <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualStateGroup.Transitions>
+                                        <VisualTransition GeneratedDuration="0:0:0.12" />
+                                    </VisualStateGroup.Transitions>
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
                                 <VisualStateGroup x:Name="CheckStates">
                                     <VisualState x:Name="Checked">
                                         <VisualState.Setters>
@@ -35,6 +52,8 @@
                                     <VisualState x:Name="Indeterminate" />
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
+                            <!-- Lights the one the mouse is on, out to its rounded ends. -->
+                            <Border x:Name="Hover" Opacity="0" Margin="-12,-4" Background="{ThemeResource PulsePanelHoverBrush}" />
                             <TextBlock x:Name="Label" Text="{TemplateBinding Content}"
                                        Style="{StaticResource PulseNarrowTextStyle}" Foreground="{ThemeResource PulsePanelMutedBrush}"
                                        FontSize="24" CharacterSpacing="60" LineHeight="28.8" LineStackingStrategy="BlockLineHeight"
@@ -63,9 +82,28 @@
                         <Grid Background="Transparent" CornerRadius="14">
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup x:Name="CommonStates">
+                                    <VisualStateGroup.Transitions>
+                                        <VisualTransition GeneratedDuration="0:0:0.12" />
+                                    </VisualStateGroup.Transitions>
                                     <VisualState x:Name="Normal" />
-                                    <VisualState x:Name="PointerOver" />
-                                    <VisualState x:Name="Pressed" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Ring.BorderBrush" Value="{ThemeResource PulsePanelInkBrush}" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Ring.BorderBrush" Value="{ThemeResource PulsePanelInkBrush}" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource PulsePanelInkBrush}" />
+                                        </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
                                     <VisualState x:Name="Disabled" />
                                     <VisualState x:Name="Checked">
                                         <VisualState.Setters>
@@ -80,6 +118,9 @@
                                             <Setter Target="Ring.BorderBrush" Value="{ThemeResource PulsePanelInkBrush}" />
                                             <Setter Target="Mark.Foreground" Value="{ThemeResource PulsePanelBackgroundBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="CheckedPressed">
                                         <VisualState.Setters>
@@ -87,10 +128,14 @@
                                             <Setter Target="Ring.BorderBrush" Value="{ThemeResource PulsePanelInkBrush}" />
                                             <Setter Target="Mark.Foreground" Value="{ThemeResource PulsePanelBackgroundBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="CheckedDisabled" />
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Hover" Opacity="0" Background="{ThemeResource PulsePanelHoverBrush}" />
                             <Border x:Name="Ring" Width="32" Height="32" CornerRadius="16" BorderThickness="2"
                                     Background="Transparent" BorderBrush="{ThemeResource PulsePanelMutedBrush}">
                                 <TextBlock x:Name="Mark" Text="?" FontSize="22" FontWeight="Bold"
@@ -122,16 +167,25 @@
                         <Grid Background="Transparent" CornerRadius="14">
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup x:Name="CommonStates">
+                                    <VisualStateGroup.Transitions>
+                                        <VisualTransition GeneratedDuration="0:0:0.12" />
+                                    </VisualStateGroup.Transitions>
                                     <VisualState x:Name="Normal" />
                                     <VisualState x:Name="PointerOver">
                                         <VisualState.Setters>
                                             <Setter Target="Out.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Pressed">
                                         <VisualState.Setters>
                                             <Setter Target="Out.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Disabled" />
                                     <VisualState x:Name="Checked">
@@ -146,6 +200,9 @@
                                             <Setter Target="In.Visibility" Value="Visible" />
                                             <Setter Target="In.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="CheckedPressed">
                                         <VisualState.Setters>
@@ -153,6 +210,9 @@
                                             <Setter Target="In.Visibility" Value="Visible" />
                                             <Setter Target="In.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="CheckedDisabled">
                                         <VisualState.Setters>
@@ -162,6 +222,7 @@
                                     </VisualState>
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Hover" Opacity="0" Background="{ThemeResource PulsePanelHoverBrush}" />
                             <Viewbox Width="30" Height="30">
                                 <Canvas Width="24" Height="24">
                                     <Path x:Name="Out" StrokeThickness="2" StrokeLineJoin="Round"
@@ -180,7 +241,7 @@
             </Setter>
         </Style>
 
-        <!-- The gear that opens the settings window. -->
+        <!-- The gear that opens the settings. -->
         <Style x:Key="GearButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="40" />
             <Setter Property="Height" Value="40" />
@@ -197,22 +258,32 @@
                         <Grid Background="Transparent" CornerRadius="14">
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup x:Name="CommonStates">
+                                    <VisualStateGroup.Transitions>
+                                        <VisualTransition GeneratedDuration="0:0:0.12" />
+                                    </VisualStateGroup.Transitions>
                                     <VisualState x:Name="Normal" />
                                     <VisualState x:Name="PointerOver">
                                         <VisualState.Setters>
                                             <Setter Target="Gear.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                             <Setter Target="Hub.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Pressed">
                                         <VisualState.Setters>
                                             <Setter Target="Gear.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                             <Setter Target="Hub.Stroke" Value="{ThemeResource PulsePanelInkBrush}" />
                                         </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Disabled" />
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Hover" Opacity="0" Background="{ThemeResource PulsePanelHoverBrush}" />
                             <Viewbox Width="34" Height="34">
                                 <Canvas Width="24" Height="24">
                                     <Path x:Name="Gear" StrokeThickness="2" StrokeLineJoin="Round"
@@ -249,7 +320,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <!-- No rounded corners here: they would cut off the ends of the scale and the clock's backlight. -->
+                        <!-- No rounded corners here: they would cut off the ends of the scale and the clock's backlight.
+                             What shows that the mouse is on it is the panel's edge, see PanelHover. -->
                         <Grid Background="Transparent">
                             <ContentPresenter HorizontalContentAlignment="Stretch" />
                         </Grid>
@@ -303,6 +375,24 @@
     <Grid x:Name="Root">
         <VisualStateManager.VisualStateGroups>
             <!-- Which of AM and PM is lit on the alarm's banner. -->
+            <!-- With the mouse on the reading, which opens the Progressive Day page, the panel
+                 lightens and its edge takes the accent colour, as a card does. -->
+            <VisualStateGroup x:Name="PanelStates">
+                <VisualStateGroup.Transitions>
+                    <VisualTransition GeneratedDuration="0:0:0.12" />
+                </VisualStateGroup.Transitions>
+                <VisualState x:Name="PanelAtRest" />
+                <VisualState x:Name="PanelLit">
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="PanelHover" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                    </Storyboard>
+                </VisualState>
+                <VisualState x:Name="PanelPressed">
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetName="PanelHover" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0" />
+                    </Storyboard>
+                </VisualState>
+            </VisualStateGroup>
             <VisualStateGroup x:Name="AlarmMeridiemStates">
                 <VisualState x:Name="AlarmMorning" />
                 <VisualState x:Name="AlarmAfternoon">
@@ -422,6 +512,10 @@
                 </Button>
             </Grid>
         </Border>
+
+        <Border x:Name="PanelHover" Opacity="0" IsHitTestVisible="False" CornerRadius="24"
+                Background="{ThemeResource PulseCardHoverBrush}"
+                BorderBrush="{ThemeResource PulseAccentBrush}" BorderThickness="2" />
 
         <!-- The key opens over the cards below, so it is kept out of the panel's layout. -->
         <Canvas>

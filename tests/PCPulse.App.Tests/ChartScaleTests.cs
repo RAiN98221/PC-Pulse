@@ -6,35 +6,6 @@ namespace PCPulse.App.Tests;
 public class ChartScaleTests
 {
     [TestMethod]
-    [DataRow(27, 25)]
-    [DataRow(17.5, 20)]
-    [DataRow(7.35, 5)]
-    [DataRow(48, 50)]
-    [DataRow(0.3, 0.25)]
-    [DataRow(130, 100)]
-    public void NiceNumberRoundsToTheNearestRoundStep(double value, double expected)
-    {
-        Assert.AreEqual(expected, ChartScale.NiceNumber(value, round: true), 1e-9);
-    }
-
-    [TestMethod]
-    [DataRow(1.1, 2)]
-    [DataRow(2.1, 2.5)]
-    [DataRow(2.6, 5)]
-    [DataRow(51, 100)]
-    public void NiceNumberWithoutRoundingGoesUp(double value, double expected)
-    {
-        Assert.AreEqual(expected, ChartScale.NiceNumber(value, round: false), 1e-9);
-    }
-
-    [TestMethod]
-    public void NiceNumberOfNothingIsOne()
-    {
-        Assert.AreEqual(1, ChartScale.NiceNumber(0, round: true));
-        Assert.AreEqual(1, ChartScale.NiceNumber(double.NaN, round: true));
-    }
-
-    [TestMethod]
     [DataRow(0.4)]
     [DataRow(9)]
     [DataRow(34)]

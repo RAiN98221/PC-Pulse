@@ -5,8 +5,8 @@ using PCPulse.Monitoring;
 
 namespace PCPulse.Pages;
 
-/// <summary>One part of a whole, such as standby memory: its name, size and the text for its legend.</summary>
-public sealed record CompositionPart(string Name, ulong Bytes, string Text);
+/// <summary>One part of a whole, such as standby memory: its name, its size in bytes and as text, and both together for a screen reader.</summary>
+public sealed record CompositionPart(string Name, ulong Bytes, string Amount, string Text);
 
 /// <summary>One memory slot in the page's Modules list.</summary>
 /// <param name="Slot">The slot, such as <c>Channel A · DIMM 0</c>.</param>
@@ -39,6 +39,8 @@ public sealed record MemoryPageContent(
     string Available,
     TemperatureReading? Temperature,
     IReadOnlyList<float> History,
+    string Stats,
+    ulong Total,
     IReadOnlyList<CompositionPart> Composition,
     string CompositionDescription,
     string Committed,
@@ -104,6 +106,8 @@ public sealed record MemoryPageContent(
             PageText.Bytes(available),
             temperature,
             history,
+            CardText.PercentStats(history),
+            memory.Total,
             composition,
             string.Join(", ", composition.Select(static (part, i) => i == 0 ? part.Text : char.ToLowerInvariant(part.Text[0]) + part.Text[1..])),
             PageText.Bytes(memory.Committed),
@@ -118,7 +122,7 @@ public sealed record MemoryPageContent(
             $"Memory, {PageText.Bytes(memory.Used)} in use of {PageText.Bytes(memory.Total)}, {CardText.PercentDescription("usage", usagePercent, UsageLevels.ForPercent(usagePercent))}");
     }
 
-    private static CompositionPart Part(string name, ulong bytes) => new(name, bytes, name + " " + PageText.Bytes(bytes));
+    private static CompositionPart Part(string name, ulong bytes) => new(name, bytes, PageText.Bytes(bytes), name + " " + PageText.Bytes(bytes));
 
     private static ModuleRow Row(MemoryModule device, IReadOnlyList<MemoryModule> all)
     {

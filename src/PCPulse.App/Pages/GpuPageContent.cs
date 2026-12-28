@@ -1,11 +1,10 @@
-using PCPulse.Charts;
 using PCPulse.Dashboard;
 using PCPulse.Monitoring;
 
 namespace PCPulse.Pages;
 
-/// <summary>One of a GPU's engines: its name, its load now and over the last minute.</summary>
-public sealed record EngineView(string Name, string Text, IReadOnlyList<float> History, ChartAxis Axis);
+/// <summary>One of a GPU's engines: its name, its load now and over the last minute, in percent.</summary>
+public sealed record EngineView(string Name, string Text, IReadOnlyList<float> History);
 
 /// <summary>Everything the GPU page shows for one sample.</summary>
 public sealed record GpuPageContent(
@@ -14,6 +13,7 @@ public sealed record GpuPageContent(
     TemperatureReading? Temperature,
     string DedicatedMemory,
     IReadOnlyList<float> History,
+    string Stats,
     IReadOnlyList<EngineView> Engines,
     BarRow Dedicated,
     BarRow Shared,
@@ -42,8 +42,7 @@ public sealed record GpuPageContent(
         {
             var now = engines.FirstOrDefault(engine => engine.Type == type).Percent;
             var minute = type < engineHistories.Count ? engineHistories[type] : Array.Empty<float>();
-            var top = MetricFormat.GetSparklineMax(minute.Count > 0 ? minute.Max() : 0);
-            views[type] = new(EngineNames[type], CardText.Percent(now), minute, new ChartAxis(top, top));
+            views[type] = new(EngineNames[type], CardText.Percent(now), minute);
         }
 
         var dedicated = Memory("Dedicated GPU memory", memory.DedicatedUsed, memory.DedicatedTotal);
@@ -53,6 +52,7 @@ public sealed record GpuPageContent(
             temperature,
             dedicated.Text,
             history,
+            CardText.PercentStats(history),
             views,
             dedicated,
             Memory("Shared GPU memory", memory.SharedUsed, memory.SharedTotal),

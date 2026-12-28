@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using PCPulse.Charts;
 
 namespace PCPulse.Pages;
 
@@ -15,7 +16,9 @@ public sealed partial class EngineTile : UserControl
     {
         EngineName.Text = engine.Name;
         EngineValue.Text = engine.Text;
-        Chart.Show(new[] { engine.History }, engine.Axis);
+
+        // On the scale of every percentage graph, so the engines compare at a glance.
+        Chart.Show(new[] { engine.History }, ChartScale.Percent);
         AutomationProperties.SetName(this, $"{engine.Name} engine {engine.Text}");
     }
 }

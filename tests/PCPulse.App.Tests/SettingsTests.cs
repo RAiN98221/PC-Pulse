@@ -18,7 +18,7 @@ public class SchedulePreviewTests
         Assert.IsTrue(preview.IsValid);
         Assert.IsTrue(preview.HasBreak);
         Assert.AreEqual("Mon–Fri · 9:00 AM – 5:00 PM", preview.Summary);
-        Assert.AreEqual("7h of work · 60 min break", preview.Total);
+        Assert.AreEqual("7 h of work · 60 min break", preview.Total);
 
         // 48 half-hour blocks: off until 9, work, the break from 12 to 13, work until 17, off.
         Assert.AreEqual(48, preview.Blocks.Count);
@@ -43,10 +43,10 @@ public class SchedulePreviewTests
         var preview = SchedulePreview.Create(Office, hour12: true);
 
         Assert.AreEqual(97, preview.Ticks.Count);
-        Assert.AreEqual(new PreviewTick(0, 7, false), preview.Ticks[0]);
-        Assert.AreEqual(2, preview.Ticks[1].Height);
-        Assert.AreEqual(4, preview.Ticks[2].Height);
-        Assert.AreEqual(new PreviewTick(9 / 24.0, 7, true), preview.Ticks[36]);
+        Assert.AreEqual(new PreviewTick(0, 10, false), preview.Ticks[0]);
+        Assert.AreEqual(3, preview.Ticks[1].Height);
+        Assert.AreEqual(6, preview.Ticks[2].Height);
+        Assert.AreEqual(new PreviewTick(9 / 24.0, 10, true), preview.Ticks[36]);
         Assert.IsTrue(preview.Ticks[68].InShift, "17:00 itself is still the shift's");
         Assert.IsFalse(preview.Ticks[69].InShift);
 
@@ -82,7 +82,7 @@ public class SchedulePreviewTests
         Assert.AreEqual(1.0, toMidnight.Flags[1].Position);
         Assert.AreEqual(FlagAlign.Right, toMidnight.Flags[1].Align);
         Assert.AreEqual("Mon · 16:00 – 00:00 next day", toMidnight.Summary);
-        Assert.AreEqual("8h of work", toMidnight.Total);
+        Assert.AreEqual("8 h of work", toMidnight.Total);
     }
 
     [TestMethod]
@@ -92,7 +92,7 @@ public class SchedulePreviewTests
 
         Assert.IsTrue(nights.IsValid);
         Assert.AreEqual("Thu, Fri · 10:00 PM – 6:00 AM next day", nights.Summary);
-        Assert.AreEqual("7h 30m of work · 30 min break", nights.Total);
+        Assert.AreEqual("7:30 h of work · 30 min break", nights.Total);
         Assert.AreEqual(PreviewBlockKind.Work, nights.Blocks[0].Kind);
         Assert.AreEqual(PreviewBlockKind.Break, nights.Blocks[4].Kind);
         Assert.AreEqual(PreviewBlockKind.Work, nights.Blocks[11].Kind);
@@ -398,10 +398,40 @@ public class DisplayChoicesTests
     }
 
     [TestMethod]
-    public void ASettingsWindowAtTheStartIsAskedForByName()
+    public void TheSettingsAtTheStartAreAskedForByName()
     {
         Assert.IsTrue(KioskOptions.Parse(["--open-settings"]).OpenSettings);
         Assert.IsFalse(KioskOptions.Parse(["--windowed"]).OpenSettings);
+    }
+
+    [TestMethod]
+    public void TheSettingsOpenOnTheSectionAskedFor()
+    {
+        Assert.AreEqual(SettingsSection.Schedule, KioskOptions.Parse(["--open-settings"]).SettingsSection);
+        Assert.AreEqual(SettingsSection.Alarms, KioskOptions.Parse(["--open-settings", "--settings-section", "alarms"]).SettingsSection);
+        Assert.AreEqual(SettingsSection.Dashboard, KioskOptions.Parse(["--settings-section", "DASHBOARD", "--open-settings"]).SettingsSection);
+    }
+
+    [TestMethod]
+    public void ASectionThatIsNotOneLeavesTheFirst()
+    {
+        Assert.AreEqual(SettingsSection.Schedule, KioskOptions.Parse(["--settings-section", "sounds"]).SettingsSection);
+        Assert.AreEqual(SettingsSection.Schedule, KioskOptions.Parse(["--settings-section", "3"]).SettingsSection);
+        Assert.AreEqual(SettingsSection.Schedule, KioskOptions.Parse(["--settings-section"]).SettingsSection);
+    }
+
+    [TestMethod]
+    public void EverySectionIsReadFromItsName()
+    {
+        foreach (var section in Enum.GetValues<SettingsSection>())
+        {
+            Assert.AreEqual(section, SettingsSections.Parse(section.ToString().ToLowerInvariant()));
+        }
+
+        Assert.IsNull(SettingsSections.Parse("fans"));
+        Assert.IsNull(SettingsSections.Parse("1"));
+        Assert.IsNull(SettingsSections.Parse(""));
+        Assert.IsNull(SettingsSections.Parse(null));
     }
 
     [TestMethod]

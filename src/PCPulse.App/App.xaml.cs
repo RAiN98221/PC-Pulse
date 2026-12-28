@@ -24,7 +24,6 @@ public partial class App : Application
     private DispatcherQueue? _dispatcher;
     private MainWindow? _window;
     private Tray? _tray;
-    private SettingsWindow? _settingsWindow;
     private AlarmWindow? _alarmWindow;
 
     public App(SingleInstance instance, KioskOptions options, SnapshotOptions? snapshot, SimulationOptions simulation, SettingsStore settings, StartupRegistration startup)
@@ -44,10 +43,9 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _dispatcher = DispatcherQueue.GetForCurrentThread();
-        _window = new MainWindow(_options, _monitor, _simulation, _settings);
+        _window = new MainWindow(_options, _monitor, _simulation, _settings, _startup);
         _tray = new Tray(ShowMainWindow, ShowSettings, () => _window.SetFullScreen(!_window.FullScreen), Quit, _window.FullScreen);
         _window.FullScreenChanged += (_, _) => _tray?.SetFullScreen(_window.FullScreen);
-        _window.SettingsRequested += (_, _) => ShowSettings();
         if (_settings.UnreadableCopy is { } copy)
         {
             CrashLog.Note($"The settings file could not be read; the defaults are used. It was kept as {copy}", null);
@@ -80,13 +78,13 @@ public partial class App : Application
         ApplySensorsSetting();
         if (_options.OpenSettings)
         {
-            ShowSettings();
+            _window.ShowSettings(_options.SettingsSection);
         }
 
         if (_snapshot is not null)
         {
-            // With the settings open, the picture is of them. An alarm's window gets one of its own (-alarm).
-            Func<string, Task> save = _settingsWindow is { } settings ? settings.SaveSnapshotAsync : _window.SaveSnapshotAsync;
+            // An alarm's window gets a picture of its own (-alarm).
+            Func<string, Task> save = _window.SaveSnapshotAsync;
             _ = SaveSnapshotsAsync(
                 async path =>
                 {
@@ -181,26 +179,8 @@ public partial class App : Application
 
     private void ShowMainWindow() => _window?.ShowAndActivate();
 
-    private void ShowSettings()
-    {
-        if (_window is null)
-        {
-            return;
-        }
-
-        if (_settingsWindow is null)
-        {
-            _settingsWindow = new SettingsWindow(_window, _monitor, _startup, _simulation.Mute);
-            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-        }
-
-        if (_settingsWindow.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } minimized)
-        {
-            minimized.Restore();
-        }
-
-        _settingsWindow.Activate();
-    }
+    // The settings are pages of the dashboard, so asking for them brings the dashboard forward.
+    private void ShowSettings() => _window?.ShowSettings();
 
     // One window, which a newer alarm takes over.
     private void ShowAlarmWindow(AlarmNotice alarm)
@@ -244,7 +224,6 @@ public partial class App : Application
         _tray?.Dispose();
         _tray = null;
         _subscriptions.ForEach(static s => s.Dispose());
-        _settingsWindow?.Close();
         _alarmWindow?.Close();
         _sensors.Dispose();
         _monitor.Dispose();

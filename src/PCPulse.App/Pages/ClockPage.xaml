@@ -35,31 +35,6 @@
             <Setter Property="Margin" Value="0,2,0,10" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-
-        <!-- A figure's box, and its three lines. -->
-        <Style x:Key="StatLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource PulseNarrowTextStyle}">
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="CharacterSpacing" Value="60" />
-            <Setter Property="LineHeight" Value="28" />
-            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
-            <Setter Property="Foreground" Value="{ThemeResource PulsePanelMutedBrush}" />
-            <Setter Property="Margin" Value="0,2,0,-2" />
-        </Style>
-        <Style x:Key="StatValueStyle" TargetType="TextBlock" BasedOn="{StaticResource PulseNarrowTextStyle}">
-            <Setter Property="FontSize" Value="38" />
-            <Setter Property="LineHeight" Value="48" />
-            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
-            <Setter Property="Margin" Value="0,9,0,-3" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
-        <Style x:Key="StatDetailStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="LineHeight" Value="28" />
-            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
-            <Setter Property="Foreground" Value="{ThemeResource PulsePanelMutedBrush}" />
-            <Setter Property="Margin" Value="0,4,0,0" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
     </UserControl.Resources>
 
     <Grid Padding="28" RowSpacing="20">

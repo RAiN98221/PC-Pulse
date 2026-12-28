@@ -1,27 +1,25 @@
 using Microsoft.UI.Xaml;
+using PCPulse.Dashboard;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
 using PCPulse.Settings;
 
 namespace PCPulse;
 
-/// <summary>The dashboard's settings: read by the settings window, and applied as soon as they change.</summary>
+/// <summary>The dashboard's settings: read by the settings' pages, and applied as soon as they change.</summary>
 public sealed partial class MainWindow
 {
     // The display and theme in use. The command line's win over the saved ones until the user picks another.
     private string _displayId = KioskOptions.DefaultDisplayId;
     private AppTheme _theme;
 
-    /// <summary>Raised when a setting has changed, from the settings window or on the dashboard itself.</summary>
+    /// <summary>Raised when a setting has changed, on the settings' pages or on the dashboard itself.</summary>
     public event EventHandler? SettingsChanged;
-
-    /// <summary>Raised when the dashboard's settings button is pressed.</summary>
-    public event EventHandler? SettingsRequested;
 
     /// <summary>Gets what PC Pulse remembers between runs.</summary>
     public AppSettings Settings => _settings;
 
-    /// <summary>Gets the theme in use, which the settings window shares.</summary>
+    /// <summary>Gets the theme in use.</summary>
     public AppTheme Theme => _theme;
 
     /// <summary>Gets the hardware id of the display the dashboard fills, or <c>primary</c>.</summary>
@@ -34,6 +32,21 @@ public sealed partial class MainWindow
         AppTheme.Dark => ElementTheme.Dark,
         _ => ElementTheme.Default,
     };
+
+    /// <summary>Brings the dashboard forward with its settings open, on the section they were left on or on a given one.</summary>
+    public void ShowSettings(SettingsSection? section = null)
+    {
+        ShowAndActivate();
+        if (_view != DashboardView.Settings)
+        {
+            Open(DashboardView.Settings);
+        }
+
+        if (section is { } wanted)
+        {
+            _settingsPage?.Show(wanted);
+        }
+    }
 
     /// <summary>Changes the settings, saves them and redraws the dashboard to match.</summary>
     public void UpdateSettings(Func<AppSettings, AppSettings> change)

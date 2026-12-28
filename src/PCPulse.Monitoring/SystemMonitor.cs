@@ -48,6 +48,7 @@ public sealed class SystemMonitor : IDisposable
     private int _cpuDetailRequests;
     private bool _running;
     private bool _disposed;
+    private long _sampleCount;
 
     private CpuStats? _cpu;
     private MemoryStats? _memory;
@@ -72,6 +73,12 @@ public sealed class SystemMonitor : IDisposable
 
     /// <summary>Raised on the sampling thread after each sample.</summary>
     public event EventHandler? Sampled;
+
+    /// <summary>
+    /// Gets how many samples have been taken since the monitor was made. Every history gets its
+    /// new value at the same sample, so this says which samples belong to the same second.
+    /// </summary>
+    public long SampleCount => Interlocked.Read(ref _sampleCount);
 
     public CpuStats? Cpu => Volatile.Read(ref _cpu);
 
@@ -182,6 +189,7 @@ public sealed class SystemMonitor : IDisposable
 
         if (sampled)
         {
+            Interlocked.Increment(ref _sampleCount);
             try
             {
                 Sampled?.Invoke(this, EventArgs.Empty);

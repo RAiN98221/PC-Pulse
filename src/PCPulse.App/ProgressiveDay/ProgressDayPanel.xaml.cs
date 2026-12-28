@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using PCPulse.Clock;
 using VirtualKey = Windows.System.VirtualKey;
@@ -25,7 +26,25 @@ public sealed partial class ProgressDayPanel : UserControl
         SizeChanged += (_, e) => Canvas.SetLeft(Key, e.NewSize.Width - 2 - 24 - Key.Width);
         ActualThemeChanged += (_, _) => DrawKey();
         KeyDown += OnKeyDown;
+
+        // The reading has no face of its own to light, so the panel shows when the mouse is on it.
+        DetailsButton.RegisterPropertyChangedCallback(ButtonBase.IsPointerOverProperty, (_, _) => LightPanel());
+        DetailsButton.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, (_, _) => LightPanel());
     }
+
+    /// <summary>Shows the panel as with the mouse on the reading, if that is the button given; for a picture.</summary>
+    public void ShowMouseOn(Control button)
+    {
+        if (ReferenceEquals(button, DetailsButton))
+        {
+            VisualStateManager.GoToState(this, "PanelLit", useTransitions: false);
+        }
+    }
+
+    private void LightPanel() => VisualStateManager.GoToState(
+        this,
+        DetailsButton.IsPressed ? "PanelPressed" : DetailsButton.IsPointerOver ? "PanelLit" : "PanelAtRest",
+        useTransitions: true);
 
     /// <summary>Raised when Day or Workday is pressed.</summary>
     public event EventHandler<ClockMode>? ModeRequested;
@@ -33,7 +52,7 @@ public sealed partial class ProgressDayPanel : UserControl
     /// <summary>Raised when the reading or the timeline is pressed, to open the Progressive Day page.</summary>
     public event EventHandler? DetailsRequested;
 
-    /// <summary>Raised when the gear is pressed, to open the settings window.</summary>
+    /// <summary>Raised when the gear is pressed, to open the settings.</summary>
     public event EventHandler? SettingsRequested;
 
     /// <summary>Raised when the full-screen button is pressed, with what is asked for: full screen, or a window.</summary>
@@ -81,6 +100,12 @@ public sealed partial class ProgressDayPanel : UserControl
 
     /// <summary>Moves the keyboard to the reading, which opens the Progressive Day page; for the way back from it.</summary>
     public void TakeFocus() => DetailsButton.Focus(FocusState.Programmatic);
+
+    /// <summary>Moves the keyboard to the settings button, on the way back from the settings.</summary>
+    public void FocusSettings() => SettingsButton.Focus(FocusState.Programmatic);
+
+    /// <summary>The gear, which the settings open out of.</summary>
+    public FrameworkElement SettingsAnchor => SettingsButton;
 
     /// <summary>Moves the keyboard to the ringing alarm's Dismiss.</summary>
     public void FocusDismiss()

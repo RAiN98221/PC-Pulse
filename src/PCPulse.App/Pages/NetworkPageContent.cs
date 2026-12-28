@@ -15,6 +15,7 @@ public sealed record NetworkPageContent(
     string Receive,
     string Send,
     RateChart Chart,
+    string Stats,
     string LinkSpeed,
     string Utilization,
     string IPv4,
@@ -49,13 +50,15 @@ public sealed record NetworkPageContent(
         var title = connection.Length > 0 ? connection : name;
         var receiveText = MetricFormat.FormatRate(received, unit);
         var sendText = MetricFormat.FormatRate(sent, unit);
+        var chart = RateChart.From(receivedHistory, sentHistory, unit);
         return new(
             title,
             connection.Length > 0 && !string.Equals(connection, name, StringComparison.OrdinalIgnoreCase) ? name : string.Empty,
             isAllAdapters ? string.Empty : details?.TypeName ?? string.Empty,
             receiveText,
             sendText,
-            RateChart.From(receivedHistory, sentHistory, unit),
+            chart,
+            $"Peak ↓ {chart.FirstPeak} · ↑ {chart.SecondPeak}",
             PageText.LinkSpeed(linkSpeed),
             CardText.Percent(usedPercent),
             Or(details?.IPv4),

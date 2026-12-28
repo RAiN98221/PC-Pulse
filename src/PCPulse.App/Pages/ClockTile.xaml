@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of today's figures on the Progressive Day page: what it is, the figure, and a line
+     under it. Numbers are seven-segment digits, the words beside them narrow capitals; a
+     line without a number is all words. -->
+<UserControl
+    x:Class="PCPulse.Pages.ClockTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dashboard="using:PCPulse.Dashboard"
+    IsTabStop="False">
+
+    <Border Background="{ThemeResource PulsePanelBackgroundBrush}"
+            BorderBrush="{ThemeResource PulsePanelStrokeBrush}" BorderThickness="2"
+            CornerRadius="24" Padding="24,20">
+        <StackPanel>
+            <TextBlock x:Name="LabelText" Style="{StaticResource PulseNarrowTextStyle}"
+                       FontSize="22" CharacterSpacing="60" LineHeight="28" LineStackingStrategy="BlockLineHeight"
+                       Foreground="{ThemeResource PulsePanelMutedBrush}" Margin="0,1,0,-1" />
+
+            <!-- The figure: digits 34 high, standing 7 above the foot of its line. -->
+            <Grid Height="48" Margin="0,6,0,0">
+                <dashboard:Readout x:Name="ValueDigits" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,7"
+                                   AllCaps="True" DigitHeight="34" UnitSize="24"
+                                   Ink="{ThemeResource PulsePanelInkBrush}" UnlitInk="{ThemeResource PulsePanelGhostBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                <dashboard:TextLine x:Name="ValueWords" FontSize="38" Line="48" Lower="2" CharacterSpacing="20"
+                                    Foreground="{ThemeResource PulsePanelInkBrush}" Visibility="Collapsed" />
+            </Grid>
+
+            <Grid Height="28" Margin="0,4,0,0">
+                <dashboard:Readout x:Name="DetailDigits" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                   AllCaps="True" DigitHeight="20" UnitSize="22" Spacing="60"
+                                   Ink="{ThemeResource PulsePanelMutedBrush}" UnlitInk="{ThemeResource PulsePanelGhostBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                <dashboard:TextLine x:Name="DetailWords" Line="28" Lower="1"
+                                    Foreground="{ThemeResource PulsePanelMutedBrush}" Visibility="Collapsed" />
+            </Grid>
+
+            <!-- What the figure shows in normal ink, for the code to return to after an alarm. -->
+            <Border x:Name="InkSample" Background="{ThemeResource PulsePanelInkBrush}" Visibility="Collapsed" />
+        </StackPanel>
+    </Border>
+</UserControl>

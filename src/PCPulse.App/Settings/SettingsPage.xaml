@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings, as pages of the dashboard: a list of five sections at the left and the one
+     chosen in a card beside it. The schedule is saved with its button; everything else is
+     saved as it is changed. -->
+<UserControl
+    x:Class="PCPulse.Settings.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dashboard="using:PCPulse.Dashboard"
+    xmlns:local="using:PCPulse.Settings"
+    xmlns:pages="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- A section's name and what it is about. -->
+        <Style x:Key="HeadStyle" TargetType="dashboard:TextLine">
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+        </Style>
+        <!-- Why something couldn't be saved. -->
+        <Style x:Key="ErrorStyle" TargetType="TextBlock" BasedOn="{StaticResource PulsePageTextStyle}">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="LineHeight" Value="32" />
+            <Setter Property="Foreground" Value="{ThemeResource PulsePanelAlarmBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="TextTrimming" Value="None" />
+            <Setter Property="Margin" Value="0,4,0,12" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+        </Style>
+    </UserControl.Resources>
+
+    <pages:PageFrame x:Name="Page" Glyph="&#xE713;" Title="Settings">
+        <pages:PageFrame.Actions>
+            <dashboard:TextLine x:Name="VersionText" Line="64" />
+        </pages:PageFrame.Actions>
+
+        <Grid ColumnSpacing="32" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <StackPanel x:Name="Nav" Spacing="8" AutomationProperties.Name="Settings sections">
+                    <RadioButton x:Name="NavSchedule" Content="Schedule" Tag="&#xE787;" Style="{StaticResource SettingsNavStyle}"
+                                 AutomationProperties.Name="Schedule" Checked="OnNav" />
+                    <RadioButton x:Name="NavAlarms" Content="Alarms" Tag="&#xEA8F;" Style="{StaticResource SettingsNavStyle}"
+                                 AutomationProperties.Name="Alarms" Checked="OnNav" />
+                    <RadioButton x:Name="NavClocks" Content="World clocks" Tag="&#xE774;" Style="{StaticResource SettingsNavStyle}"
+                                 AutomationProperties.Name="World clocks" Checked="OnNav" />
+                    <RadioButton x:Name="NavAppearance" Content="Appearance" Tag="&#xE790;" Style="{StaticResource SettingsNavStyle}"
+                                 AutomationProperties.Name="Appearance" Checked="OnNav" />
+                    <RadioButton x:Name="NavDashboard" Content="Dashboard" Tag="&#xE7F4;" Style="{StaticResource SettingsNavStyle}"
+                                 AutomationProperties.Name="Dashboard" Checked="OnNav" />
+                </StackPanel>
+
+                <!-- Says that a change was saved, then goes away by itself. -->
+                <Border x:Name="Toast" Visibility="Collapsed" Margin="0,24,0,0" Padding="20,12,8,12" CornerRadius="8" BorderThickness="2"
+                        Background="{ThemeResource PulseAccentTintBrush}" BorderBrush="{ThemeResource PulseChipStrokeBrush}"
+                        PointerEntered="OnToastHeld" PointerExited="OnToastReleased" GotFocus="OnToastHeld" LostFocus="OnToastReleased">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE73E;" FontSize="24" VerticalAlignment="Top" Margin="0,6,0,0"
+                                  Foreground="{ThemeResource PulseAccentBrush}" />
+                        <TextBlock x:Name="ToastText" Grid.Column="1" Style="{StaticResource PulsePageTextStyle}"
+                                   FontSize="24" LineHeight="32" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,-4"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <Button x:Name="ToastClose" Grid.Column="2" Style="{StaticResource PulseIconButtonStyle}" Width="40" Height="40"
+                                BorderThickness="0" Background="Transparent" VerticalAlignment="Top"
+                                AutomationProperties.Name="Dismiss message" Click="OnToastClosed">
+                            <FontIcon Glyph="&#xE711;" FontSize="16" />
+                        </Button>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <Border Grid.Column="1" Style="{StaticResource PulsePageCardStyle}" Padding="0" VerticalAlignment="Top">
+                <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsTabStop="False">
+                    <Grid Padding="32,20,32,24">
+
+                        <!-- Schedule -->
+                        <StackPanel x:Name="ScheduleSection" AutomationProperties.Name="Schedule">
+                            <StackPanel Margin="0,0,0,12">
+                                <dashboard:TextLine Text="Schedule" FontSize="34" Line="44" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
+                                <dashboard:TextLine Text="Workdays, hours and an optional break for Workday mode." Caps="False" Wraps="True"
+                                                    FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
+                            </StackPanel>
+
+                            <Grid Padding="0,12,0,16" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE787;" FontSize="28" Margin="0,0,16,0" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+                                <dashboard:TextLine Grid.Column="1" Text="Workdays" FontSize="26" Lower="1" VerticalAlignment="Center"
+                                                    Foreground="{ThemeResource PulseTextBrush}" />
+                                <StackPanel x:Name="Days" Grid.Column="2" Orientation="Horizontal" Spacing="12"
+                                            AutomationProperties.Name="Workdays">
+                                    <ToggleButton Content="Mon" Tag="1" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Monday" Click="OnScheduleEdited" />
+                                    <ToggleButton Content="Tue" Tag="2" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Tuesday" Click="OnScheduleEdited" />
+                                    <ToggleButton Content="Wed" Tag="3" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Wednesday" Click="OnScheduleEdited" />
+                                    <ToggleButton Content="Thu" Tag="4" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Thursday" Click="OnScheduleEdited" />
+                                    <ToggleButton Content="Fri" Tag="5" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Friday" Click="OnScheduleEdited" />
+                                    <ToggleButton Content="Sat" Tag="6" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Saturday" Click="OnScheduleEdited" />
+                                    <ToggleButton Content="Sun" Tag="0" Style="{StaticResource SettingsChipStyle}" AutomationProperties.Name="Sunday" Click="OnScheduleEdited" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Two times share a row. -->
+                            <Grid ColumnSpacing="48" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SettingRow Stands="False" Glyph="&#xE823;" Label="Start">
+                                    <local:TimeField x:Name="StartTime" Label="Start" Changed="OnScheduleEdited" />
+                                </local:SettingRow>
+                                <local:SettingRow Grid.Column="1" Stands="False" Glyph="&#xE823;" Label="End">
+                                    <local:TimeField x:Name="EndTime" Label="End" Changed="OnScheduleEdited" />
+                                </local:SettingRow>
+                            </Grid>
+
+                            <local:SettingRow Glyph="&#xEC32;" Label="Scheduled break" Hint="Pause workday progress during this time.">
+                                <ToggleButton x:Name="BreakSwitch" Style="{StaticResource SettingsSwitchStyle}"
+                                              AutomationProperties.Name="Scheduled break" Click="OnBreakSwitched" />
+                            </local:SettingRow>
+                            <Grid x:Name="BreakTimes" ColumnSpacing="48" Margin="44,-4,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SettingRow Stands="False" Glyph="&#xE823;" Label="Break starts">
+                                    <local:TimeField x:Name="BreakStartTime" Label="Break starts" Changed="OnScheduleEdited" />
+                                </local:SettingRow>
+                                <local:SettingRow Grid.Column="1" Stands="False" Glyph="&#xE823;" Label="Break ends">
+                                    <local:TimeField x:Name="BreakEndTime" Label="Break ends" Changed="OnScheduleEdited" />
+                                </local:SettingRow>
+                            </Grid>
+
+                            <local:SettingRow Glyph="&#xE706;" Label="Show the day after work"
+                                              Hint="After your shift and on days off, Workday mode shows today instead. Saved right away.">
+                                <ToggleButton x:Name="AutoDaySwitch" Style="{StaticResource SettingsSwitchStyle}"
+                                              AutomationProperties.Name="Show the day after work" Click="OnAutoDaySwitched" />
+                            </local:SettingRow>
+
+                            <!-- What the day looks like with these hours, drawn as the Progressive Day timeline. -->
+                            <Border Margin="0,8,0,16" Padding="20,16" BorderThickness="2" BackgroundSizing="OuterBorderEdge" CornerRadius="12"
+                                    Background="{ThemeResource PulsePanelBackgroundBrush}" BorderBrush="{ThemeResource PulseCardStrokeBrush}"
+                                    AutomationProperties.Name="Schedule preview">
+                                <StackPanel>
+                                    <Grid Height="28" Margin="0,0,0,8">
+                                        <dashboard:Readout x:Name="PreviewSummary" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                                           AllCaps="True" DigitHeight="24" UnitSize="24" TextSize="24" Spacing="60"
+                                                           AutomationProperties.LiveSetting="Polite" />
+                                        <dashboard:Readout x:Name="PreviewTotal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                                           AllCaps="True" DigitHeight="20" UnitSize="22" TextSize="22" Spacing="60"
+                                                           Ink="{ThemeResource PulseTextSecondaryBrush}" />
+                                        <dashboard:TextLine x:Name="PreviewProblem" HorizontalAlignment="Right" VerticalAlignment="Bottom" Line="28"
+                                                            Foreground="{ThemeResource PulsePanelAlarmBrush}" Visibility="Collapsed" />
+                                    </Grid>
+                                    <local:SchedulePreviewView x:Name="Preview" />
+                                    <StackPanel Orientation="Horizontal" Spacing="28" Margin="0,8,0,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Rectangle x:Name="KeyWork" Width="24" Height="12" RadiusX="2" RadiusY="2" VerticalAlignment="Center" />
+                                            <dashboard:TextLine Text="Work" FontSize="20" />
+                                        </StackPanel>
+                                        <StackPanel x:Name="KeyBreak" Orientation="Horizontal" Spacing="8">
+                                            <Border x:Name="KeyBreakBox" Width="24" Height="12" CornerRadius="2" VerticalAlignment="Center">
+                                                <Path x:Name="KeyBreakLines" />
+                                            </Border>
+                                            <dashboard:TextLine Text="Break" FontSize="20" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Rectangle x:Name="KeyOff" Width="24" Height="12" RadiusX="2" RadiusY="2" VerticalAlignment="Center"
+                                                       StrokeThickness="2" Stroke="{ThemeResource PulseCardStrokeBrush}" />
+                                            <dashboard:TextLine Text="Off" FontSize="20" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="ScheduleError" Style="{StaticResource ErrorStyle}" Margin="0,-4,0,12" Visibility="Collapsed" />
+                            <Button x:Name="SaveSchedule" Style="{StaticResource SettingsPrimaryButtonStyle}" HorizontalAlignment="Left"
+                                    AutomationProperties.Name="Save schedule" Click="OnSaveSchedule">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Glyph="&#xE74E;" FontSize="26" />
+                                    <dashboard:TextLine Text="Save schedule" FontSize="26" Lower="1" Foreground="{ThemeResource PulseOnAccentBrush}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Daily alarms -->
+                        <StackPanel x:Name="AlarmsSection" Visibility="Collapsed" AutomationProperties.Name="Alarms">
+                            <StackPanel Margin="0,0,0,12">
+                                <dashboard:TextLine Text="Daily alarms" FontSize="34" Line="44" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
+                                <dashboard:TextLine Text="Each alarm plays a sound, shows a notification and lights up the dashboard while PC Pulse is running."
+                                                    Caps="False" Wraps="True" FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="AlarmRows" AutomationProperties.Name="Saved alarms" />
+
+                            <local:SettingRow Glyph="&#xE823;" Label="Alarm time (24-hour)">
+                                <local:TimeField x:Name="AlarmTime" Label="Alarm" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE767;" Label="Alarm sound">
+                                <local:SettingList x:Name="AlarmSoundBox" Width="320" AutomationProperties.Name="Alarm sound"
+                                                   SelectionChanged="OnAlarmSoundChosen" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE78B;" Label="Alarm window"
+                                              Hint="Also opens the alarm in a small window on your main screen, so you see it even when you aren’t looking at the dashboard.">
+                                <ToggleButton x:Name="AlarmWindowSwitch" Style="{StaticResource SettingsSwitchStyle}"
+                                              AutomationProperties.Name="Alarm window" Click="OnAlarmWindowSwitched" />
+                            </local:SettingRow>
+
+                            <Border Padding="0,16,0,0" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <StackPanel>
+                                    <TextBlock x:Name="AlarmError" Style="{StaticResource ErrorStyle}" Margin="0,-8,0,12" Visibility="Collapsed" />
+                                    <StackPanel Orientation="Horizontal" Spacing="16">
+                                        <Button x:Name="AddAlarm" Style="{StaticResource SettingsPrimaryButtonStyle}"
+                                                AutomationProperties.Name="Add alarm" Click="OnAddAlarm">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <FontIcon Glyph="&#xE710;" FontSize="26" />
+                                                <dashboard:TextLine Text="Add alarm" FontSize="26" Lower="1" Foreground="{ThemeResource PulseOnAccentBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="TestSound" Style="{StaticResource SettingsButtonStyle}" VerticalAlignment="Top"
+                                                AutomationProperties.Name="Test sound" Click="OnTestSound">
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <FontIcon Glyph="&#xE768;" FontSize="24" />
+                                                <dashboard:TextLine Text="Test sound" FontSize="24" Foreground="{ThemeResource PulseTextBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- World clocks -->
+                        <StackPanel x:Name="ClocksSection" Visibility="Collapsed" AutomationProperties.Name="World clocks">
+                            <StackPanel Margin="0,0,0,12">
+                                <dashboard:TextLine Text="World clocks" FontSize="34" Line="44" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
+                                <dashboard:TextLine Text="Other time zones, shown beside your local time on the dashboard. You can add up to 4."
+                                                    Caps="False" Wraps="True" FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="WorldRows" AutomationProperties.Name="Saved world clocks" />
+
+                            <local:SettingRow Glyph="&#xE8D2;" Label="Name" Hint="Shown above the time. Short names fit best.">
+                                <TextBox x:Name="WorldName" Width="520" MaxLength="14" PlaceholderText="Sydney"
+                                         Style="{StaticResource SettingsTextStyle}" IsSpellCheckEnabled="False"
+                                         AutomationProperties.Name="Clock name" KeyDown="OnWorldNameKey" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE823;" Label="Time zone">
+                                <local:SettingList x:Name="WorldZoneBox" Width="520" PlaceholderText="Choose a time zone"
+                                                   AutomationProperties.Name="Time zone" />
+                            </local:SettingRow>
+
+                            <Border Padding="0,16,0,0" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <StackPanel>
+                                    <TextBlock x:Name="WorldError" Style="{StaticResource ErrorStyle}" Margin="0,-8,0,12" Visibility="Collapsed" />
+                                    <Button x:Name="AddWorldClock" Style="{StaticResource SettingsPrimaryButtonStyle}" HorizontalAlignment="Left"
+                                            AutomationProperties.Name="Add clock" Click="OnAddWorldClock">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <FontIcon Glyph="&#xE710;" FontSize="26" />
+                                            <dashboard:TextLine Text="Add clock" FontSize="26" Lower="1" Foreground="{ThemeResource PulseOnAccentBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Appearance -->
+                        <StackPanel x:Name="AppearanceSection" Visibility="Collapsed" AutomationProperties.Name="Appearance">
+                            <StackPanel Margin="0,0,0,12">
+                                <dashboard:TextLine Text="Appearance" FontSize="34" Line="44" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
+                                <dashboard:TextLine Text="Theme and time format. Changes save right away." Caps="False" Wraps="True"
+                                                    FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
+                            </StackPanel>
+                            <local:SettingRow Glyph="&#xE708;" Label="Theme">
+                                <Border BorderBrush="{ThemeResource PulseButtonStrokeBrush}" BorderThickness="2" CornerRadius="8"
+                                        Padding="4" AutomationProperties.Name="Theme">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="ThemeSystem" Content="System" Style="{StaticResource SettingsSegmentStyle}" Checked="OnThemeChosen" />
+                                        <RadioButton x:Name="ThemeLight" Content="Light" Style="{StaticResource SettingsSegmentStyle}" Checked="OnThemeChosen" />
+                                        <RadioButton x:Name="ThemeDark" Content="Dark" Style="{StaticResource SettingsSegmentStyle}" Checked="OnThemeChosen" />
+                                    </StackPanel>
+                                </Border>
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE823;" Label="Time format">
+                                <local:SettingList x:Name="TimeFormatBox" Width="240" AutomationProperties.Name="Time format"
+                                                   SelectionChanged="OnTimeFormatChosen">
+                                    <x:String>12-hour</x:String>
+                                    <x:String>24-hour</x:String>
+                                </local:SettingList>
+                            </local:SettingRow>
+                        </StackPanel>
+
+                        <!-- Dashboard -->
+                        <StackPanel x:Name="DashboardSection" Visibility="Collapsed" AutomationProperties.Name="Dashboard">
+                            <StackPanel Margin="0,0,0,12">
+                                <dashboard:TextLine Text="Dashboard" FontSize="34" Line="44" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
+                                <dashboard:TextLine Text="Where the dashboard runs and what its tiles show." Caps="False" Wraps="True"
+                                                    FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
+                            </StackPanel>
+                            <local:SettingRow Glyph="&#xE7F4;" Label="Screen"
+                                              Hint="The dashboard fills this screen and comes back to it when the screen is plugged in again.">
+                                <local:SettingList x:Name="ScreenBox" Width="420" AutomationProperties.Name="Screen"
+                                                   SelectionChanged="OnScreenChosen" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE7E8;" Label="Start with Windows"
+                                              Hint="Opens the dashboard when you sign in. With All temperature sensors on, Windows asks for administrator approval at that moment too.">
+                                <ToggleButton x:Name="StartupSwitch" Style="{StaticResource SettingsSwitchStyle}"
+                                              AutomationProperties.Name="Start with Windows" Click="OnStartupSwitched" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xEDA2;" Label="Disk tile">
+                                <local:SettingList x:Name="DiskBox" Width="420" AutomationProperties.Name="Disk tile"
+                                                   SelectionChanged="OnDiskChosen" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE839;" Label="Network tile">
+                                <local:SettingList x:Name="NetworkBox" Width="420" AutomationProperties.Name="Network tile"
+                                                   SelectionChanged="OnNetworkChosen" />
+                            </local:SettingRow>
+                            <local:SettingRow Glyph="&#xE9CA;" Label="All temperature sensors"
+                                              Hint="Shows the CPU and hard drives too. Windows asks for administrator approval each time PC Pulse starts, also when it starts with Windows; only a small reader gets the rights, not the dashboard. Works from the installed copy in Program Files. The CPU also needs the PawnIO driver (pawnio.eu).">
+                                <ToggleButton x:Name="SensorsSwitch" Style="{StaticResource SettingsSwitchStyle}"
+                                              AutomationProperties.Name="All temperature sensors" Click="OnSensorsSwitched" />
+                            </local:SettingRow>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </pages:PageFrame>
+</UserControl>

@@ -6,10 +6,10 @@ full-screen button switches between the two and back, the Progressive Day panel
 shows a reading and the time, its Day / Workday switch is saved, its key opens and
 its reading opens the Progressive Day page, each card opens its page
 and the back button returns, the Disk page steps to the next disk, the Network
-page's choice of default adapter is saved, the gear opens the settings window (where
-a changed schedule, time format, theme, alarm and world clock reach the dashboard and
-the settings file, and Start with Windows registers the program), closing hides the window, and a
-second launch exits and shows the first copy. Then PC Pulse is started once more with
+page's choice of default adapter is saved, the gear opens the settings as pages of the
+dashboard (where a changed schedule, time format, theme, alarm and world clock reach the
+dashboard and the settings file, and Start with Windows registers the program), closing hides
+the window, and a second launch exits and shows the first copy. Then PC Pulse is started once more with
 its clock set just before an alarm: the alarm rings (without its sound) over an open
 page, opens its small window, shows on the Progressive Day page, and is dismissed.
 
@@ -18,7 +18,9 @@ Only the app's own window is captured (PrintWindow), never the desktop; that
 capture is black while the PC is locked. The dashboard also saves its own picture
 (--snapshot) next to it, as <Shot>-dashboard.png, which works either way. Cards
 and buttons are pressed through UI Automation, not the mouse, so that works on
-a locked PC too. The tray menu itself still needs a try by hand. PC Pulse must not be running.
+a locked PC too. The tray menu itself still needs a try by hand. PC Pulse must not be running,
+unless -Instance gives the tested copy a name of its own (then use -Windowed too, since the
+running copy has the dashboard's display).
 The test keeps its settings in a file of its own (--settings), not the user's, and
 registers starting with Windows under a registry key of its own (--startup-key), which
 it removes; what really starts with Windows is not touched.
@@ -34,7 +36,9 @@ param(
     # Test the ordinary window instead of the full-screen dashboard.
     [switch]$Windowed,
     # The display to fill: a monitor hardware id or "primary". Default: the app's own.
-    [string]$Display
+    [string]$Display,
+    # A name for the tested copy (--instance), so it runs beside a PC Pulse that is in use.
+    [string]$Instance
 )
 $Exe = (Resolve-Path $Exe).Path
 $ErrorActionPreference = 'Stop'
@@ -70,14 +74,22 @@ public static class W {
 $results = [System.Collections.Generic.List[string]]::new()
 function Check($name, $ok) { $results.Add(("{0}  {1}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' })), $name)) }
 
-Get-Process PCPulse -ErrorAction SilentlyContinue | ForEach-Object { throw "PCPulse already running (PID $($_.Id))" }
+# The copies of the tested program that are running; another PC Pulse on this PC is not counted.
+function Get-Copies { @(Get-Process PCPulse -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe }) }
+if ($Instance) {
+    Get-Copies | ForEach-Object { throw "the tested PCPulse is already running (PID $($_.Id))" }
+} else {
+    Get-Process PCPulse -ErrorAction SilentlyContinue | ForEach-Object { throw "PCPulse already running (PID $($_.Id))" }
+}
 
 # The program that reads the sensors with administrator rights is a file of its own beside
 # PC Pulse. The test only looks for it: it never starts it and never presses its switch,
 # either of which would bring up Windows' administrator prompt.
 $reader = Join-Path (Split-Path (Resolve-Path $Exe) -Parent) 'PCPulseSensorReader.exe'
 Check 'the sensor reader sits beside PC Pulse' (Test-Path $reader)
-$appArgs = @()
+$named = @()
+if ($Instance) { $named = '--instance', $Instance }
+$appArgs = @() + $named
 if ($Windowed) { $appArgs += '--windowed' }
 if ($Display) { $appArgs += '--display', $Display }
 $dashboardShot = [IO.Path]::ChangeExtension($Shot, $null).TrimEnd('.') + '-dashboard.png'
@@ -182,6 +194,8 @@ function Find-Button($like) {
     (Get-Scope).FindAll([Windows.Automation.TreeScope]::Descendants, $isButton) |
         Where-Object { $_.Current.Name -like $like } | Select-Object -First 1
 }
+# A page leaves in a short move, so a button of it is given a moment to be gone.
+function Test-Gone($name) { $w = [Diagnostics.Stopwatch]::StartNew(); do { if (-not (Find-Button $name)) { return $true }; Start-Sleep -Milliseconds 150 } until ($w.Elapsed.TotalSeconds -gt 3); $false }
 function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
 $details = Find-Button 'Open Progressive Day details'
 if ($details) { Press $details }
@@ -190,7 +204,7 @@ Check "the reading opens the Progressive Day page ('$($workHeading.Current.Name)
 Check 'the page shows the workday, the day and today''s figures' ($null -ne (Find-Element $barType 'Workday progress') -and $null -ne (Find-Element $barType 'Day progress') -and $null -ne (Find-Text 'Next alarm') -and $null -ne (Find-Text 'No alarms set'))
 $back = Find-Button 'Back to dashboard'
 if ($back) { Press $back }
-Check 'back returns from the Progressive Day page' ($null -ne $back -and $null -ne (Find-Button 'Open Progressive Day details') -and $null -eq (Find-Button 'Back to dashboard'))
+Check 'back returns from the Progressive Day page' ($null -ne $back -and $null -ne (Find-Button 'Open Progressive Day details') -and (Test-Gone 'Back to dashboard'))
 
 # A card opens its page, and the page's back button returns to the dashboard.
 foreach ($card in 'CPU', 'Memory', 'GPU', 'Disk', 'Network', 'Temperatures') {
@@ -199,7 +213,7 @@ foreach ($card in 'CPU', 'Memory', 'GPU', 'Disk', 'Network', 'Temperatures') {
     $back = Find-Button 'Back to dashboard'
     Check "the $card card opens its page" ($null -ne $opener -and $null -ne $back)
     if ($back) { Press $back }
-    Check "back returns from the $card page" ($null -ne $back -and $null -ne (Find-Button "$card*Open details") -and $null -eq (Find-Button 'Back to dashboard'))
+    Check "back returns from the $card page" ($null -ne $back -and $null -ne (Find-Button "$card*Open details") -and (Test-Gone 'Back to dashboard'))
 }
 
 # The Disk page steps through the disks, and comes back round to the first.
@@ -246,9 +260,10 @@ if ($next) {
     "no network adapter to step to: default adapter not tested" | Write-Output
 }
 Press (Find-Button 'Back to dashboard')
-Check 'back on the dashboard' ($null -ne (Find-Button 'CPU*Open details') -and $null -eq (Find-Button 'Back to dashboard'))
+Check 'back on the dashboard' ($null -ne (Find-Button 'CPU*Open details') -and (Test-Gone 'Back to dashboard'))
 
-# The gear opens the settings window. What is changed there reaches the dashboard and the settings file.
+# The gear opens the settings: five pages of the dashboard, one for each section. What is
+# changed there reaches the dashboard and the settings file.
 function Get-Saved { if (Test-Path $settingsFile) { Get-Content $settingsFile -Raw | ConvertFrom-Json } }
 function Switch-Button($name) { $b = Find-Button $name; if ($b) { $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 700 } }
 function Select-Radio($name) { $b = Find-Element $radioType $name; if ($b) { $b.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 } }
@@ -268,32 +283,40 @@ function Select-Item($list, $item) {
     Start-Sleep -Milliseconds 700
 }
 function Get-Registered($key) { (Get-ItemProperty "HKCU:\$key" -ErrorAction SilentlyContinue).PCPulse }
+# The settings take the dashboard's place, so what a change does there is looked at after going back.
+function Open-Settings($section) { $g = Find-Button 'Open settings'; if ($g) { Press $g }; Select-Radio $section }
+function Close-Settings { $b = Find-Button 'Back to dashboard'; if ($b) { Press $b } }
 $gear = Find-Button 'Open settings'
-if ($gear) { Press $gear; Start-Sleep 1 }
-$settingsWindow = Find-Window 'PC Pulse Settings'
-Check 'the gear opens the settings window' ($null -ne $gear -and $null -ne $settingsWindow)
-if ($settingsWindow) {
+if ($gear) { Press $gear }
+$inSettings = $null -ne (Find-Element $radioType 'World clocks') -and $null -ne (Find-Button 'Back to dashboard')
+Check 'the gear opens the settings in the dashboard''s own window' ($null -ne $gear -and $inSettings -and $null -eq (Find-Window 'PC Pulse Settings'))
+if ($inSettings) {
     $today = (Get-Date).DayOfWeek
-    $scope = $settingsWindow
-    Check 'it shows the schedule, the alarms, the world clocks, the appearance and the dashboard''s settings' ($null -ne (Find-Text 'Mon–Fri · 9:00 AM – 5:00 PM') -and $null -ne (Find-Button 'Add alarm') -and $null -ne (Find-Button 'Add clock') -and $null -ne (Find-Element $radioType 'Dark') -and $null -ne (Find-Element ([Windows.Automation.ControlType]::ComboBox) 'Screen'))
+    $schedule = $null -ne (Find-Text 'Mon–Fri · 9:00 AM – 5:00 PM') -and $null -eq (Find-Button 'Add alarm')
+    Select-Radio 'Alarms'; $alarms = $null -ne (Find-Button 'Add alarm') -and $null -eq (Find-Button 'Save schedule')
+    Select-Radio 'World clocks'; $clocks = $null -ne (Find-Button 'Add clock')
+    Select-Radio 'Appearance'; $appearance = $null -ne (Find-Element $radioType 'Dark')
+    Select-Radio 'Dashboard'; $dashboard = $null -ne (Find-Element ([Windows.Automation.ControlType]::ComboBox) 'Screen')
+    Check 'its pages show the schedule, the alarms, the world clocks, the appearance and the dashboard''s settings, one at a time' ($schedule -and $alarms -and $clocks -and $appearance -and $dashboard)
+    Select-Radio 'Schedule'
 
     # Today is taken out of the workdays: the dashboard's Workday mode then shows a day off.
     $weekdays = 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'
     $wasWorkday = $weekdays -contains "$today"
     if ($wasWorkday) { Switch-Button "$today"; Press (Find-Button 'Save schedule') }
     $toast = Find-Text 'Schedule saved'
-    $scope = $null
+    Close-Settings
     Select-Radio 'Workday'
     Check "without $today in the schedule the dashboard shows a day off" (($null -ne $toast -or -not $wasWorkday) -and @((Get-Saved).clock.schedule.days) -notcontains [int]$today -and $null -ne (Find-Text 'Day off'))
-    $scope = $settingsWindow
+    Open-Settings 'Schedule'
     Switch-Button "$today"
     Press (Find-Button 'Save schedule')
-    $scope = $null
+    Close-Settings
     Check "with $today in it the schedule is saved and the dashboard shows the shift" (@((Get-Saved).clock.schedule.days) -contains [int]$today -and $null -eq (Find-Text 'Day off'))
     Select-Radio 'Day'
 
     # A schedule that can't be: no workdays. It is refused and says why.
-    $scope = $settingsWindow
+    Open-Settings 'Schedule'
     $saved = @((Get-Saved).clock.schedule.days).Count
     $on = $weekdays + 'Saturday', 'Sunday' | Where-Object { (Find-Button $_).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
     $on | ForEach-Object { Switch-Button $_ }
@@ -302,16 +325,18 @@ if ($settingsWindow) {
     $on | ForEach-Object { Switch-Button $_ }
 
     # The time format and the theme are saved as they are chosen.
+    Select-Radio 'Appearance'
     Select-Item 'Time format' '24-hour'
-    $scope = $null
+    Close-Settings
     Check 'the 24-hour clock reaches the dashboard and is saved' ((Get-Saved).clock.hour12 -eq $false -and $null -eq (Find-Text '*:?? ?M') -and $null -ne (Find-Text '??:??'))
-    $scope = $settingsWindow
+    Open-Settings 'Appearance'
     Select-Item 'Time format' '12-hour'
     Select-Radio 'Light'
     Check 'the theme is saved' ((Get-Saved).theme -eq 'Light' -and (Get-Saved).clock.hour12 -eq $true)
     Select-Radio 'System'
 
     # An alarm is added and removed.
+    Select-Radio 'Alarms'
     Select-Item 'Alarm hour' '15'
     Select-Item 'Alarm minute' '30'
     Press (Find-Button 'Add alarm')
@@ -321,6 +346,7 @@ if ($settingsWindow) {
     Check 'the alarm is removed' ($null -eq (Find-Button 'Remove the 3:30 PM alarm') -and @((Get-Saved).clock.alarmTimes).Count -eq 0)
 
     # A world clock is added, shows the time of its zone on the dashboard, and is removed.
+    Select-Radio 'World clocks'
     $tokyo = [TimeZoneInfo]::FindSystemTimeZoneById('Tokyo Standard Time')
     function Get-TokyoText([DateTimeOffset]$at) {
         $there = [TimeZoneInfo]::ConvertTime($at, $tokyo)
@@ -333,19 +359,20 @@ if ($settingsWindow) {
     Press (Find-Button 'Add clock')
     $remove = Find-Button 'Remove the Tokyo clock'
     Check 'a world clock is added and saved' ($null -ne $remove -and @((Get-Saved).clock.worldClocks).Count -eq 1 -and (Get-Saved).clock.worldClocks[0].timeZoneId -eq 'Tokyo Standard Time')
-    $scope = $null
+    Close-Settings
     $before = [DateTimeOffset]::Now.AddSeconds(-2)
     $shown = Find-Text 'Tokyo: *'
     $expected = @((Get-TokyoText $before), (Get-TokyoText ([DateTimeOffset]::Now)))
     Check "the dashboard shows it with the time there ('$($shown.Current.Name)')" ($null -ne $shown -and $expected -contains $shown.Current.Name)
-    $scope = $settingsWindow
+    Open-Settings 'World clocks'
+    $remove = Find-Button 'Remove the Tokyo clock'
     if ($remove) { Press $remove }
-    $gone = $null -eq (Find-Button 'Remove the Tokyo clock') -and @((Get-Saved).clock.worldClocks).Count -eq 0
-    $scope = $null
+    $gone = $null -ne $remove -and $null -eq (Find-Button 'Remove the Tokyo clock') -and @((Get-Saved).clock.worldClocks).Count -eq 0
+    Close-Settings
     Check 'the world clock is removed' ($gone -and $null -eq (Find-Text 'Tokyo: *'))
-    $scope = $settingsWindow
 
     # Start with Windows, under the test's own registry key.
+    Open-Settings 'Dashboard'
     $reallyBefore = Get-Registered 'Software\Microsoft\Windows\CurrentVersion\Run'
     Switch-Button 'Start with Windows'
     $registered = Get-Registered "$startupKey\Run"
@@ -358,9 +385,8 @@ if ($settingsWindow) {
     $sensorsOff = $sensors -and $sensors.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq [Windows.Automation.ToggleState]::Off
     Check 'All temperature sensors is there, and off until asked for' ($sensorsOff -and -not (Get-Saved).allTemperatureSensors)
 
-    $settingsWindow.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep 1
-    $scope = $null
-    Check 'the settings window closes and PC Pulse keeps running' ($null -eq (Find-Window 'PC Pulse Settings') -and -not $main.HasExited -and [W]::IsWindowVisible($win))
+    Close-Settings
+    Check 'back returns from the settings to the dashboard, and PC Pulse keeps running' ($null -ne (Find-Button 'CPU*Open details') -and (Test-Gone 'Back to dashboard') -and -not $main.HasExited -and [W]::IsWindowVisible($win))
 }
 # No button on the taskbar: the tray icon is the way back to the dashboard.
 $onTaskbar = @()
@@ -403,7 +429,7 @@ Check 'close keeps the app running' (-not (Get-Process -Id $id -ErrorAction Sile
 # A second launch exits at once and brings the first copy's window back. It gets the test's own
 # settings file and startup key too: should it ever fail to find the first copy and stay, it
 # must not read the user's settings (which may ask for administrator rights) or their Run key.
-$second = Start-Process $Exe -ArgumentList @('--mute', '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey) -PassThru
+$second = Start-Process $Exe -ArgumentList ($named + @('--mute', '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey)) -PassThru
 $exited = $second.WaitForExit(5000)
 if (-not $exited) { Stop-Process -Id $second.Id -ErrorAction SilentlyContinue }
 Start-Sleep 1.5
@@ -411,14 +437,14 @@ Remove-Item $settingsFile -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\$startupKey" -Recurse -ErrorAction SilentlyContinue
 Check 'second launch exits' $exited
 Check 'second launch shows the hidden window' ([W]::IsWindowVisible($win))
-Check 'still one PCPulse process' (@(Get-Process PCPulse).Count -eq 1)
+Check 'still one PCPulse process' ((Get-Copies).Count -eq 1)
 
 Stop-Process -Id $id
 (Get-Process -Id $id -ErrorAction SilentlyContinue)?.WaitForExit(5000) | Out-Null
 
 # An alarm: PC Pulse is started with its clock a few seconds before one, and without its sound.
 '{ "clock": { "alarmTimes": ["15:00"] } }' | Set-Content $settingsFile
-$alarmArgs = @('--mute', '--clock-time', ((Get-Date).ToString('yyyy-MM-dd') + 'T14:59:50'), '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey)
+$alarmArgs = $named + @('--mute', '--clock-time', ((Get-Date).ToString('yyyy-MM-dd') + 'T14:59:50'), '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey)
 if ($Windowed) { $alarmArgs += '--windowed' }
 if ($Display) { $alarmArgs += '--display', $Display }
 $main = Start-Process $Exe -ArgumentList $alarmArgs -PassThru
@@ -435,7 +461,7 @@ $onPage = $null -ne (Find-Button 'Back to dashboard')
 $waited = [Diagnostics.Stopwatch]::StartNew()
 do { Start-Sleep -Milliseconds 500; $dismiss = Find-Button 'Dismiss' } until ($dismiss -or $waited.Elapsed.TotalSeconds -gt 25 -or $main.HasExited)
 "alarm showed {0:N1} s after starting" -f $clock.Elapsed.TotalSeconds | Write-Output
-Check 'an alarm rings and takes the dashboard back from a page' ($onPage -and $null -ne $dismiss -and $null -eq (Find-Button 'Back to dashboard'))
+Check 'an alarm rings and takes the dashboard back from a page' ($onPage -and $null -ne $dismiss -and (Test-Gone 'Back to dashboard'))
 $scope = Find-Window 'PC Pulse alarm'
 $summary = if ($scope) { Find-Text '*% of *' }
 Check "the alarm opens its own window too ('$($summary.Current.Name)')" ($null -ne $scope -and $null -ne (Find-Text 'Alarm · 3:00 PM') -and $null -ne (Find-Button 'Dismiss') -and $null -ne $summary)

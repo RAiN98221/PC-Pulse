@@ -1,13 +1,15 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 
 namespace PCPulse.Pages;
 
 /// <summary>The detail page for one disk, with buttons to step through the others.</summary>
 public sealed partial class DiskPage : UserControl, IDetailPage
 {
+    // The graph gives up a line's height when the temperature needs a line to say why it can't be read.
+    private const double GraphHeight = 720, NoteHeight = 32;
+
     public DiskPage()
     {
         InitializeComponent();
@@ -37,10 +39,9 @@ public sealed partial class DiskPage : UserControl, IDetailPage
         WriteRate.Value = content.Write;
         Temperature.Show(content.Temperature);
 
-        ChartTitle.Text = $"Transfer rate ({content.Chart.Unit})";
-        ChartMax.Text = content.Chart.MaxLabel;
-        Chart.Show(content.Chart.Series, content.Chart.Axis);
-        Legend.Show(new[] { "Read", "Write" }, new Brush?[] { Chart.Stroke, Chart.SecondStroke });
+        Graph.Caption = $"Transfer rate ({content.Chart.Unit})";
+        Graph.GraphHeight = GraphHeight - (Temperature.HasNote ? NoteHeight : 0);
+        Graph.Show(content.Chart.Series, content.Chart.Axis, content.Stats);
 
         DiskName.Text = content.Name;
         DiskType.Text = content.Type;

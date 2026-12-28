@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -9,35 +10,63 @@ namespace PCPulse.Pages;
 /// <summary>One sensor on the Temperatures page.</summary>
 public sealed partial class SensorRowView : UserControl
 {
+    // How strong the red behind a device at its limit is: a fifth.
+    private const byte TintAlpha = 51;
+
+    // How far the levels are lowered to stand on the line of the peak's digits, and how far
+    // the reason a sensor can't be read is raised: it stands alone, lettered more closely.
+    private const double LimitsDrop = 1.7, ReasonRise = 1;
+    private const int LimitsSpacing = 60, ReasonSpacing = 20;
+
     private readonly SolidColorBrush _brush = new();
+    private readonly SolidColorBrush _tint = new();
+    private readonly Blinker _barBlink;
+    private readonly Blinker _valueBlink;
 
     public SensorRowView()
     {
         InitializeComponent();
-        Fill.Background = _brush;
-        Value.Foreground = _brush;
+        Bar.Fill = _brush;
+        Value.Ink = _brush;
+        Tint.Background = _tint;
+
+        // A hot device's bar and reading blink, as on the dashboard's card.
+        _barBlink = new Blinker(this, Bar.LitPart, BlinkBeat.HotLow);
+        _valueBlink = new Blinker(this, Value, BlinkBeat.HotLow);
     }
 
-    public void Show(SensorRow row)
+    /// <param name="compact">Leave out the second line, where many sensors have to fit.</param>
+    public void Show(SensorRow row, bool compact)
     {
         var reading = row.Reading;
         SensorName.Text = reading.Name;
-        FilledPart.Width = new GridLength(reading.Bar, GridUnitType.Star);
-        EmptyPart.Width = new GridLength(1 - reading.Bar, GridUnitType.Star);
+        BarFrom.Text = TemperatureReading.BarFloor.ToString(CultureInfo.InvariantCulture);
+        BarTo.Text = reading.BarLimit.ToString(CultureInfo.InvariantCulture);
+        Bar.Show(reading.IsAvailable ? reading.Bar : null, reading.WarningMark);
+
+        // A sensor that can't be read keeps its three places, unlit.
+        Value.IsUnlit = !reading.IsAvailable;
+        Value.Text = reading.IsAvailable ? reading.Text : " °C";
         if (reading.Color is { } color)
         {
-            Value.Text = reading.Text;
             _brush.Color = color.ToColor();
+            _tint.Color = Windows.UI.Color.FromArgb(TintAlpha, color.R, color.G, color.B);
         }
 
-        Fill.Visibility = Value.Visibility = reading.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
-        NoValue.Visibility = reading.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
-        Note.Text = row.Note;
-        AutomationProperties.SetName(this, reading.Description + ". " + row.Note);
+        Tint.Visibility = reading.IsAvailable && reading.Level == UsageLevel.Attention ? Visibility.Visible : Visibility.Collapsed;
+        _barBlink.On = _valueBlink.On = reading.IsHot;
+
+        SecondLine.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        Peak.Text = row.Peak;
+        Peak.Visibility = row.Peak.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Limits.Text = row.Limits;
+        Limits.Lower = row.Peak.Length > 0 ? LimitsDrop : -ReasonRise;
+        Limits.CharacterSpacing = row.Peak.Length > 0 ? LimitsSpacing : ReasonSpacing;
+        AutomationProperties.SetName(this, $"{reading.Description}. {row.Peak} {row.Limits}".TrimEnd());
     }
 
     /// <summary>Shows <paramref name="rows"/> in <paramref name="panel"/>, reusing the rows already there.</summary>
-    public static void ShowAll(Panel panel, IReadOnlyList<SensorRow> rows)
+    public static void ShowAll(Panel panel, IReadOnlyList<SensorRow> rows, bool compact)
     {
         while (panel.Children.Count > rows.Count)
         {
@@ -51,7 +80,7 @@ public sealed partial class SensorRowView : UserControl
 
         for (var i = 0; i < rows.Count; i++)
         {
-            ((SensorRowView)panel.Children[i]).Show(rows[i]);
+            ((SensorRowView)panel.Children[i]).Show(rows[i], compact);
         }
     }
 }

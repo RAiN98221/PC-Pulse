@@ -37,25 +37,6 @@ public static class ChartScale
     private static readonly double[] NiceUnits = [1, 2, 2.5, 5];
 
     /// <summary>
-    /// Rounds <paramref name="value"/> to 1, 2, 2.5, 5 or 10 times a power of ten: the nearest of
-    /// them when <paramref name="round"/> is set, otherwise the next one up.
-    /// </summary>
-    public static double NiceNumber(double value, bool round)
-    {
-        if (!(value > 0) || double.IsInfinity(value))
-        {
-            return 1;
-        }
-
-        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(value)));
-        var fraction = value / magnitude;
-        var nice = round
-            ? (fraction < 1.5 ? 1 : fraction < 2.25 ? 2 : fraction < 3.5 ? 2.5 : fraction < 7.5 ? 5 : 10)
-            : (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10);
-        return nice * magnitude;
-    }
-
-    /// <summary>
     /// The axis of a dashboard card's minute chart. A percentage axis is fixed: <see cref="Percent"/>.
     /// A rate has no top of its own, so its axis runs from 0 up, in two or three round steps, to
     /// the lowest top that leaves a quarter of the minute's peak free above the line.
@@ -98,21 +79,6 @@ public static class ChartScale
         }
 
         return best;
-    }
-
-    /// <summary>
-    /// The axis of a page's large chart where the values have no fixed top, such as transfer
-    /// rates: from 0 to just past <paramref name="peak"/> in about four steps.
-    /// </summary>
-    public static ChartAxis ForPage(double peak)
-    {
-        if (!double.IsFinite(peak) || peak <= 0)
-        {
-            peak = 1;
-        }
-
-        var step = NiceNumber(peak / 4, round: true);
-        return new ChartAxis(Math.Ceiling((peak / step) - 1e-9) * step, step);
     }
 
     /// <summary>Formats an axis value in little room: at most two decimals, and thousands as K.</summary>

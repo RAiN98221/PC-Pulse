@@ -26,7 +26,13 @@ public sealed record CardContent(
     /// <summary>Gets what the card's device is, shown beside the reading.</summary>
     public DeviceSpec Spec { get; init; } = DeviceSpec.None;
 
-    /// <summary>Gets whether there is a reading; without one the card shows a dash.</summary>
+    /// <summary>
+    /// Gets whether <see cref="Detail"/> is a name, such as a graphics adapter's, and not a
+    /// reading: a name is shown as it is written, figures included.
+    /// </summary>
+    public bool DetailIsName { get; init; }
+
+    /// <summary>Gets whether there is a reading; without one the card's digits stay unlit.</summary>
     public bool HasReading => Reading != NoReading;
 
     public const string LastMinute = "Last 60 s";
@@ -123,6 +129,6 @@ public sealed record CardContent(
     }
 
     /// <summary>A rate without its unit: one decimal below 10, whole from there.</summary>
-    private static string Short(double value) =>
+    public static string Short(double value) =>
         value.ToString(value < 9.95 ? "0.#" : "0", CultureInfo.InvariantCulture);
 }

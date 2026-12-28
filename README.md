@@ -7,7 +7,7 @@ Built with C# / .NET 11 and WinUI 3 (Windows App SDK 2.7). It ships as a plain
 `PCPulse.exe` with the .NET runtime and Windows App SDK next to it, so nothing
 has to be installed first.
 
-**Status:** step 14 of 16 (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
+**Status:** step 15 of 16, in its second design (see [docs/ROADMAP.md](docs/ROADMAP.md)). The dashboard
 fills its own display with no border or title bar. Across its top is the
 Progressive Day panel: how far through the day or the working shift it is, on
 seven-segment digits, the time, and a timeline of blocks that fill up as the
@@ -30,12 +30,14 @@ over. If a card's page is open the dashboard comes back for the alarm. Each alar
 also shows a Windows notification and, unless that is turned off, a small window
 whose background blinks in the alarm's red,
 at the top right of the main display, with its own **Dismiss**. The gear in the
-panel's header, or **Settings** in the tray menu, opens the settings window (see
-[Settings](#settings)). Until work hours are set there the shift is Monday to
+panel's header, or **Settings** in the tray menu, opens the settings, which are
+pages of the dashboard (see [Settings](#settings)). Until work hours are set there the shift is Monday to
 Friday, 9 to 5, and there are no alarms. Below the panel, the CPU, Memory, GPU, Disk
-and Network cards are live: the reading in the colour of its chart's line, a
-chart of the last minute with a labelled scale, and the minute's average and
-peak. Beside the reading the card says what the device is: the processor's
+and Network cards are live: the reading on seven-segment digits like the
+clock's, a step graph of the last minute in the card's colour (one step a
+second, with a blinking square on the newest), and the minute's average and
+peak. Every reading in PC Pulse is on such digits, with the segments that are
+off faintly visible; names and facts that don't change are in narrow capitals. Beside the reading the card says what the device is: the processor's
 model, cores and threads; the memory installed, its kind, speed and slots; the
 graphics adapter and its memory; the disk's model, kind and size; the network
 adapter, its kind and link speed. A card's background blinks red (its edge stays as it is) while its
@@ -55,7 +57,7 @@ turned on in the settings (see below). Memory has no row: PC Pulse can't read
 memory modules, and many have no sensor. With the mouse
 over a card it lightens, its edge takes the accent colour and the pointer
 becomes a hand. A tap or click
-on a card opens its page, with the last minute on a large chart. The CPU page adds each logical processor, the system's counts and the
+on a card opens its page, with the last minute on a large step graph. The CPU page adds each logical processor, the system's counts and the
 busiest processes; the Memory page what the memory is made up of, the commit
 and pool sizes and each memory slot with the module in it (its size, speed,
 maker and part number, as the firmware gives them); the GPU page each engine and the
@@ -63,9 +65,11 @@ adapter's memory; the Disk page read and write rates, the kind of disk and how
 full its volumes are, with buttons to step through the disks; the Network page
 receive and send rates, link speed and addresses, with buttons to step through
 the adapters and to set the one showing as the Network card's; the
-Temperatures page every sensor's reading, peak and limits, with the readable
-ones on one chart. The back arrow, Escape or a mouse's Back button returns to
-the dashboard. A tray icon (Open, Enter or Exit full screen, Settings, Quit) shows live CPU
+Temperatures page every sensor's reading, peak and limits, and a graph of the
+last minute for each one that can be read. The back arrow, Escape or a mouse's Back button returns to
+the dashboard. A page grows out of the card it was opened from and shrinks back into it
+(at once, with animations turned off in Windows), and whatever can be pressed lights up
+under the mouse. A tray icon (Open, Enter or Exit full screen, Settings, Quit) shows live CPU
 and memory use in its tooltip. PC Pulse has no button on the taskbar and is not in Alt+Tab:
 the tray icon is how its windows are brought forward. Only one copy runs at a time; closing
 the dashboard (Alt+F4) keeps PC Pulse in the tray.
@@ -156,8 +160,8 @@ switch between the two:
   display. It can be moved to any screen and resized; where it is left is
   remembered. Its close button hides it to the tray.
 - **Enter full screen** fills the display the window is on at that moment, and
-  that display becomes the dashboard's (the same setting as **Dashboard** in the
-  settings window). Of two monitors of one model, the one it was made full
+  that display becomes the dashboard's (the same setting as **Screen** on the
+  settings' Dashboard page). Of two monitors of one model, the one it was made full
   screen on is the one filled again at the next start.
 
 The choice is kept, so PC Pulse starts the way it was left.
@@ -165,7 +169,7 @@ The choice is kept, so PC Pulse starts the way it was left.
 The layout is designed for 1920×1080 and scaled as a whole to the display, so
 it looks the same at any resolution or Windows display scale.
 
-The display and the theme are chosen in the settings window. For one run, the
+The display and the theme are chosen in the settings. For one run, the
 command line wins over them:
 
 ```powershell
@@ -175,14 +179,17 @@ PCPulse.exe --display primary    # the primary display
 PCPulse.exe --windowed           # an ordinary window for this run (1280×720 unless it was left elsewhere)
 PCPulse.exe --theme light        # light or dark, whatever the settings say
 PCPulse.exe --page cpu           # open on a page: cpu, memory, gpu, disk, network, temperatures or clock
-PCPulse.exe --open-settings      # open the settings window at the start
+PCPulse.exe --open-settings      # open the settings at the start
+PCPulse.exe --open-settings --settings-section alarms   # on one of their pages: schedule, alarms, clocks, appearance or dashboard
 ```
 
 ## Settings
 
 The gear in the Progressive Day panel's header, or **Settings** in the tray
-menu, opens the settings window on the main display. It follows the settings
-page of the Progressive Day extension:
+menu, opens the settings in the dashboard's own window, in place of the
+dashboard: five pages with a list of them at the left, and the back arrow,
+Escape or a mouse's Back button returns to the dashboard. They follow the
+settings page of the Progressive Day extension:
 
 - **Schedule**: the workdays, the shift's start and end, an optional break, and
   whether Workday mode shows the whole day after the shift and on days off. A
@@ -290,14 +297,22 @@ The file can also be edited by hand, with PC Pulse closed (Quit in the tray menu
 ```
 
 To save a picture of the dashboard, which also works while the PC is locked or
-the display is off (a screen capture would be black). With `--open-settings` the
-picture is of the settings window, with the whole settings page beside it
-(`pulse-page.png`); an alarm's window that is open gets one too (`pulse-alarm.png`):
+the display is off (a screen capture would be black). With `--page` or
+`--open-settings` the picture is of that page; an alarm's window that is open
+gets one too (`pulse-alarm.png`):
 
 ```powershell
 PCPulse.exe --snapshot C:\Temp\pulse.png                        # one picture, 5 seconds after starting
 PCPulse.exe --snapshot C:\Temp\pulse.png --snapshot-after 60    # after a minute, with a full chart
 PCPulse.exe --snapshot C:\Temp\pulse.png --snapshot-frames 8    # pulse-1.png ... pulse-8.png
+```
+
+To see a button as it looks with the mouse on it, without the mouse, name it as
+a screen reader would:
+
+```powershell
+PCPulse.exe --mouse-on "Open settings" --snapshot C:\Temp\pulse.png
+PCPulse.exe --page settings --mouse-on "Save schedule" --snapshot C:\Temp\pulse.png
 ```
 
 To see how a hot PC looks without heating one, add degrees to every
@@ -382,12 +397,12 @@ that folder for following a change in the extension.
 ```
 src/PCPulse.App/           WinUI 3 app: dashboard window, tray icon, single-instance startup
 src/PCPulse.App/Kiosk/     finding the dashboard's display and its name; placing windows; command-line options
-src/PCPulse.App/Charts/    the line and bar charts, and their scale and curve maths
+src/PCPulse.App/Charts/    the step graphs and level bars, and their scale maths
 src/PCPulse.App/Dashboard/ the dashboard's cards
 src/PCPulse.App/Pages/     the cards' detail pages
 src/PCPulse.App/ProgressiveDay/ the Progressive Day panel: its digits, timeline, key, world clocks and alarms; the alarm's window
 src/PCPulse.App/Assets/Sounds/ the alarm sounds, from the Progressive Day extension
-src/PCPulse.App/Settings/  what is remembered between runs; the settings window; starting with Windows
+src/PCPulse.App/Settings/  what is remembered between runs; the settings pages; starting with Windows
 src/PCPulse.App/Diagnostics/ saving pictures of the app's windows, simulated readings
 src/PCPulse.App/Themes/    dark and light colours, shared styles
 src/PCPulse.SensorReader/  the reader that runs with administrator rights, compiled to native code

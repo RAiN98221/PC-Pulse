@@ -1,44 +1,39 @@
 using System.Globalization;
-using PCPulse.Charts;
 using PCPulse.Dashboard;
 using PCPulse.Monitoring;
 
 namespace PCPulse.Pages;
 
-/// <summary>The colours a chart's lines can have, by what they are used for elsewhere.</summary>
-public enum SeriesColor
-{
-    Cpu,
-    Memory,
-    Gpu,
-    Disk,
-    LightBlue,
-    Send,
-    Receive,
-    Neutral,
-}
-
 /// <summary>One sensor on the Temperatures page.</summary>
-/// <param name="Reading">Its name, reading and colour.</param>
-/// <param name="Note">Its peak and limits, or why it can't be read.</param>
-/// <param name="Color">The colour of its line on the chart.</param>
-/// <param name="History">Its last minute in °C; empty if it can't be read.</param>
-public sealed record SensorRow(TemperatureReading Reading, string Note, SeriesColor Color, IReadOnlyList<float> History);
+/// <param name="Reading">Its name, reading and status colour.</param>
+/// <param name="Peak">The minute's highest reading, such as <c>Peak 52 °C</c>; empty if it can't be read.</param>
+/// <param name="Limits">Its warning and critical levels, which follow the peak; or why it can't be read.</param>
+/// <param name="GraphNote">The line under its name beside its graph: its warning level, or in short why it can't be read.</param>
+/// <param name="History">Its last minute in °C, oldest sample first; empty if it can't be read.</param>
+/// <param name="Levels">
+/// The same minute on the scale of its graph, which runs from <see cref="TemperatureReading.BarFloor"/>
+/// to the device's critical level: 0 to 100.
+/// </param>
+public sealed record SensorRow(
+    TemperatureReading Reading,
+    string Peak,
+    string Limits,
+    string GraphNote,
+    IReadOnlyList<float> History,
+    IReadOnlyList<float> Levels);
 
 /// <summary>Everything the Temperatures page shows for one sample.</summary>
 /// <param name="Sensors">Every sensor, in the order of the dashboard's card.</param>
-/// <param name="Charted">The sensors that can be read: the chart's lines and its legend.</param>
+/// <param name="Summary">How many there are, such as <c>4 sensors</c> or <c>2 of 4 sensors</c>.</param>
 /// <param name="Notice">What to tell about sensors that need administrator rights; empty if none do.</param>
 public sealed record TemperaturePageContent(
     IReadOnlyList<SensorRow> Sensors,
-    IReadOnlyList<SensorRow> Charted,
-    ChartAxis Axis,
-    string MaxLabel,
+    string Summary,
     string Notice,
     string Description)
 {
-    // Disks after the first take these in turn.
-    private static readonly SeriesColor[] SpareColors = [SeriesColor.LightBlue, SeriesColor.Send, SeriesColor.Receive, SeriesColor.Neutral];
+    /// <summary>The name of the setting the notice points to, which the page letters more heavily.</summary>
+    public const string SettingName = "All temperature sensors";
 
     /// <param name="sensors">Every sensor, as <see cref="TemperatureStats.Sensors"/> lists them.</param>
     /// <param name="windowsDisk">The number of the disk Windows is on, which is listed before the other disks; -1 if unknown.</param>
@@ -46,56 +41,60 @@ public sealed record TemperaturePageContent(
     {
         var ordered = sensors.OrderBy(sensor => sensor.Kind == TemperatureSensorKind.Disk && sensor.Index != windowsDisk).ToArray();
         var rows = new SensorRow[ordered.Length];
-        var disks = 0;
-        var gpus = 0;
         for (var i = 0; i < rows.Length; i++)
         {
             var sensor = ordered[i];
-            var color = sensor.Kind switch
-            {
-                TemperatureSensorKind.Cpu => SeriesColor.Cpu,
-                TemperatureSensorKind.Memory => SeriesColor.Memory,
-                TemperatureSensorKind.Gpu => gpus++ == 0 ? SeriesColor.Gpu : SeriesColor.Receive,
-                _ => disks++ == 0 ? SeriesColor.Disk : SpareColors[(disks - 2) % SpareColors.Length],
-            };
             var reading = TemperatureReading.From(sensor, lightTheme);
-            IReadOnlyList<float> history = reading.IsAvailable ? sensor.History.Snapshot() : Array.Empty<float>();
-            rows[i] = new(reading, Note(sensor, reading, history), color, history);
+            rows[i] = reading.IsAvailable ? Readable(sensor, reading) : Unreadable(sensor, reading);
         }
 
-        var charted = rows.Where(static row => row.Reading.IsAvailable).ToArray();
-        var peak = charted.Length > 0 ? charted.Max(static row => row.History.Count > 0 ? row.History.Max() : 0) : 0;
-        var axis = ChartScale.ForPage(peak);
         var needAdministrator = ordered.Where(static sensor => sensor.Availability == TemperatureAvailability.NeedsAdministrator).Select(static sensor => sensor.Name).ToArray();
+        var list = TemperatureList.From(sensors, windowsDisk, lightTheme);
         return new(
             rows,
-            charted,
-            axis,
-            ChartScale.CompactNumber(axis.Max),
+            list.Summary,
             NoticeFor(needAdministrator, ordered.Any(static sensor => sensor.Availability == TemperatureAvailability.NeedsDriver)),
-            TemperatureList.From(sensors, windowsDisk, lightTheme).Description);
+            list.Description);
     }
 
-    private static string Note(TemperatureSensor sensor, TemperatureReading reading, IReadOnlyList<float> history)
+    private static SensorRow Readable(TemperatureSensor sensor, TemperatureReading reading)
     {
-        if (!reading.IsAvailable)
+        var history = sensor.History.Snapshot();
+        var limits = sensor.Limits;
+        var range = limits.Critical - TemperatureReading.BarFloor;
+        var levels = new float[history.Length];
+        for (var i = 0; i < levels.Length; i++)
         {
-            return sensor.Availability switch
-            {
-                TemperatureAvailability.NeedsAdministrator => "Needs “All temperature sensors” in the settings",
-                TemperatureAvailability.NeedsDriver => "Needs the PawnIO driver, which isn't installed",
-                _ => "No sensor PC Pulse can read",
-            };
+            levels[i] = range > 0 ? Math.Clamp((history[i] - TemperatureReading.BarFloor) / range, 0, 1) * 100 : 0;
         }
 
-        var peak = history.Count > 0 ? Math.Max(history.Max(), sensor.Celsius) : sensor.Celsius;
-        return string.Create(CultureInfo.InvariantCulture, $"Peak {Whole(peak)} °C · warning {Whole(sensor.Limits.Warning)} · critical {Whole(sensor.Limits.Critical)} °C");
+        var peak = history.Length > 0 ? Math.Max(history.Max(), sensor.Celsius) : sensor.Celsius;
+        return new(
+            reading,
+            string.Create(CultureInfo.InvariantCulture, $"Peak {Whole(peak)} °C"),
+            string.Create(CultureInfo.InvariantCulture, $"· warning {Whole(limits.Warning)} · critical {Whole(limits.Critical)} °C"),
+            string.Create(CultureInfo.InvariantCulture, $"Warning {Whole(limits.Warning)} °C"),
+            history,
+            levels);
     }
+
+    private static SensorRow Unreadable(TemperatureSensor sensor, TemperatureReading reading) => new(
+        reading,
+        string.Empty,
+        sensor.Availability switch
+        {
+            TemperatureAvailability.NeedsAdministrator => "Needs PC Pulse to run as administrator",
+            TemperatureAvailability.NeedsDriver => "Needs the PawnIO driver, which isn't installed",
+            _ => "No sensor PC Pulse can read",
+        },
+        reading.Note,
+        Array.Empty<float>(),
+        Array.Empty<float>());
 
     // What the page says under its sensors about the ones it can't show.
     private static string NoticeFor(string[] needAdministrator, bool needsDriver) =>
         needAdministrator.Length > 0
-            ? $"{List(needAdministrator)} can only be read by an administrator. Turn on “All temperature sensors” in the settings and answer Yes to Windows' prompt."
+            ? $"{List(needAdministrator)} {(needAdministrator.Length == 1 ? "needs" : "need")} PC Pulse to run as administrator. Turn on {SettingName} in Settings."
             : needsDriver
                 ? "The CPU's temperature needs the PawnIO driver, which isn't installed on this PC. It is a separate download from pawnio.eu."
                 : string.Empty;

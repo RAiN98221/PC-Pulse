@@ -63,10 +63,8 @@ public sealed partial class NetworkPage : UserControl, IDetailPage
 
         Receive.Value = content.Receive;
         Send.Value = content.Send;
-        ChartTitle.Text = $"Throughput ({content.Chart.Unit})";
-        ChartMax.Text = content.Chart.MaxLabel;
-        Chart.Show(content.Chart.Series, content.Chart.Axis);
-        Legend.Show(new[] { "Receive", "Send" }, new Brush?[] { Chart.Stroke, Chart.SecondStroke });
+        Graph.Caption = $"Throughput ({content.Chart.Unit})";
+        Graph.Show(content.Chart.Series, content.Chart.Axis, content.Stats);
 
         Adapter.Text = content.Adapter;
         ConnectionType.Glyph = glyph;

@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One dashboard card: icon, name and a detail at the top, the reading in the colour of the
-     chart's line with what the device is beside it, a chart of the last minute with its
-     scale, and the minute's statistics.
-     Sizes are the mockup's, for a 1920×1080 layout: PowerToys' overview card drawn at 2.6
-     times its size. -->
+<!-- One dashboard card, in the Progressive Day type: icon, name and a detail at the top, the
+     reading as seven-segment digits in the colour of the graph with what the device is beside
+     it, a step graph of the last minute with its scale, and the minute's statistics.
+     Sizes are the mockup's, for a 1920×1080 layout. -->
 <UserControl
     x:Class="PCPulse.Dashboard.MetricCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -31,12 +30,24 @@
                 </Grid.ColumnDefinitions>
                 <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" FontSize="41.6"
                           Foreground="{ThemeResource PulseTextBrush}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="{x:Bind Title, Mode=OneWay}" FontSize="31.2" FontWeight="SemiBold"
-                           Foreground="{ThemeResource PulseTextBrush}" VerticalAlignment="Center" />
-                <TextBlock x:Name="Detail" Grid.Column="2" FontSize="31.2"
-                           Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <!-- Centred text is raised a little throughout, to where the mockup's browser put it. -->
+                <TextBlock Grid.Column="1" Text="{x:Bind local:ReadoutText.Caps(Title), Mode=OneWay}"
+                           Style="{StaticResource PulseCapsTextStyle}" FontSize="28" CharacterSpacing="40" Margin="0,0,0,6" />
+
+                <!-- The detail stands on a line 30 below the top of the row, digits and text alike.
+                     On a card with two series it is the second one's reading, behind an arrow. -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Viewbox x:Name="DetailArrow" Width="24" Height="24" Margin="0,0,6,0" VerticalAlignment="Center"
+                             Visibility="Collapsed">
+                        <Path Width="24" Height="24" Data="M12,20 V4 M5,11 L12,4 L19,11"
+                              Stroke="{x:Bind SecondStroke, Mode=OneWay}" StrokeThickness="3"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Viewbox>
+                    <local:Readout x:Name="Detail" VerticalAlignment="Bottom" Margin="0,0,0,11.6"
+                                   AllCaps="True" DigitHeight="22" UnitSize="22" TextSize="26"
+                                   Ink="{ThemeResource PulseTextSecondaryBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                </StackPanel>
             </Grid>
 
             <Grid x:Name="ReadingRow" Grid.Row="1" ColumnSpacing="20.8">
@@ -44,53 +55,59 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <!-- The reading has the colour of the chart's line. A dash, where there is
-                     nothing to read, stays muted. -->
-                <TextBlock x:Name="Reading" FontSize="72.8" FontWeight="SemiBold"
-                           Foreground="{x:Bind Stroke, Mode=OneWay}"
-                           LineHeight="80" LineStackingStrategy="BlockLineHeight"
-                           VerticalAlignment="Bottom" Margin="0,0,0,-4" TextWrapping="NoWrap" />
-                <TextBlock x:Name="NoReading" Text="—" FontSize="72.8" FontWeight="SemiBold"
-                           Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                           LineHeight="80" LineStackingStrategy="BlockLineHeight"
-                           VerticalAlignment="Bottom" Margin="0,0,0,-4" TextWrapping="NoWrap"
-                           Visibility="Collapsed" />
+
+                <!-- The reading has the colour of the graph. A percentage keeps three places, the
+                     unused ones unlit; where there is nothing to read, all three are. -->
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox x:Name="ReadingArrow" Width="40" Height="40" Margin="0,0,6,0" VerticalAlignment="Center"
+                             Visibility="Collapsed">
+                        <Path Width="24" Height="24" Data="M12,4 V20 M5,13 L12,20 L19,13"
+                              Stroke="{x:Bind Stroke, Mode=OneWay}" StrokeThickness="3"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Viewbox>
+                    <local:Readout x:Name="Reading" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                   DigitHeight="60" UnitSize="30" TextSize="60"
+                                   Ink="{x:Bind Stroke, Mode=OneWay}"
+                                   UnitInk="{ThemeResource PulsePanelGhostTextBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                </StackPanel>
 
                 <!-- What the device is: its model, and under it a detail such as its cores.
                      The reading keeps its width; these give way where there isn't room. -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
-                    <TextBlock x:Name="SpecName" FontSize="24" FontWeight="SemiBold"
-                               Foreground="{ThemeResource PulseTextBrush}"
-                               LineHeight="30" LineStackingStrategy="BlockLineHeight"
-                               HorizontalAlignment="Right" TextAlignment="Right"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                    <TextBlock x:Name="SpecDetail" FontSize="21"
-                               Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                               LineHeight="28" LineStackingStrategy="BlockLineHeight"
-                               HorizontalAlignment="Right" TextAlignment="Right"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <Grid Height="30">
+                        <TextBlock x:Name="SpecName" Style="{StaticResource PulseCapsTextStyle}"
+                                   FontSize="24" CharacterSpacing="40" Margin="0,0,0,5"
+                                   HorizontalAlignment="Right" TextAlignment="Right" />
+                    </Grid>
+                    <Grid Height="28">
+                        <TextBlock x:Name="SpecDetail" Style="{StaticResource PulseCapsTextStyle}"
+                                   FontSize="20" Margin="0,0,0,3" Foreground="{ThemeResource PulseTextSecondaryBrush}"
+                                   HorizontalAlignment="Right" TextAlignment="Right" />
+                    </Grid>
                 </StackPanel>
             </Grid>
 
-            <charts:LineChart x:Name="Chart" Grid.Row="3"
+            <charts:StepGraph x:Name="Chart" Grid.Row="3"
                               Stroke="{x:Bind Stroke, Mode=OneWay}"
                               SecondStroke="{x:Bind SecondStroke, Mode=OneWay}"
-                              GridBrush="{ThemeResource PulseDividerBrush}"
+                              DotBrush="{ThemeResource PulsePanelBlockBrush}"
                               LabelBrush="{ThemeResource PulseTextSecondaryBrush}"
-                              AreaOpacity="{ThemeResource PulseChartAreaOpacity}"
-                              GutterWidth="32" GutterGap="8" LabelFontSize="16" SizeFactor="2.6" />
+                              GutterWidth="32" GutterGap="8" LabelFontSize="16" LabelCount="3" />
 
             <Grid Grid.Row="5" Margin="40,0,0,0" ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Bind Span, Mode=OneWay}" FontSize="20"
-                           Foreground="{ThemeResource PulseTextSecondaryBrush}" VerticalAlignment="Center" />
-                <TextBlock x:Name="Stats" Grid.Column="1" FontSize="20"
-                           Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <TextBlock Text="{x:Bind local:ReadoutText.Caps(Span), Mode=OneWay}"
+                           Style="{StaticResource PulseCapsTextStyle}" FontSize="20" Margin="0,0,0,4"
+                           Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+                <local:Readout x:Name="Stats" Grid.Column="1" HorizontalAlignment="Right"
+                               VerticalAlignment="Bottom" Margin="0,0,0,8"
+                               AllCaps="True" Spacing="60" DigitHeight="18" UnitSize="20" TextSize="20"
+                               Ink="{ThemeResource PulseTextSecondaryBrush}"
+                               AutomationProperties.AccessibilityView="Raw" />
             </Grid>
         </Grid>
     </local:CardFrame>

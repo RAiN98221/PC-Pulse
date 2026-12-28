@@ -10,13 +10,19 @@ public sealed partial class PageFrame : UserControl
 {
     public static readonly DependencyProperty GlyphProperty = Register(nameof(Glyph), string.Empty);
     public static readonly DependencyProperty TitleProperty = Register(nameof(Title), string.Empty);
-    public static readonly DependencyProperty SubtitleProperty = Register(nameof(Subtitle), string.Empty);
+    public static readonly DependencyProperty SubtitleProperty =
+        DependencyProperty.Register(nameof(Subtitle), typeof(string), typeof(PageFrame), new PropertyMetadata(string.Empty, static (d, _) => ((PageFrame)d).PlaceTitle()));
     public static readonly DependencyProperty BodyProperty = Register<UIElement?>(nameof(Body), null);
     public static readonly DependencyProperty ActionsProperty = Register<UIElement?>(nameof(Actions), null);
+
+    // How far above the header's bottom the name stands. With a detail after it the line is
+    // two pixels higher: that is where the design's browser put the two sizes together.
+    private const double TitleRise = 19.6, TitleRiseWithSubtitle = 21.6, SubtitleGap = 26;
 
     public PageFrame()
     {
         InitializeComponent();
+        PlaceTitle();
     }
 
     /// <summary>Raised when the back button is used.</summary>
@@ -61,6 +67,13 @@ public sealed partial class PageFrame : UserControl
 
     private static DependencyProperty Register<T>(string name, T defaultValue) =>
         DependencyProperty.Register(name, typeof(T), typeof(PageFrame), new PropertyMetadata(defaultValue));
+
+    private void PlaceTitle()
+    {
+        var rise = string.IsNullOrEmpty(Subtitle) ? TitleRise : TitleRiseWithSubtitle;
+        TitleText.Margin = new Thickness(0, 0, 0, rise);
+        SubtitleText.Margin = new Thickness(SubtitleGap, 0, 0, rise);
+    }
 
     private void OnBack(object sender, RoutedEventArgs e) => BackRequested?.Invoke(this, EventArgs.Empty);
 }

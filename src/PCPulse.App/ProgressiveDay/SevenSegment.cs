@@ -6,7 +6,7 @@ public readonly record struct SegmentPoint(double X, double Y);
 /// <summary>One segment of one digit: which digit, which of the segments a to g, and its six corners.</summary>
 public sealed record SegmentShape(int Digit, char Name, IReadOnlyList<SegmentPoint> Points);
 
-/// <summary>One of a colon's two dots: a rounded square.</summary>
+/// <summary>One of a colon's two dots, or a decimal point: a rounded square.</summary>
 public readonly record struct ColonDot(double X, double Y, double Size, double Radius);
 
 /// <summary>
@@ -39,7 +39,8 @@ public sealed record SevenSegmentLayout(
 
     /// <summary>
     /// Lays out a display. <paramref name="slots"/> has one character per place: <c>:</c> for a
-    /// colon and anything else for a digit, such as <c>88:88</c>.
+    /// colon, <c>.</c> for a decimal point, <c>,</c> for the gap between thousands, and anything
+    /// else for a digit, such as <c>88:88</c> or <c>8,888.8</c>.
     /// </summary>
     public static SevenSegmentLayout Create(string slots, double height)
     {
@@ -77,6 +78,22 @@ public sealed record SevenSegmentLayout(
                 dots.Add(new(dotX, (height * 0.3) - (dot / 2), dot, dot / 4));
                 dots.Add(new(dotX, (height * 0.7) - (dot / 2), dot, dot / 4));
                 x += colon + (space * 0.4);
+                continue;
+            }
+
+            if (slot == '.')
+            {
+                // A point sits on the baseline, tucked into the space after the digit before it.
+                var dot = thick * 1.1;
+                var dotX = x - (space * 0.72);
+                dots.Add(new(dotX, height - dot, dot, dot / 4));
+                x = dotX + dot + (space * 0.5);
+                continue;
+            }
+
+            if (slot == ',')
+            {
+                x += space * 0.9;
                 continue;
             }
 

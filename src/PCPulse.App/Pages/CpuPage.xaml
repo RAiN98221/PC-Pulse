@@ -6,6 +6,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:charts="using:PCPulse.Charts"
+    xmlns:dashboard="using:PCPulse.Dashboard"
     xmlns:local="using:PCPulse.Pages"
     IsTabStop="False">
 
@@ -16,16 +17,16 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid>
+            <Grid ColumnSpacing="48">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <local:Figure x:Name="Utilization" Label="Utilization" />
-                <local:Figure x:Name="Speed" Grid.Column="1" Label="Speed" Margin="48,0,0,0" />
-                <local:TemperatureFigure x:Name="Temperature" Grid.Column="3" Margin="48,0,0,0" />
+                <local:Figure x:Name="Utilization" Label="Utilization" Places="3" Ink="{ThemeResource PulseChartCpuBrush}" />
+                <local:Figure x:Name="Speed" Grid.Column="1" Label="Speed" />
+                <local:TemperatureFigure x:Name="Temperature" Grid.Column="3" />
             </Grid>
 
             <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">
@@ -35,38 +36,26 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Spacing="16">
-                    <StackPanel Spacing="8">
-                        <Grid>
-                            <TextBlock Text="% Utilization" Style="{StaticResource PulsePageLabelStyle}" />
-                            <TextBlock Text="100" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
-                        </Grid>
-                        <charts:LineChart x:Name="Chart" Height="392"
-                                          Stroke="{ThemeResource PulseChartCpuBrush}"
-                                          GridBrush="{ThemeResource PulseDividerBrush}"
-                                          AreaOpacity="{ThemeResource PulseChartAreaOpacity}"
-                                          SizeFactor="2" MarkerFactor="1" Compact="False" ShowGrid="True"
-                                          AutomationProperties.Name="CPU utilization over the last 60 seconds, 0 to 100 percent" />
-                        <Grid>
-                            <TextBlock Text="60 seconds" Style="{StaticResource PulsePageLabelStyle}" />
-                            <TextBlock Text="0" Style="{StaticResource PulsePageLabelStyle}" HorizontalAlignment="Right" />
-                        </Grid>
-                    </StackPanel>
+                    <local:PageGraph x:Name="Graph" Caption="% Utilization" GraphHeight="420"
+                                     Stroke="{ThemeResource PulseChartCpuBrush}"
+                                     Description="CPU utilization over the last 60 seconds, 0 to 100 percent" />
 
                     <Border Style="{StaticResource PulsePageCardStyle}">
-                        <StackPanel Spacing="8">
-                            <Grid ColumnSpacing="24">
+                        <StackPanel>
+                            <!-- The label stands on the title's line. -->
+                            <Grid Height="38" ColumnSpacing="24">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Utilization by logical processor" Style="{StaticResource PulsePageTitleStyle}" />
-                                <TextBlock Grid.Column="1" Text="% Utilization, 0 to 100" Style="{StaticResource PulsePageLabelStyle}"
-                                           VerticalAlignment="Bottom" />
+                                <dashboard:TextLine Text="Utilization by logical processor" FontSize="28" Line="38" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" />
+                                <dashboard:TextLine Grid.Column="1" Text="% Utilization, 0 to 100" VerticalAlignment="Top" Margin="0,5,0,0" />
                             </Grid>
-                            <charts:BarChart x:Name="Cores" PlotHeight="150"
-                                             Fill="{ThemeResource PulseChartCpuBrush}"
-                                             GridBrush="{ThemeResource PulseDividerBrush}"
-                                             LabelBrush="{ThemeResource PulseTextSecondaryBrush}" />
+                            <charts:ColumnBars x:Name="Cores" Margin="0,8,0,0" PlotHeight="150"
+                                               Fill="{ThemeResource PulseChartCpuBrush}"
+                                               UnlitBrush="{ThemeResource PulseUnlitBrush}"
+                                               LabelBrush="{ThemeResource PulseTextSecondaryBrush}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -93,12 +82,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <local:StatTile x:Name="BaseSpeed" Label="Base speed" />
-                        <local:StatTile x:Name="LogicalProcessors" Grid.Column="1" Label="Logical processors" />
+                        <local:StatTile x:Name="BaseSpeed" Label="Base speed" IsFact="True" />
+                        <local:StatTile x:Name="LogicalProcessors" Grid.Column="1" Label="Logical processors" IsFact="True" />
                     </Grid>
                     <Border Style="{StaticResource PulsePageCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="Top processes" Style="{StaticResource PulsePageTitleStyle}" />
+                            <dashboard:TextLine Text="Top processes" FontSize="28" Line="38" CharacterSpacing="40"
+                                                Foreground="{ThemeResource PulseTextBrush}" />
                             <StackPanel x:Name="TopProcesses" />
                         </StackPanel>
                     </Border>

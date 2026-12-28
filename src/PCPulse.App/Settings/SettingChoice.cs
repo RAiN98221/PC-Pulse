@@ -3,7 +3,7 @@ using PCPulse.Kiosk;
 
 namespace PCPulse.Settings;
 
-/// <summary>One line of a list in the settings window: what is saved, and what is shown for it.</summary>
+/// <summary>One line of a list in the settings: what is saved, and what is shown for it.</summary>
 public sealed record SettingChoice(string Value, string Label)
 {
     public override string ToString() => Label;

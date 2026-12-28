@@ -14,10 +14,11 @@ public static class Program
     {
         // A second launch asks the running copy to show its window, then exits,
         // so there is only ever one tray icon.
-        using var instance = SingleInstance.Acquire();
+        var name = SingleInstance.NameFromArguments(args);
+        using var instance = SingleInstance.Acquire(name);
         if (instance is null)
         {
-            SingleInstance.SignalRunningInstance();
+            SingleInstance.SignalRunningInstance(name);
             return;
         }
 

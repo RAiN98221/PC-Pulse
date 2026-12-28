@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Temperatures card: every sensor of the PC with its reading. While a device is past
-     its warning level that device's bar and reading blink; the card itself does not. -->
+<!-- The Temperatures card: every sensor of the PC with its reading, as a level bar and as
+     digits. While a device is past its warning level that device's bar and reading blink; the
+     card itself does not. -->
 <UserControl
     x:Class="PCPulse.Dashboard.TemperaturesCard"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -26,18 +27,21 @@
                 </Grid.ColumnDefinitions>
                 <FontIcon Glyph="&#xF42F;" FontSize="41.6"
                           Foreground="{ThemeResource PulseTextBrush}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="Temperatures" FontSize="31.2" FontWeight="SemiBold"
-                           Foreground="{ThemeResource PulseTextBrush}" VerticalAlignment="Center" />
-                <TextBlock x:Name="Summary" Grid.Column="2" FontSize="31.2"
+                <TextBlock Grid.Column="1" Text="TEMPERATURES" Style="{StaticResource PulseCapsTextStyle}"
+                           FontSize="28" CharacterSpacing="40" Margin="0,0,0,6" />
+
+                <!-- How many sensors there are is a fact, not a reading: it stays text. It stands
+                     on the line the other cards' details stand on. -->
+                <TextBlock x:Name="Summary" Grid.Column="2" Style="{StaticResource PulseCapsTextStyle}"
+                           FontSize="26" CharacterSpacing="20"
                            Foreground="{ThemeResource PulseTextSecondaryBrush}"
-                           HorizontalAlignment="Right" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                           HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,12.6" />
             </Grid>
 
             <StackPanel x:Name="Rows" Grid.Row="2" VerticalAlignment="Top" />
 
             <!-- What the three colours of a bar mean, and the mark on it. -->
-            <Grid Grid.Row="4" VerticalAlignment="Center">
+            <Grid Grid.Row="4" VerticalAlignment="Center" Margin="0,0,0,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -48,29 +52,30 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.Resources>
-                    <Style TargetType="Ellipse">
+                    <!-- The squares of the bars. -->
+                    <Style TargetType="Rectangle">
                         <Setter Property="Width" Value="12" />
                         <Setter Property="Height" Value="12" />
-                        <Setter Property="Margin" Value="0,2,7,0" />
+                        <Setter Property="RadiusX" Value="2" />
+                        <Setter Property="RadiusY" Value="2" />
+                        <Setter Property="Margin" Value="0,0,7,0" />
                         <Setter Property="VerticalAlignment" Value="Center" />
                     </Style>
-                    <Style TargetType="TextBlock">
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource PulseCapsTextStyle}">
                         <Setter Property="FontSize" Value="20" />
                         <Setter Property="Foreground" Value="{ThemeResource PulseTextSecondaryBrush}" />
-                        <Setter Property="VerticalAlignment" Value="Center" />
-                        <Setter Property="TextWrapping" Value="NoWrap" />
                     </Style>
                 </Grid.Resources>
-                <Ellipse x:Name="NormalDot" />
-                <TextBlock Grid.Column="1" Text="Normal" Margin="0,0,18,0" />
-                <Ellipse x:Name="WarningDot" Grid.Column="2" />
-                <TextBlock Grid.Column="3" Text="Warning" Margin="0,0,18,0" />
-                <Ellipse x:Name="CriticalDot" Grid.Column="4" />
-                <TextBlock Grid.Column="5" Text="Critical" />
-                <TextBlock Grid.Column="6" TextTrimming="CharacterEllipsis">
-                    <Run Text=" ·" />
+                <Rectangle x:Name="NormalDot" />
+                <TextBlock Grid.Column="1" Text="NORMAL" Margin="0,0,18,0" />
+                <Rectangle x:Name="WarningDot" Grid.Column="2" />
+                <TextBlock Grid.Column="3" Text="WARNING" Margin="0,0,18,0" />
+                <Rectangle x:Name="CriticalDot" Grid.Column="4" />
+                <TextBlock Grid.Column="5" Text="CRITICAL" />
+                <TextBlock Grid.Column="6" Margin="6,0,0,0">
+                    <Run Text="·" />
                     <Run Text="|" FontWeight="SemiBold" Foreground="{ThemeResource PulseTextBrush}" />
-                    <Run x:Name="LegendEnd" Text="warning level" />
+                    <Run x:Name="LegendEnd" Text="WARNING LEVEL" />
                 </TextBlock>
             </Grid>
         </Grid>

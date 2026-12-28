@@ -11,18 +11,6 @@ namespace PCPulse.App.Tests;
 public class RateChartTests
 {
     [TestMethod]
-    public void APagesAxisRisesInAboutFourStepsPastThePeak()
-    {
-        Assert.AreEqual(new ChartAxis(500, 100), ChartScale.ForPage(440));
-        Assert.AreEqual(new ChartAxis(200, 50), ChartScale.ForPage(187));
-        Assert.AreEqual(new ChartAxis(40, 10), ChartScale.ForPage(37));
-        Assert.AreEqual(new ChartAxis(100, 25), ChartScale.ForPage(100));
-        Assert.AreEqual(new ChartAxis(1, 0.25), ChartScale.ForPage(0));
-        Assert.AreEqual(new ChartAxis(1, 0.25), ChartScale.ForPage(double.NaN));
-        Assert.HasCount(5, ChartScale.ForPage(100).Ticks());
-    }
-
-    [TestMethod]
     public void BothLinesShareTheUnitOfThePeak()
     {
         // Bytes per second shown as bits: 26,500 B/s is 212 Kbps.
@@ -31,8 +19,11 @@ public class RateChartTests
         Assert.AreEqual("Kbps", chart.Unit);
         Assert.AreEqual(212f, chart.Series[0][1], 0.01f);
         Assert.AreEqual(59.4f, chart.Series[1][0], 0.01f);
-        Assert.AreEqual(new ChartAxis(250, 50), chart.Axis);
-        Assert.AreEqual("250", chart.MaxLabel);
+
+        // The scale a card gives the same minute: a quarter of the peak free above the trace.
+        Assert.AreEqual(new ChartAxis(300, 100), chart.Axis);
+        Assert.AreEqual("212", chart.FirstPeak);
+        Assert.AreEqual("59", chart.SecondPeak);
     }
 
     [TestMethod]
@@ -42,7 +33,9 @@ public class RateChartTests
 
         Assert.AreEqual("Mbps", chart.Unit);
         Assert.AreEqual(320f, chart.Series[0][0], 0.01f);
-        Assert.AreEqual("400", chart.MaxLabel);
+        Assert.AreEqual(new ChartAxis(400, 200), chart.Axis);
+        Assert.AreEqual("320", chart.FirstPeak);
+        Assert.AreEqual("0", chart.SecondPeak);
     }
 
     [TestMethod]
@@ -52,7 +45,8 @@ public class RateChartTests
 
         Assert.AreEqual("KB/s", chart.Unit);
         Assert.AreEqual(1, chart.Axis.Max);
-        Assert.AreEqual("1", chart.MaxLabel);
+        Assert.AreEqual("0", chart.FirstPeak);
+        Assert.AreEqual("0", chart.SecondPeak);
         Assert.IsEmpty(chart.Series[0]);
     }
 }
@@ -84,7 +78,8 @@ public class DiskPageContentTests
         Assert.AreEqual("8.1 KB/s", page.Read);
         Assert.AreEqual("187 KB/s", page.Write);
         Assert.AreEqual("KB/s", page.Chart.Unit);
-        Assert.AreEqual("200", page.Chart.MaxLabel);
+        Assert.AreEqual(300, page.Chart.Axis.Max);
+        Assert.AreEqual("Peak read 30 · write 187", page.Stats);
         Assert.AreEqual("SSD (NVMe)", page.Type);
         Assert.IsTrue(page.HasOtherDisks);
         Assert.AreEqual("Disk 1 (C:), active time 1 percent, reading 8.1 KB/s, writing 187 KB/s", page.Description);
@@ -186,29 +181,58 @@ public class NetworkPageContentTests
 public class TemperaturePageContentTests
 {
     [TestMethod]
-    public void EverySensorIsListedAndTheReadableOnesAreCharted()
+    public void EverySensorIsListedAndTheReadableOnesHaveAGraph()
     {
         var page = TemperaturePageContent.From(ThisPc(), windowsDisk: 1, lightTheme: false);
 
         CollectionAssert.AreEqual(
             new[] { "CPU", "GPU", "Memory", "Disk 1 (C:)", "Disk 0 (D: E: F:)" },
             page.Sensors.Select(static row => row.Reading.Name).ToArray());
-        CollectionAssert.AreEqual(new[] { "GPU", "Disk 1 (C:)" }, page.Charted.Select(static row => row.Reading.Name).ToArray());
-        CollectionAssert.AreEqual(
-            new[] { SeriesColor.Cpu, SeriesColor.Gpu, SeriesColor.Memory, SeriesColor.Disk, SeriesColor.LightBlue },
-            page.Sensors.Select(static row => row.Color).ToArray());
+        CollectionAssert.AreEqual(new[] { "GPU", "Disk 1 (C:)" }, Graphed(page));
+        Assert.AreEqual("2 of 5 sensors", page.Summary);
     }
 
     [TestMethod]
-    public void ASensorsNoteGivesItsPeakAndLimitsOrWhyItCannotBeRead()
+    public void ASensorsLinesGiveItsPeakAndLimitsOrWhyItCannotBeRead()
     {
         var page = TemperaturePageContent.From(ThisPc(), windowsDisk: 1, lightTheme: false);
 
-        Assert.AreEqual("Needs “All temperature sensors” in the settings", page.Sensors[0].Note);
-        Assert.AreEqual("Peak 44 °C · warning 83 · critical 93 °C", page.Sensors[1].Note);
-        Assert.AreEqual("Peak 37 °C · warning 83 · critical 85 °C", page.Sensors[3].Note);
-        Assert.IsEmpty(page.Sensors[0].History);
-        Assert.HasCount(3, page.Sensors[1].History);
+        var cpu = page.Sensors[0];
+        Assert.AreEqual(string.Empty, cpu.Peak);
+        Assert.AreEqual("Needs PC Pulse to run as administrator", cpu.Limits);
+        Assert.AreEqual("Needs administrator", cpu.GraphNote);
+        Assert.IsEmpty(cpu.History);
+        Assert.IsEmpty(cpu.Levels);
+
+        var gpu = page.Sensors[1];
+        Assert.AreEqual("Peak 44 °C", gpu.Peak);
+        Assert.AreEqual("· warning 83 · critical 93 °C", gpu.Limits);
+        Assert.AreEqual("Warning 83 °C", gpu.GraphNote);
+        Assert.HasCount(3, gpu.History);
+
+        var nvme = page.Sensors[3];
+        Assert.AreEqual("Peak 37 °C", nvme.Peak);
+        Assert.AreEqual("· warning 83 · critical 85 °C", nvme.Limits);
+    }
+
+    [TestMethod]
+    public void ASensorsGraphRunsFromTwentyDegreesToItsCriticalLevel()
+    {
+        // 20 °C is the foot of the graph, the critical level its top.
+        var cold = Sensor(TemperatureSensorKind.Gpu, 0, "GPU", 56.5f, TemperatureLimits.Gpu(93));
+        foreach (var celsius in new[] { 20f, 56.5f, 93f, 12f, 120f })
+        {
+            cold.History.Add(celsius);
+        }
+
+        var levels = TemperaturePageContent.From([cold], -1, lightTheme: false).Sensors[0].Levels;
+
+        Assert.HasCount(5, levels);
+        Assert.AreEqual(0f, levels[0], 1e-4f);
+        Assert.AreEqual(50f, levels[1], 1e-4f);
+        Assert.AreEqual(100f, levels[2], 1e-4f);
+        Assert.AreEqual(0f, levels[3], 1e-4f);
+        Assert.AreEqual(100f, levels[4], 1e-4f);
     }
 
     [TestMethod]
@@ -225,10 +249,11 @@ public class TemperaturePageContentTests
 
         var page = TemperaturePageContent.From(sensors, windowsDisk: 1, lightTheme: false);
 
-        Assert.AreEqual("Needs the PawnIO driver, which isn't installed", page.Sensors[0].Note);
-        Assert.AreEqual("No sensor PC Pulse can read", page.Sensors[2].Note);
+        Assert.AreEqual("Needs the PawnIO driver, which isn't installed", page.Sensors[0].Limits);
+        Assert.AreEqual("Needs PawnIO driver", page.Sensors[0].GraphNote);
+        Assert.AreEqual("No sensor PC Pulse can read", page.Sensors[2].Limits);
         Assert.AreEqual("The CPU's temperature needs the PawnIO driver, which isn't installed on this PC. It is a separate download from pawnio.eu.", page.Notice);
-        CollectionAssert.AreEqual(new[] { "GPU", "Disk 0 (D: E: F:)" }, page.Charted.Select(static row => row.Reading.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { "GPU", "Disk 0 (D: E: F:)" }, Graphed(page));
 
         var card = PCPulse.Dashboard.TemperatureReading.From(sensors[0], lightTheme: false);
         Assert.AreEqual("Needs PawnIO driver", card.Note);
@@ -241,28 +266,19 @@ public class TemperaturePageContentTests
     }
 
     [TestMethod]
-    public void TheChartReachesJustPastTheWarmestReading()
-    {
-        var page = TemperaturePageContent.From(ThisPc(), windowsDisk: 1, lightTheme: false);
-
-        Assert.AreEqual(new ChartAxis(50, 10), page.Axis);
-        Assert.AreEqual("50", page.MaxLabel);
-    }
-
-    [TestMethod]
     public void SensorsThatNeedAnAdministratorAreNamed()
     {
         var page = TemperaturePageContent.From(ThisPc(), windowsDisk: 1, lightTheme: false);
 
-        Assert.AreEqual("CPU, Memory and Disk 0 (D: E: F:) can only be read by an administrator. Turn on “All temperature sensors” in the settings and answer Yes to Windows' prompt.", page.Notice);
+        Assert.AreEqual("CPU, Memory and Disk 0 (D: E: F:) need PC Pulse to run as administrator. Turn on All temperature sensors in Settings.", page.Notice);
+        Assert.Contains(TemperaturePageContent.SettingName, page.Notice);
 
         var gpuOnly = TemperaturePageContent.From([ThisPc()[1]], -1, lightTheme: false);
         Assert.AreEqual(string.Empty, gpuOnly.Notice);
 
         var one = TemperaturePageContent.From([ThisPc()[0]], -1, lightTheme: false);
-        Assert.StartsWith("CPU can only be read", one.Notice);
-        Assert.IsEmpty(one.Charted);
-        Assert.AreEqual(1, one.Axis.Max);
+        Assert.StartsWith("CPU needs PC Pulse to run as administrator.", one.Notice);
+        Assert.IsEmpty(Graphed(one));
     }
 
     [TestMethod]
@@ -272,12 +288,12 @@ public class TemperaturePageContentTests
 
         var page = TemperaturePageContent.From(sensors, -1, lightTheme: false);
 
-        Assert.AreEqual("No sensor PC Pulse can read", page.Sensors[0].Note);
+        Assert.AreEqual("No sensor PC Pulse can read", page.Sensors[0].Limits);
         Assert.AreEqual(string.Empty, page.Notice);
     }
 
     [TestMethod]
-    public void MoreGpusAndDisksGetColoursOfTheirOwn()
+    public void TheDiskWindowsIsOnComesBeforeTheOtherDisks()
     {
         TemperatureSensor[] sensors =
         [
@@ -293,10 +309,11 @@ public class TemperaturePageContentTests
         CollectionAssert.AreEqual(
             new[] { "GPU 0", "GPU 1", "Disk 2", "Disk 0", "Disk 1" },
             page.Sensors.Select(static row => row.Reading.Name).ToArray());
-        CollectionAssert.AreEqual(
-            new[] { SeriesColor.Gpu, SeriesColor.Receive, SeriesColor.Disk, SeriesColor.LightBlue, SeriesColor.Send },
-            page.Sensors.Select(static row => row.Color).ToArray());
     }
+
+    // The sensors whose graph has a trace.
+    private static string[] Graphed(TemperaturePageContent page) =>
+        page.Sensors.Where(static row => row.Reading.IsAvailable).Select(static row => row.Reading.Name).ToArray();
 
     private static TemperatureSensor[] ThisPc()
     {

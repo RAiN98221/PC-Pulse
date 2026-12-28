@@ -13,22 +13,24 @@ public sealed partial class TemperatureFigure : UserControl
     public TemperatureFigure()
     {
         InitializeComponent();
-        Value.Foreground = _brush;
+        Reading.Ink = _brush;
     }
 
-    /// <summary>Gets or sets what the figure is of; <c>Temperature</c> unless set.</summary>
+    /// <summary>Gets or sets what the reading is of; <c>Temperature</c> unless set.</summary>
     public string Label
     {
-        get => LabelText.Text;
-        set => LabelText.Text = value;
+        get => Reading.Label;
+        set => Reading.Label = value;
     }
 
-    /// <summary>Sets whether the lines start at the left edge, for a figure at the left of the page.</summary>
+    /// <summary>Sets whether the lines start at the left edge, for a reading at the left of the page.</summary>
     public bool IsLeftAligned
     {
-        set => Lines.HorizontalAlignment = LabelText.HorizontalAlignment = Values.HorizontalAlignment = Note.HorizontalAlignment =
-            value ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        set => Reading.IsRightAligned = !value;
     }
+
+    /// <summary>Gets whether the reading has a line under it saying why it can't be taken, which takes room from the page.</summary>
+    public bool HasNote => Visibility == Visibility.Visible && Reading.HasNote;
 
     /// <summary>Shows a reading; with none, the figure is hidden.</summary>
     public void Show(TemperatureReading? reading)
@@ -41,13 +43,16 @@ public sealed partial class TemperatureFigure : UserControl
 
         if (reading.Color is { } color)
         {
-            Value.Text = reading.Text;
             _brush.Color = color.ToColor();
+            Reading.Places = 3;
+            Reading.Value = reading.Text;
+        }
+        else
+        {
+            Reading.Value = reading.Text;
+            Reading.ShowUnlit(3, " °C");
         }
 
-        Value.Visibility = reading.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
-        NoValue.Visibility = reading.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
-        Note.Text = reading.Note;
-        Note.Visibility = reading.Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Reading.Note = reading.Note;
     }
 }

@@ -1,34 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One sensor on the Temperatures page: its name, a bar from 20 °C to the device's limit,
-     the reading, and under them its peak and limits or why it can't be read. -->
+<!-- One sensor on the Temperatures page: its name, a level bar from 20 °C to the device's
+     limit with a tick at its warning level, the reading as digits, and under them the
+     minute's peak and the device's levels, or why it can't be read. The bar and the reading
+     blink while the device is past its warning level; at its limit the row also gets a tint
+     of that red behind it. -->
 <UserControl
     x:Class="PCPulse.Pages.SensorRowView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    IsTabStop="False">
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:dashboard="using:PCPulse.Dashboard"
+    IsTabStop="False" Margin="-10,12,-10,0">
 
-    <StackPanel>
-        <Grid ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="44*" />
-                <ColumnDefinition Width="36*" />
-                <ColumnDefinition Width="20*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="SensorName" Style="{StaticResource PulsePageTextStyle}"
-                       Foreground="{ThemeResource PulseTextSecondaryBrush}" />
-            <Grid Grid.Column="1" Height="8" VerticalAlignment="Center">
+    <Grid>
+        <Border x:Name="Tint" CornerRadius="10" Visibility="Collapsed" />
+        <StackPanel Padding="10,2,10,4">
+            <Grid Height="44" ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="FilledPart" Width="0*" />
-                    <ColumnDefinition x:Name="EmptyPart" Width="1*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="252" />
+                    <ColumnDefinition Width="96" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{ThemeResource PulseTrackBrush}" />
-                <Border x:Name="Fill" CornerRadius="4" />
+                <dashboard:TextLine x:Name="SensorName" VerticalAlignment="Center" />
+
+                <Grid Grid.Column="1" VerticalAlignment="Center" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="30" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Where the bar starts and ends, in °C. A screen reader gets the reading. -->
+                    <dashboard:TextLine x:Name="BarFrom" FontSize="16" Line="16" CharacterSpacing="20"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw" />
+                    <charts:LevelBar x:Name="Bar" Grid.Column="1" VerticalAlignment="Center"
+                                     UnlitBrush="{ThemeResource PulseUnlitBrush}"
+                                     MarkBrush="{ThemeResource PulseTextBrush}" />
+                    <dashboard:TextLine x:Name="BarTo" Grid.Column="2" FontSize="16" Line="16" CharacterSpacing="20"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw" />
+                </Grid>
+
+                <!-- Raised a little, to where the design has it. -->
+                <dashboard:Readout x:Name="Value" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Margin="0,0,0,4" Places="3" DigitHeight="30" UnitSize="22"
+                                   UnitInk="{ThemeResource PulsePanelGhostTextBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
             </Grid>
-            <TextBlock x:Name="Value" Grid.Column="2" Style="{StaticResource PulsePageTitleStyle}"
-                       HorizontalAlignment="Right" Visibility="Collapsed" />
-            <TextBlock x:Name="NoValue" Grid.Column="2" Text="—" Style="{StaticResource PulsePageTitleStyle}"
-                       Foreground="{ThemeResource PulseTextSecondaryBrush}" HorizontalAlignment="Right" />
-        </Grid>
-        <TextBlock x:Name="Note" Style="{StaticResource PulsePageLabelStyle}" />
-    </StackPanel>
+
+            <!-- The levels stand on the line the peak's digits stand on. -->
+            <StackPanel x:Name="SecondLine" Orientation="Horizontal" Height="32">
+                <dashboard:Readout x:Name="Peak" VerticalAlignment="Bottom" Margin="0,0,5,8"
+                                   AllCaps="True" DigitHeight="20" UnitSize="22" TextSize="22"
+                                   Ink="{ThemeResource PulseTextSecondaryBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                <dashboard:TextLine x:Name="Limits" AutomationProperties.AccessibilityView="Raw" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -220,17 +220,12 @@ public class GpuPageContentTests
     }
 
     [TestMethod]
-    public void EveryEngineIsShownWithItsOwnScale()
+    public void EveryEngineIsShownWithItsMinute()
     {
         var page = GpuPageContent.From("GPU", 6, [], default, [new GpuEngineUsage(0, 6.2f), new GpuEngineUsage(2, 0.4f)], [[3f, 17f, 6f], [0f, 0f], [0f, 0.4f]], null);
 
         CollectionAssert.AreEqual(new[] { "3D", "Copy", "Video decode", "Video encode" }, page.Engines.Select(static e => e.Name).ToArray());
         CollectionAssert.AreEqual(new[] { "6%", "0%", "0%", "0%" }, page.Engines.Select(static e => e.Text).ToArray());
-
-        // The highest value of the minute rounded up to 10%, and at least 10%.
-        Assert.AreEqual(20, page.Engines[0].Axis.Max);
-        Assert.AreEqual(10, page.Engines[1].Axis.Max);
-        Assert.AreEqual(10, page.Engines[3].Axis.Max);
         Assert.HasCount(3, page.Engines[0].History);
         Assert.IsEmpty(page.Engines[3].History);
     }

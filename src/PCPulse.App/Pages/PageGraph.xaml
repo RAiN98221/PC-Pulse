@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A detail page's main graph: what it plots and the minute's figures above it, the step
+     graph with its scale at the left, and under it the time it covers and, for two traces,
+     which is which. -->
+<UserControl
+    x:Class="PCPulse.Pages.PageGraph"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:charts="using:PCPulse.Charts"
+    xmlns:dashboard="using:PCPulse.Dashboard"
+    xmlns:local="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <StackPanel Spacing="8">
+        <Grid Height="32" ColumnSpacing="24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <dashboard:TextLine Text="{x:Bind Caption, Mode=OneWay}" HorizontalAlignment="Left" />
+            <dashboard:Readout x:Name="StatsText" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                               AllCaps="True" DigitHeight="20" UnitSize="22" TextSize="22"
+                               Ink="{ThemeResource PulseTextSecondaryBrush}" />
+        </Grid>
+
+        <charts:StepGraph x:Name="Graph" Height="420"
+                          Stroke="{x:Bind Stroke, Mode=OneWay}"
+                          SecondStroke="{x:Bind SecondStroke, Mode=OneWay}"
+                          DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                          LabelBrush="{ThemeResource PulseTextSecondaryBrush}"
+                          GutterWidth="44" GutterGap="8" LabelFontSize="20" LabelCount="5" />
+
+        <!-- Under the graph itself, to the right of its scale. -->
+        <Grid Height="32" Margin="52,0,0,0">
+            <dashboard:TextLine Text="Last 60 s" HorizontalAlignment="Left" />
+            <StackPanel Orientation="Horizontal" Spacing="32" HorizontalAlignment="Right">
+                <local:LegendMark x:Name="FirstMark" Fill="{x:Bind Stroke, Mode=OneWay}" Visibility="Collapsed" />
+                <local:LegendMark x:Name="SecondMark" Fill="{x:Bind SecondStroke, Mode=OneWay}" Visibility="Collapsed" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

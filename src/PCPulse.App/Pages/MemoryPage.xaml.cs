@@ -1,15 +1,15 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using PCPulse.Charts;
+using PCPulse.Dashboard;
 
 namespace PCPulse.Pages;
 
 /// <summary>The detail page for memory.</summary>
 public sealed partial class MemoryPage : UserControl, IDetailPage
 {
-    private static readonly ChartAxis PercentAxis = new(100, 25);
-
     public MemoryPage()
     {
         InitializeComponent();
@@ -27,17 +27,21 @@ public sealed partial class MemoryPage : UserControl, IDetailPage
         InUse.Note = content.InUseNote;
         Available.Value = content.Available;
         Temperature.Show(content.Temperature);
-        Chart.Show(new[] { content.History }, PercentAxis);
+        Graph.Show(new[] { content.History }, ChartScale.Percent, content.Stats);
 
-        ColumnDefinition[] parts = [InUsePart, ModifiedPart, StandbyPart, FreePart];
-        TextBlock[] legends = [InUseLegend, ModifiedLegend, StandbyLegend, FreeLegend];
-        for (var i = 0; i < parts.Length && i < content.Composition.Count; i++)
+        // In use, modified and standby share the bar; what is free is the part left unlit.
+        Readout[] amounts = [InUseAmount, ModifiedAmount, StandbyAmount, FreeAmount];
+        for (var i = 0; i < amounts.Length && i < content.Composition.Count; i++)
         {
-            parts[i].Width = new GridLength(content.Composition[i].Bytes, GridUnitType.Star);
-            legends[i].Text = content.Composition[i].Text;
+            amounts[i].Text = content.Composition[i].Amount;
         }
 
+        Composition.Show(
+            content.Composition.Take(3).Select(static part => (double)part.Bytes).ToArray(),
+            content.Total,
+            new Brush?[] { InUseMark.Fill, ModifiedMark.Fill, StandbyMark.Fill });
         AutomationProperties.SetName(Composition, content.CompositionDescription);
+
         Committed.Value = content.Committed;
         Committed.Note = content.CommittedNote;
         Cached.Value = content.Cached;

@@ -435,6 +435,37 @@ public class SevenSegmentLayoutTests
         CollectionAssert.AreEqual("agdfbec".ToCharArray(), layout.Segments.Take(7).Select(segment => segment.Name).ToArray());
         CollectionAssert.AreEqual(new[] { 0, 1, 2 }, layout.Segments.Select(segment => segment.Digit).Distinct().ToArray());
     }
+
+    [TestMethod]
+    public void ADecimalPointSitsOnTheBaselineBetweenTwoDigits()
+    {
+        var layout = SevenSegmentLayout.Create("88.8", 60);
+
+        Assert.AreEqual(3, layout.DigitCount);
+        Assert.HasCount(1, layout.Dots);
+        var point = layout.Dots[0];
+        Assert.AreEqual(60, point.Y + point.Size, 1e-9);
+
+        // The point starts in the gap after the second digit, and the third digit starts after it.
+        double Left(int digit) => layout.Segments.Where(segment => segment.Digit == digit).SelectMany(segment => segment.Points).Min(p => p.X);
+        double Right(int digit) => layout.Segments.Where(segment => segment.Digit == digit).SelectMany(segment => segment.Points).Max(p => p.X);
+        Assert.IsTrue(point.X > Right(1) && point.X + point.Size < Left(2));
+
+        // It takes less room than a digit does.
+        Assert.IsTrue(layout.Width < SevenSegmentLayout.Create("8888", 60).Width);
+        Assert.IsTrue(layout.Width > SevenSegmentLayout.Create("888", 60).Width);
+    }
+
+    [TestMethod]
+    public void AThousandsCommaIsAGapWithNothingDrawn()
+    {
+        var plain = SevenSegmentLayout.Create("8888", 40);
+        var grouped = SevenSegmentLayout.Create("8,888", 40);
+
+        Assert.AreEqual(4, grouped.DigitCount);
+        Assert.IsEmpty(grouped.Dots);
+        Assert.AreEqual(plain.Width + (40 * 0.16 * 0.9), grouped.Width, 1e-9);
+    }
 }
 
 [TestClass]

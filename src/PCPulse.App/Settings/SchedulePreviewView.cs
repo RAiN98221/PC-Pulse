@@ -10,21 +10,26 @@ using Windows.Foundation;
 namespace PCPulse.Settings;
 
 /// <summary>
-/// Draws a <see cref="SchedulePreview"/>: the scale of the day's hours, its 48 half-hour blocks,
-/// and under them the flags at the shift's start and end.
+/// Draws a <see cref="SchedulePreview"/> as the Progressive Day timeline is drawn: the scale
+/// of the day's hours, and under it the day's 48 half-hour blocks.
 /// </summary>
-internal sealed class SchedulePreviewView : Canvas
+internal sealed partial class SchedulePreviewView : Canvas
 {
-    private const double ScaleHeight = 22;
-    private const double BlocksTop = ScaleHeight + 3;
-    private const double BlocksHeight = 26;
-    private const double FlagsTop = BlocksTop + BlocksHeight + 2;
+    private const double ScaleHeight = 34;
+    private const double BlocksTop = ScaleHeight + 4;
+    private const double BlocksHeight = 36;
+    private const double LabelSize = 20;
+
+    // Where a label's letters stand under the top of its line, as a browser stands them: see TextLine.
+    private const double LabelBaseline = (LabelSize / 2) + (LabelSize * Dashboard.TextLine.BaselineDrop);
+
+    private static readonly FontFamily Narrow = new("Bahnschrift");
 
     private SchedulePreview? _preview;
 
     public SchedulePreviewView()
     {
-        Height = FlagsTop + 22;
+        Height = BlocksTop + BlocksHeight;
         SizeChanged += (_, _) => Draw();
         ActualThemeChanged += (_, _) => Draw();
         AutomationProperties.SetAccessibilityView(this, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
@@ -49,31 +54,43 @@ internal sealed class SchedulePreviewView : Canvas
         foreach (var tick in preview.Ticks)
         {
             Place(
-                new Rectangle { Width = 1, Height = tick.Height, Fill = palette.Scale(tick.InShift ? ScaleColor.Tick : ScaleColor.TickPast) },
-                Math.Round(tick.Position * width) - 0.5,
+                new Rectangle { Width = 2, Height = tick.Height, Fill = palette.Scale(tick.InShift ? ScaleColor.Tick : ScaleColor.TickPast) },
+                Math.Round(tick.Position * width) - 1,
                 ScaleHeight - tick.Height);
         }
 
         // Every hour's number where there is room for them, or else every second one.
-        var step = width / 24 < 24 ? 2 : 1;
+        var step = width / 24 < 36 ? 2 : 1;
         for (var index = 0; index < preview.Labels.Count; index += step)
         {
             var label = preview.Labels[index];
-            PlaceText(label.Text, 11, palette.Scale(label.InShift ? ScaleColor.Label : ScaleColor.LabelPast), label.Position * width, -1, FlagAlign.Centre);
+            var block = new TextBlock
+            {
+                Text = label.Text,
+                FontFamily = Narrow,
+                FontStretch = Windows.UI.Text.FontStretch.SemiCondensed,
+                FontSize = LabelSize,
+                FontWeight = FontWeights.Bold,
+                CharacterSpacing = 20,
+                TextLineBounds = TextLineBounds.Tight,
+                Foreground = palette.Scale(label.InShift ? ScaleColor.Label : ScaleColor.LabelPast),
+            };
+            block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Place(block, Math.Round((label.Position * width) - (block.DesiredSize.Width / 2)), Math.Round(LabelBaseline) - block.DesiredSize.Height);
         }
 
-        var blockWidth = width / preview.Blocks.Count;
-        // Half the width of the dashboard's stripes, which are drawn at twice this size.
-        const double Stripe = 3;
+        var slot = width / preview.Blocks.Count;
+        const double Stripe = 4;
         var stripes = palette.Stripes(BlockKind.BreakPassed);
         for (var index = 0; index < preview.Blocks.Count; index++)
         {
             var block = preview.Blocks[index];
+            var left = Math.Round((index * slot) + 2);
             var face = new Border
             {
-                Width = Math.Max(1, blockWidth - 2),
+                Width = Math.Max(1, Math.Round(((index + 1) * slot) - 2) - left),
                 Height = BlocksHeight,
-                CornerRadius = new CornerRadius(2),
+                CornerRadius = new CornerRadius(4),
                 Background = block.Kind switch
                 {
                     PreviewBlockKind.Work => palette.Progress(block.Color),
@@ -91,14 +108,7 @@ internal sealed class SchedulePreviewView : Canvas
                 };
             }
 
-            Place(face, (index * blockWidth) + 1, BlocksTop);
-        }
-
-        foreach (var flag in preview.Flags)
-        {
-            var x = flag.Position * width;
-            Place(new Rectangle { Width = 2, Height = 5, Fill = palette.Shift }, x - 1, FlagsTop);
-            PlaceText(flag.Text, 12, palette.Shift, x, FlagsTop + 5, flag.Align, bold: true);
+            Place(face, left, BlocksTop);
         }
     }
 
@@ -107,19 +117,5 @@ internal sealed class SchedulePreviewView : Canvas
         SetLeft(element, left);
         SetTop(element, top);
         Children.Add(element);
-    }
-
-    private void PlaceText(string text, double size, Brush brush, double x, double top, FlagAlign align, bool bold = false)
-    {
-        var block = new TextBlock
-        {
-            Text = text,
-            FontSize = size,
-            FontWeight = bold ? FontWeights.Bold : FontWeights.SemiBold,
-            Foreground = brush,
-        };
-        block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var width = block.DesiredSize.Width;
-        Place(block, align switch { FlagAlign.Left => x - 1, FlagAlign.Right => x - width + 1, _ => x - (width / 2) }, top);
     }
 }

@@ -2,8 +2,9 @@
 
 PC Pulse is built one feature per step. Every step ends with an app you can run
 and check by hand, and with one commit. The design reference is the dashboard
-mockup (claude.ai artifact "PC Pulse dashboard mockup"); when a step shows the
-mockup needs to change, the mockup is updated first.
+mockup (claude.ai artifact "PC Pulse dashboard mockup v2", which replaced "PC
+Pulse dashboard mockup" on 2026-12-28); when a step shows the mockup needs to
+change, the mockup is updated first.
 
 The main use is an always-open dashboard on a dedicated 7" display (HJ070NA,
 monitor id `HJP7000`) running at 1920×1080.
@@ -106,6 +107,38 @@ PC Pulse checks that itself and asks for nothing from any other folder;
     the settings window from opening.
   - The smoke test's second launch uses the test's own settings and startup key.
 
+- **2026-12-28, second design (v2).** One look for the whole app, taken from the
+  Progressive Day panel and drawn first in the mockup "PC Pulse dashboard mockup
+  v2" (thirteen boards): every reading is on seven-segment digits with its unlit
+  segments faintly visible, labels are narrow bold capitals, and facts that
+  don't change stay ordinary text.
+  - Graphs are step graphs of the last minute (one step a second, dim scan
+    lines, a dotted row at each quarter, a blinking square on the newest
+    second); percentages keep the fixed 0 to 100 scale. Level bars replace the
+    old bars. The smooth line and bar charts are gone.
+  - The dashboard's cards, the six detail pages and the Progressive Day page are
+    redrawn in it; the Temperatures page gives each readable sensor a graph of
+    its own from 20 °C to its limit.
+  - Settings are five pages of the dashboard (Schedule, Alarms, World clocks,
+    Appearance, Dashboard) with their list at the left, not a window of their
+    own. `--open-settings --settings-section <name>` opens one of them.
+  - Checked by rendering each page from the app at 1920×1080 and measuring it
+    against the mockup's render (within 1 to 2 px), by the unit tests and by
+    the smoke test, which can now run beside a PC Pulse that is in use
+    (`-Instance <name> -Windowed`).
+
+- **2026-12-28, every processor numbered.** The CPU page writes each logical
+  processor's number under its column, up to 28 of them; from 32 on every second
+  or third, so the numbers keep clear of each other.
+- **2026-12-28, under the mouse, and between views.** Whatever can be pressed
+  shows it with the mouse on it: a button's face lightens and its edge takes the
+  accent colour, as a card's does; the Progressive Day panel does the same for
+  its reading; the header's icons, Day / Workday, the settings' sections, days,
+  switches and theme get a backdrop. A page grows out of the card it was opened
+  from while the overview fades past it, and shrinks back into it, in a quarter
+  of a second; with animations turned off in Windows views change at once.
+  `--mouse-on <name>` shows a button under the mouse for a picture, since a test
+  must not move the real mouse.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

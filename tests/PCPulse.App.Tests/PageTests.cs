@@ -15,6 +15,32 @@ public class DashboardViewTests
         Assert.AreEqual(DashboardView.Cpu, DashboardViews.Parse("cpu"));
         Assert.AreEqual(DashboardView.Temperatures, DashboardViews.Parse("TEMPERATURES"));
         Assert.AreEqual(DashboardView.Overview, DashboardViews.Parse("Overview"));
+        Assert.AreEqual(DashboardView.Settings, DashboardViews.Parse("settings"));
+    }
+
+    [TestMethod]
+    public void OnlyTheOverviewAndAPageHaveAMoveBetweenThem()
+    {
+        Assert.AreEqual(ViewMove.Open, DashboardViews.Move(DashboardView.Overview, DashboardView.Cpu));
+        Assert.AreEqual(ViewMove.Open, DashboardViews.Move(DashboardView.Overview, DashboardView.Settings));
+        Assert.AreEqual(ViewMove.Back, DashboardViews.Move(DashboardView.Network, DashboardView.Overview));
+        Assert.AreEqual(ViewMove.Back, DashboardViews.Move(DashboardView.Clock, DashboardView.Overview));
+
+        // One page in another's place, or nothing new: at once.
+        Assert.AreEqual(ViewMove.None, DashboardViews.Move(DashboardView.Clock, DashboardView.Settings));
+        Assert.AreEqual(ViewMove.None, DashboardViews.Move(DashboardView.Overview, DashboardView.Overview));
+        Assert.AreEqual(ViewMove.None, DashboardViews.Move(DashboardView.Disk, DashboardView.Disk));
+    }
+
+    [TestMethod]
+    public void AMoveStartsFromItsCardAsPartsOfTheDashboard()
+    {
+        Assert.AreEqual((0.5, 0.25), DashboardViews.MoveOrigin(960, 270, 1920, 1080));
+        Assert.AreEqual((0, 1), DashboardViews.MoveOrigin(-40, 2000, 1920, 1080));
+
+        // Without a card or a size to go by: the middle.
+        Assert.AreEqual((0.5, 0.5), DashboardViews.MoveOrigin(double.NaN, double.NaN, 1920, 1080));
+        Assert.AreEqual((0.5, 0.5), DashboardViews.MoveOrigin(960, 270, 0, 0));
     }
 
     [TestMethod]
@@ -34,65 +60,6 @@ public class DashboardViewTests
         Assert.AreEqual(DashboardView.Overview, KioskOptions.Parse(["--page"]).StartView);
         Assert.AreEqual(DashboardView.Cpu, KioskOptions.Parse(["--windowed", "--PAGE", "Cpu", "--theme", "light"]).StartView);
         Assert.AreEqual(AppTheme.Light, KioskOptions.Parse(["--windowed", "--PAGE", "Cpu", "--theme", "light"]).Theme);
-    }
-}
-
-[TestClass]
-public class BarLayoutTests
-{
-    // The mockup's chart of 16 logical processors: 1148 × 150.
-    private static readonly BarLayout Layout = BarLayout.Create(1148, 150);
-
-    [TestMethod]
-    public void BarsStandOnTheBottomAndReachTheTopAtTheMaximum()
-    {
-        Assert.AreEqual(148, Layout.MapY(0));
-        Assert.AreEqual(12, Layout.MapY(100));
-        Assert.AreEqual(80, Layout.MapY(50));
-        Assert.AreEqual(12, Layout.MapY(250));
-        Assert.AreEqual(148, Layout.MapY(-5));
-        Assert.AreEqual(148, Layout.MapY(float.NaN));
-    }
-
-    [TestMethod]
-    public void ABarFillsMostOfItsSlotAndIsCentredInIt()
-    {
-        var values = new float[16];
-        values[0] = 44;
-        values[15] = 100;
-
-        var bars = Layout.Bars(values);
-
-        Assert.HasCount(16, bars);
-        var slot = 1148 / 16d;
-        Assert.AreEqual(slot * 0.62, bars[0].Width, 1e-9);
-        Assert.AreEqual(slot * 0.19, bars[0].X, 1e-9);
-        Assert.AreEqual(148 - (0.44 * 136), bars[0].Y, 1e-4);
-        Assert.AreEqual(0.44 * 136, bars[0].Height, 1e-4);
-        Assert.AreEqual(0, bars[1].Height);
-        Assert.AreEqual((15 * slot) + (slot * 0.19), bars[15].X, 1e-9);
-        Assert.AreEqual(136, bars[15].Height, 1e-9);
-    }
-
-    [TestMethod]
-    public void WideSlotsGetBarsOfAtMostEighty()
-    {
-        var bars = Layout.Bars([10f, 20f, 30f, 40f]);
-
-        Assert.AreEqual(80, bars[0].Width);
-        Assert.AreEqual((287 - 80) / 2d, bars[0].X, 1e-9);
-    }
-
-    [TestMethod]
-    public void LabelsKeepTheirDistance()
-    {
-        Assert.AreEqual(1, Layout.LabelEvery(4));
-        Assert.AreEqual(1, Layout.LabelEvery(8));
-        Assert.AreEqual(2, Layout.LabelEvery(16));
-        Assert.AreEqual(4, Layout.LabelEvery(32));
-        Assert.AreEqual(7, Layout.LabelEvery(64));
-        Assert.AreEqual(1, Layout.LabelEvery(0));
-        Assert.IsEmpty(Layout.Bars([]));
     }
 }
 

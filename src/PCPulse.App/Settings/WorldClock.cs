@@ -7,7 +7,7 @@ namespace PCPulse.Settings;
 /// <param name="TimeZoneId">The time zone as Windows names it, such as <c>Tokyo Standard Time</c>.</param>
 public sealed record WorldClock(string Name, string TimeZoneId);
 
-/// <summary>The list of world clocks as the settings window edits it.</summary>
+/// <summary>The list of world clocks as the settings edit it.</summary>
 public static class WorldClockList
 {
     /// <summary>How many world clocks the dashboard has room for.</summary>

@@ -7,47 +7,39 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media.Imaging;
 using PCPulse.Clock;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
+using PCPulse.Pages;
 using PCPulse.ProgressiveDay;
-using Windows.Foundation;
 
 namespace PCPulse.Settings;
 
 /// <summary>
-/// The settings window, opened from the notification area or the dashboard's gear: the work
-/// schedule, the daily alarms, the theme and time format, and where the dashboard runs and what
-/// its Disk and Network cards show. It follows the Progressive Day extension's settings page.
-/// The schedule is saved with its button; everything else is saved as it is changed.
+/// The settings, opened from the dashboard's gear or the notification area, as pages of the
+/// dashboard: the work schedule, the daily alarms, the world clocks, the theme and time format,
+/// and where the dashboard runs and what its Disk and Network cards show. The schedule is
+/// saved with its button; everything else is saved as it is changed.
 /// </summary>
-public sealed partial class SettingsWindow : Window
+public sealed partial class SettingsPage : UserControl, IDetailPage
 {
     private readonly MainWindow _dashboard;
     private readonly SystemMonitor _monitor;
     private readonly StartupRegistration _startup;
     private readonly bool _mute;
-    private readonly List<IDisposable> _sampling = [];
     private readonly DispatcherQueueTimer _toastTimer;
     private readonly DispatcherQueueTimer _listsTimer;
-    private readonly (RadioButton Link, FrameworkElement Section)[] _sections;
+    private readonly (SettingsSection Section, RadioButton Link, FrameworkElement Content)[] _sections;
 
     // Set while the controls are being filled in, which is not the user changing them.
     private bool _showing;
-
-    // A section's link was pressed: it stays lit until the page is scrolled by hand.
-    private bool _linkChosen;
     private bool _toastHeld;
-
-    // Set while the list of sections is following the page, which is not a link being chosen.
-    private bool _following;
     private WorkSchedule? _savedSchedule;
     private bool _scheduleShown;
 
     /// <param name="mute">Whether Test sound stays silent, as alarms do with <c>--mute</c>.</param>
-    public SettingsWindow(MainWindow dashboard, SystemMonitor monitor, StartupRegistration startup, bool mute)
+    public SettingsPage(MainWindow dashboard, SystemMonitor monitor, StartupRegistration startup, bool mute)
     {
         _dashboard = dashboard;
         _monitor = monitor;
@@ -56,37 +48,21 @@ public sealed partial class SettingsWindow : Window
         InitializeComponent();
         _sections =
         [
-            (NavSchedule, ScheduleSection),
-            (NavAlarms, AlarmsSection),
-            (NavWorld, WorldSection),
-            (NavAppearance, AppearanceSection),
-            (NavDashboard, DashboardSection),
+            (SettingsSection.Schedule, NavSchedule, ScheduleSection),
+            (SettingsSection.Alarms, NavAlarms, AlarmsSection),
+            (SettingsSection.Clocks, NavClocks, ClocksSection),
+            (SettingsSection.Appearance, NavAppearance, AppearanceSection),
+            (SettingsSection.Dashboard, NavDashboard, DashboardSection),
         ];
-        _following = true;
         NavSchedule.IsChecked = true;
-        _following = false;
 
-        var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
-        AppWindow.SetIcon(Path.Combine(assets, "PCPulse.ico"));
-
-        // Like the dashboard, no taskbar button; the tray icon's Settings brings this window forward.
-        AppWindow.IsShownInSwitchers = false;
-        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
-        {
-            presenter.IsMinimizable = false;
-        }
-        Logo.Source = new BitmapImage(new Uri(Path.Combine(assets, "PCPulse.png")));
         var version = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = version is null ? string.Empty : $"Version {version.ToString(3)}";
-        WindowPlacement.Centre(this, 1280, 900);
+        VersionText.Text = version is null ? "PC Pulse" : $"PC Pulse · version {version.ToString(3)}";
 
         AlarmSoundBox.ItemsSource = AlarmSounds.All.Select(static sound => sound.Name).ToArray();
         WorldZoneBox.ItemsSource = TimeZoneInfo.GetSystemTimeZones().Select(static zone => new SettingChoice(zone.Id, zone.DisplayName)).ToArray();
-        Root.ActualThemeChanged += (_, _) => DrawPreview();
-
-        // Scrolling by hand lets the list of sections follow the page again.
-        Scroller.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, _) => _linkChosen = false), handledEventsToo: true);
-        Scroller.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler((_, _) => _linkChosen = false), handledEventsToo: true);
+        ActualThemeChanged += (_, _) => DrawPreview();
+        Page.BackRequested += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
 
         _toastTimer = DispatcherQueue.CreateTimer();
         _toastTimer.Interval = TimeSpan.FromSeconds(4);
@@ -94,43 +70,53 @@ public sealed partial class SettingsWindow : Window
         _toastTimer.Tick += (_, _) => HideToast();
 
         // The disks and networks are listed once they have been sampled, and displays come and go.
-        _sampling.Add(monitor.Subscribe(Metric.Disk));
-        _sampling.Add(monitor.Subscribe(Metric.Network));
         _listsTimer = DispatcherQueue.CreateTimer();
         _listsTimer.Interval = TimeSpan.FromSeconds(1);
         _listsTimer.Tick += (_, _) => ShowLists();
-        _listsTimer.Start();
 
-        _dashboard.SettingsChanged += OnSettingsChanged;
-        Closed += (_, _) =>
+        // The page is kept between visits; it follows the settings only while it shows.
+        Loaded += (_, _) =>
+        {
+            _dashboard.SettingsChanged += OnSettingsChanged;
+            _listsTimer.Start();
+
+            // A schedule that was being edited and not saved is given up on the way out.
+            _scheduleShown = false;
+            ShowSettings();
+        };
+        Unloaded += (_, _) =>
         {
             _dashboard.SettingsChanged -= OnSettingsChanged;
             _listsTimer.Stop();
             _toastTimer.Stop();
-            _sampling.ForEach(static subscription => subscription.Dispose());
-            _sampling.Clear();
+            Toast.Visibility = Visibility.Collapsed;
         };
-
-        ShowSettings();
     }
+
+    public event EventHandler? BackRequested;
 
     private ClockSettings Clock => _dashboard.Settings.Clock;
 
-    /// <summary>Saves a picture of the window as it shows, and one of the whole page beside it (<c>-page</c>).</summary>
-    public async Task SaveSnapshotAsync(string path)
+    public void FocusBack() => Page.FocusBack();
+
+    /// <summary>Shows one of the sections.</summary>
+    public void Show(SettingsSection section)
     {
-        await Picture.SaveAsync(Page, SnapshotOptions.Beside(path, "-page"));
-        await Picture.SaveAsync(Root, path);
+        foreach (var entry in _sections)
+        {
+            if (entry.Section == section)
+            {
+                entry.Link.IsChecked = true;
+            }
+        }
     }
 
     private void OnSettingsChanged(object? sender, EventArgs e) => ShowSettings();
 
-    /// <summary>Fills the window in from the settings. What is being edited of the schedule is kept.</summary>
+    /// <summary>Fills the page in from the settings. What is being edited of the schedule is kept.</summary>
     private void ShowSettings()
     {
         _showing = true;
-        Root.RequestedTheme = _dashboard.ElementTheme;
-
         if (!_scheduleShown || !Equals(_savedSchedule, Clock.Schedule))
         {
             _scheduleShown = true;
@@ -173,6 +159,24 @@ public sealed partial class SettingsWindow : Window
         ShowLists();
     }
 
+    // ----- The list of sections -----
+
+    private void OnNav(object sender, RoutedEventArgs e)
+    {
+        // Raised for the first section while the page is still being built.
+        if (_sections is null)
+        {
+            return;
+        }
+
+        foreach (var (_, link, content) in _sections)
+        {
+            content.Visibility = ReferenceEquals(link, sender) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        Scroller.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
     // ----- Schedule -----
 
     private static int DayOf(ToggleButton day) => int.Parse((string)day.Tag, CultureInfo.InvariantCulture);
@@ -198,14 +202,14 @@ public sealed partial class SettingsWindow : Window
 
         Preview.Show(preview);
 
-        var palette = PanelPalette.For(Root.ActualTheme == ElementTheme.Light);
+        var palette = PanelPalette.For(ActualTheme == ElementTheme.Light);
         KeyWork.Fill = palette.ProgressGradient();
         KeyOff.Fill = palette.BlockOff;
         var stripes = palette.Stripes(BlockKind.BreakPassed);
         KeyBreakBox.Background = stripes.Gap;
         KeyBreakLines.Stroke = stripes.Stripe;
-        KeyBreakLines.StrokeThickness = 2;
-        KeyBreakLines.Data ??= StripeShapes.Diagonal(KeyBreakBox.Width, KeyBreakBox.Height, 2);
+        KeyBreakLines.StrokeThickness = 4;
+        KeyBreakLines.Data ??= StripeShapes.Diagonal(KeyBreakBox.Width, KeyBreakBox.Height, 4);
         KeyBreak.Visibility = preview.HasBreak ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -254,30 +258,14 @@ public sealed partial class SettingsWindow : Window
         AlarmRows.Children.Clear();
         foreach (var time in Clock.AlarmTimes)
         {
-            var label = SchedulePreview.TimeLabel(time, Clock.Hour12);
-            var row = new Grid { Style = (Style)Root.Resources["RowStyle"] };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(new TextBlock { Text = "\uEA8F", Style = (Style)Root.Resources["AlarmIconStyle"] });
-
-            var text = new TextBlock { Text = label, Style = (Style)Root.Resources["AlarmTimeStyle"] };
-            Grid.SetColumn(text, 1);
-            row.Children.Add(text);
-
-            var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            words.Children.Add(new TextBlock { Text = "\uE74D", FontSize = 14, Style = (Style)Root.Resources["IconStyle"] });
-            words.Children.Add(new TextBlock { Text = "Remove", VerticalAlignment = VerticalAlignment.Center });
-            var remove = new Button { Content = words, Style = (Style)Root.Resources["RemoveButtonStyle"], VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(remove, $"Remove the {label} alarm");
-            remove.Click += (_, _) =>
+            var row = new SavedRow();
+            row.ShowAlarm(SchedulePreview.TimeLabel(time, Clock.Hour12));
+            row.RemoveRequested += (_, _) =>
             {
                 _dashboard.UpdateSettings(settings => settings with { Clock = settings.Clock with { AlarmTimes = AlarmList.Remove(settings.Clock.AlarmTimes, time) } });
                 ShowToast("Alarm removed");
                 AddAlarm.Focus(FocusState.Programmatic);
             };
-            Grid.SetColumn(remove, 2);
-            row.Children.Add(remove);
             AlarmRows.Children.Add(row);
         }
     }
@@ -333,29 +321,10 @@ public sealed partial class SettingsWindow : Window
         for (var index = 0; index < Clock.WorldClocks.Count; index++)
         {
             var clock = Clock.WorldClocks[index];
-            var row = new Grid { Style = (Style)Root.Resources["RowStyle"] };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(new TextBlock { Text = "\uE774", Style = (Style)Root.Resources["RowIconStyle"] });
-
-            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 0, 8) };
-            text.Children.Add(new TextBlock { Text = clock.Name, FontSize = 16, Style = (Style)Root.Resources["AlarmTimeStyle"] });
-            text.Children.Add(new TextBlock
-            {
-                Text = WorldClockList.Describe(clock, _dashboard.ClockZone, _dashboard.ClockNow),
-                Style = (Style)Root.Resources["HintStyle"],
-            });
-            Grid.SetColumn(text, 1);
-            row.Children.Add(text);
-
-            var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            words.Children.Add(new TextBlock { Text = "\uE74D", FontSize = 14, Style = (Style)Root.Resources["IconStyle"] });
-            words.Children.Add(new TextBlock { Text = "Remove", VerticalAlignment = VerticalAlignment.Center });
-            var remove = new Button { Content = words, Style = (Style)Root.Resources["RemoveButtonStyle"], VerticalAlignment = VerticalAlignment.Center };
-            AutomationProperties.SetName(remove, $"Remove the {clock.Name} clock");
+            var row = new SavedRow();
+            row.ShowClock(clock.Name, WorldClockList.Describe(clock, _dashboard.ClockZone, _dashboard.ClockNow));
             var at = index;
-            remove.Click += (_, _) =>
+            row.RemoveRequested += (_, _) =>
             {
                 ShowError(WorldError, string.Empty);
                 _dashboard.UpdateSettings(settings => settings with
@@ -365,8 +334,6 @@ public sealed partial class SettingsWindow : Window
                 ShowToast("Clock removed");
                 AddWorldClock.Focus(FocusState.Programmatic);
             };
-            Grid.SetColumn(remove, 2);
-            row.Children.Add(remove);
             WorldRows.Children.Add(row);
         }
     }
@@ -407,7 +374,6 @@ public sealed partial class SettingsWindow : Window
         }
 
         _dashboard.SetTheme(ReferenceEquals(sender, ThemeLight) ? AppTheme.Light : ReferenceEquals(sender, ThemeDark) ? AppTheme.Dark : AppTheme.System);
-        Root.RequestedTheme = _dashboard.ElementTheme;
         ShowToast("Appearance saved");
     }
 
@@ -495,11 +461,9 @@ public sealed partial class SettingsWindow : Window
     {
         if (!_showing && ScreenBox.SelectedItem is SettingChoice choice)
         {
+            // The dashboard, and these settings with it, go to that display.
             _dashboard.SetDisplay(choice.Value);
             ShowToast("Dashboard screen saved");
-
-            // The dashboard may have come to this display; the settings stay in front of it.
-            Activate();
         }
     }
 
@@ -533,8 +497,8 @@ public sealed partial class SettingsWindow : Window
         {
             var safe = ProgramFolder.FirstUnsafePath(AppContext.BaseDirectory) is null;
             DispatcherQueue.TryEnqueue(() => ShowToast(safe
-                ? "Windows will ask for administrator rights"
-                : "Move PC Pulse to a folder only administrators can change first"));
+                ? "Windows will ask for administrator approval"
+                : "This works from the installed copy in Program Files"));
         });
     }
 
@@ -557,56 +521,6 @@ public sealed partial class SettingsWindow : Window
             _dashboard.UpdateSettings(settings => settings with { NetworkAdapterId = id });
             ShowToast("Network tile saved");
         }
-    }
-
-    // ----- The list of sections -----
-
-    // Click for a press, and Checked for a screen reader's "select", which is not a click.
-    private void OnNav(object sender, RoutedEventArgs e)
-    {
-        if (_following)
-        {
-            return;
-        }
-
-        foreach (var (link, section) in _sections)
-        {
-            if (ReferenceEquals(link, sender))
-            {
-                _linkChosen = true;
-                var top = section.TransformToVisual(Page).TransformPoint(new Point(0, 0)).Y;
-                Scroller.ChangeView(null, Math.Max(0, top - 24), null);
-            }
-        }
-    }
-
-    // The section in view: the last whose top is in the upper 40% of the page, or the last of all at the end.
-    private void OnScrolled(object? sender, ScrollViewerViewChangedEventArgs e)
-    {
-        if (_linkChosen)
-        {
-            return;
-        }
-
-        var current = _sections[0].Link;
-        if (Scroller.ScrollableHeight > 0 && Scroller.VerticalOffset >= Scroller.ScrollableHeight - 1)
-        {
-            current = _sections[^1].Link;
-        }
-        else
-        {
-            foreach (var (link, section) in _sections)
-            {
-                if (section.TransformToVisual(Scroller).TransformPoint(new Point(0, 0)).Y <= Scroller.ViewportHeight * 0.4)
-                {
-                    current = link;
-                }
-            }
-        }
-
-        _following = true;
-        current.IsChecked = true;
-        _following = false;
     }
 
     // ----- Messages -----

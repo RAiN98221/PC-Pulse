@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A time of day on the 24-hour clock: a list of hours and a list of minutes, each showing
+     its number as seven-segment digits. A time not chosen yet shows them unlit. -->
+<UserControl
+    x:Class="PCPulse.Settings.TimeField"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PCPulse.Settings"
+    xmlns:progressiveDay="using:PCPulse.ProgressiveDay"
+    IsTabStop="False" VerticalAlignment="Center">
+
+    <StackPanel Orientation="Horizontal" Spacing="8">
+        <!-- A list is as wide as its two digits, its arrow and the room around them. -->
+        <Grid>
+            <local:SettingList x:Name="Hour" Width="105" Padding="8,0,0,0" ItemTemplate="{StaticResource SettingsDigitsTemplate}"
+                               SelectionChanged="OnChosen" />
+            <progressiveDay:SegmentDisplay x:Name="NoHour" DigitHeight="28" Slots="88" Text="  " IsHitTestVisible="False"
+                                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0"
+                                           UnlitBrush="{ThemeResource PulseUnlitBrush}" />
+        </Grid>
+        <TextBlock Text=":" FontFamily="Bahnschrift" FontSize="28" FontWeight="Bold" VerticalAlignment="Center"
+                   Foreground="{ThemeResource PulseTextSecondaryBrush}"
+                   AutomationProperties.AccessibilityView="Raw" />
+        <Grid>
+            <local:SettingList x:Name="Minute" Width="105" Padding="8,0,0,0" ItemTemplate="{StaticResource SettingsDigitsTemplate}"
+                               SelectionChanged="OnChosen" />
+            <progressiveDay:SegmentDisplay x:Name="NoMinute" DigitHeight="28" Slots="88" Text="  " IsHitTestVisible="False"
+                                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0"
+                                           UnlitBrush="{ThemeResource PulseUnlitBrush}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

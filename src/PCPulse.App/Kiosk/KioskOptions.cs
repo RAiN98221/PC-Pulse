@@ -1,5 +1,7 @@
 using PCPulse.Dashboard;
 
+using PCPulse.Settings;
+
 namespace PCPulse.Kiosk;
 
 /// <summary>The colours the dashboard uses.</summary>
@@ -28,8 +30,14 @@ public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Them
     /// <summary>Gets whether the command line named the theme; it then wins over the settings for this run.</summary>
     public bool ThemeGiven { get; init; }
 
-    /// <summary>Gets whether the settings window opens at the start (<c>--open-settings</c>); for trying it out.</summary>
+    /// <summary>Gets whether the settings open at the start (<c>--open-settings</c>); for trying them out.</summary>
     public bool OpenSettings { get; init; }
+
+    /// <summary>
+    /// Gets the section the settings open on (<c>--settings-section alarms</c>, or <c>clocks</c>,
+    /// <c>appearance</c>, <c>dashboard</c>); the schedule if none is named.
+    /// </summary>
+    public SettingsSection SettingsSection { get; init; }
 
     /// <summary>The display to fill: the command line's, or else the one in the settings, or else the default.</summary>
     public string DisplayFor(string? saved) => DisplayGiven || string.IsNullOrWhiteSpace(saved) ? DisplayId : saved;
@@ -45,6 +53,7 @@ public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Them
         var view = DashboardView.Overview;
         var displayGiven = false;
         var themeGiven = false;
+        var section = SettingsSection.Schedule;
         for (var i = 0; i < args.Count; i++)
         {
             if (args[i].Equals("--windowed", StringComparison.OrdinalIgnoreCase))
@@ -69,13 +78,20 @@ public sealed record KioskOptions(string DisplayId, bool Windowed, AppTheme Them
                 view = page;
                 i++;
             }
+            else if (args[i].Equals("--settings-section", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count
+                && SettingsSections.Parse(args[i + 1]) is { } chosen)
+            {
+                section = chosen;
+                i++;
+            }
         }
 
-        return new KioskOptions(displayId, windowed, theme, view) 
+        return new KioskOptions(displayId, windowed, theme, view)
         {
             DisplayGiven = displayGiven,
             ThemeGiven = themeGiven,
             OpenSettings = args.Contains("--open-settings", StringComparer.OrdinalIgnoreCase),
+            SettingsSection = section,
         };
     }
 }

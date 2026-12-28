@@ -2,8 +2,11 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
 using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
@@ -29,6 +32,7 @@ public sealed partial class MainWindow : Window
 
     private readonly SystemMonitor _monitor;
     private readonly SimulationOptions _simulation;
+    private readonly StartupRegistration _startup;
     private readonly DispatcherQueueTimer _displaysSettled;
     private readonly DispatcherQueueTimer _windowSettled;
 
@@ -42,9 +46,10 @@ public sealed partial class MainWindow : Window
     private bool _windowPlaced;
     private bool _quitting;
 
-    public MainWindow(KioskOptions options, SystemMonitor monitor, SimulationOptions simulation, SettingsStore settingsStore)
+    public MainWindow(KioskOptions options, SystemMonitor monitor, SimulationOptions simulation, SettingsStore settingsStore, StartupRegistration startup)
     {
         _simulation = simulation;
+        _startup = startup;
         _settingsStore = settingsStore;
         _settings = settingsStore.Load();
         _diskDetails = new(ReadDiskDetails, DetailsAge, RedrawSoon);
@@ -88,7 +93,16 @@ public sealed partial class MainWindow : Window
         NetworkCard.Click += (_, _) => Open(DashboardView.Network);
         TemperaturesCard.Click += (_, _) => Open(DashboardView.Temperatures);
         StartClock();
-        Open(options.StartView);
+        Open(options.StartView, moving: false);
+        if (_simulation.MouseOn is { } name)
+        {
+            // Once the first view has been drawn, so its buttons are there to be found.
+            _mouseOnWait = DispatcherQueue.CreateTimer();
+            _mouseOnWait.Interval = TimeSpan.FromSeconds(1.5);
+            _mouseOnWait.IsRepeating = false;
+            _mouseOnWait.Tick += (_, _) => ShowMouseOn(name);
+            _mouseOnWait.Start();
+        }
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));
 
@@ -254,6 +268,34 @@ public sealed partial class MainWindow : Window
     /// draws it itself, so it also works while the PC is locked or the display is off.
     /// </summary>
     public Task SaveSnapshotAsync(string path) => Picture.SaveAsync(Content, path, 1920, 1080);
+
+    // Kept, so the timer lives until it has run.
+    private DispatcherQueueTimer? _mouseOnWait;
+
+    /// <summary>Shows the button with that name as it looks with the mouse on it (<c>--mouse-on</c>).</summary>
+    private void ShowMouseOn(string name)
+    {
+        var waiting = new Queue<DependencyObject>();
+        waiting.Enqueue(Content);
+        while (waiting.TryDequeue(out var element))
+        {
+            if (element is Control control and (ButtonBase or ComboBox or TextBox)
+                && (AutomationProperties.GetName(control) == name || control is ContentControl { Content: string words } && words == name)
+                && control.Visibility == Visibility.Visible)
+            {
+                // A switch that is on has a look of its own; Day / Workday and the like keep theirs apart.
+                var on = control is ToggleButton { IsChecked: true } and not RadioButton ? "CheckedPointerOver" : "PointerOver";
+                VisualStateManager.GoToState(control, on, useTransitions: false);
+                ProgressDay.ShowMouseOn(control);
+                return;
+            }
+
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+            {
+                waiting.Enqueue(VisualTreeHelper.GetChild(element, i));
+            }
+        }
+    }
 
     public void CloseForQuit()
     {

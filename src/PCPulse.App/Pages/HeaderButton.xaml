@@ -4,12 +4,13 @@
     x:Class="PCPulse.Pages.HeaderButton"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dashboard="using:PCPulse.Dashboard"
     IsTabStop="False">
 
     <Button x:Name="Face" Style="{StaticResource PulseTextButtonStyle}" Click="OnClick">
         <StackPanel Orientation="Horizontal" Spacing="12">
             <FontIcon x:Name="Icon" FontSize="28" />
-            <TextBlock x:Name="Words" FontSize="28" VerticalAlignment="Center" TextWrapping="NoWrap" />
+            <dashboard:TextLine x:Name="Words" FontSize="26" Line="60" Foreground="{ThemeResource PulseTextBrush}" />
         </StackPanel>
     </Button>
 </UserControl>

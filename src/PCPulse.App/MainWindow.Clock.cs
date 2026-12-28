@@ -70,7 +70,7 @@ public sealed partial class MainWindow
         ProgressDay.ModeRequested += (_, mode) => ChooseClockMode(mode);
         ProgressDay.DetailsRequested += (_, _) => Open(DashboardView.Clock);
         ProgressDay.AlarmDismissed += (_, _) => DismissAlarm();
-        ProgressDay.SettingsRequested += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
+        ProgressDay.SettingsRequested += (_, _) => Open(DashboardView.Settings);
         ProgressDay.FullScreenRequested += (_, on) => SetFullScreen(on);
         ProgressDay.IsFullScreen = FullScreen;
         FullScreenChanged += (_, _) => ProgressDay.IsFullScreen = FullScreen;

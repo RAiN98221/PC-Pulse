@@ -30,7 +30,7 @@
 
         <Border Background="{ThemeResource PulseCardBackgroundBrush}"
                 BorderBrush="{ThemeResource PulseCardStrokeBrush}"
-                BorderThickness="2" CornerRadius="20.8" />
+                BorderThickness="2" BackgroundSizing="OuterBorderEdge" CornerRadius="20.8" />
 
         <!-- Shown, blinking, while the reading is high: a red tint inside the card's edge, at
              both levels (yellow read as too mild for a card that asks to be looked at). Under

@@ -49,35 +49,16 @@ public sealed partial class ClockPage : UserControl, IDetailPage
 
         while (Stats.Children.Count < stats.Count)
         {
-            var box = new Border { Style = (Style)Resources["SectionStyle"] };
-            var lines = new StackPanel();
-            lines.Children.Add(new TextBlock { Style = (Style)Resources["StatLabelStyle"] });
-            lines.Children.Add(new TextBlock { Style = (Style)Resources["StatValueStyle"] });
-            lines.Children.Add(new TextBlock { Style = (Style)Resources["StatDetailStyle"] });
-            box.Child = lines;
-            Grid.SetColumn(box, Stats.Children.Count);
+            var tile = new ClockTile();
+            Grid.SetColumn(tile, Stats.Children.Count);
             Stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            Stats.Children.Add(box);
+            Stats.Children.Add(tile);
         }
 
+        var alarm = AlarmBrush();
         for (var i = 0; i < stats.Count; i++)
         {
-            var lines = (StackPanel)((Border)Stats.Children[i]).Child;
-            var label = (TextBlock)lines.Children[0];
-            var value = (TextBlock)lines.Children[1];
-            label.Text = stats[i].Label.ToUpperInvariant();
-            AutomationProperties.SetName(label, stats[i].Label);
-            value.Text = stats[i].Value;
-            if (stats[i].IsAlarm)
-            {
-                value.Foreground = AlarmBrush();
-            }
-            else
-            {
-                value.ClearValue(TextBlock.ForegroundProperty);
-            }
-
-            ((TextBlock)lines.Children[2]).Text = stats[i].Detail;
+            ((ClockTile)Stats.Children[i]).Show(stats[i], alarm);
         }
     }
 

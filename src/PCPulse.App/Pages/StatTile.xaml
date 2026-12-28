@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A box with one fact on a detail page: what it is, its value, and optionally a note
-     under it. -->
+<!-- A box with one figure on a detail page: what it is, its value as digits, and optionally
+     a note under it. A fixed fact, such as an address, is text. -->
 <UserControl
     x:Class="PCPulse.Pages.StatTile"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dashboard="using:PCPulse.Dashboard"
     IsTabStop="False">
 
     <Border Style="{StaticResource PulsePageCardStyle}">
         <StackPanel>
-            <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}" />
-            <TextBlock x:Name="ValueText" Text="{x:Bind Value, Mode=OneWay}" FontSize="40"
-                       LineHeight="52" LineStackingStrategy="BlockLineHeight"
-                       Foreground="{ThemeResource PulseTextBrush}"
-                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="NoteText" Text="{x:Bind Note, Mode=OneWay}" Style="{StaticResource PulsePageLabelStyle}"
-                       Visibility="Collapsed" />
+            <dashboard:TextLine Text="{x:Bind Label, Mode=OneWay}" />
+            <Grid Height="52">
+                <dashboard:Readout x:Name="ValueText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,9"
+                                   DigitHeight="34" UnitSize="24" TextSize="40"
+                                   UnitInk="{ThemeResource PulsePanelGhostTextBrush}" />
+                <dashboard:TextLine x:Name="FactText" Caps="False" FontSize="34" Line="52" CharacterSpacing="40"
+                                    Foreground="{ThemeResource PulseTextBrush}" Visibility="Collapsed" />
+            </Grid>
+            <dashboard:TextLine x:Name="NoteText" Text="{x:Bind Note, Mode=OneWay}" Visibility="Collapsed" />
         </StackPanel>
     </Border>
 </UserControl>

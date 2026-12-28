@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One line of the pages' lettering: narrow bold text in a line of a set height, with its
+     letters standing where the design's line has them. A label unless told otherwise: 22 on
+     a 32 line, in capitals, in the secondary text colour. -->
+<UserControl
+    x:Class="PCPulse.Dashboard.TextLine"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False"
+    FontFamily="Bahnschrift" FontStretch="SemiCondensed" FontWeight="Bold" FontSize="22" CharacterSpacing="60"
+    Foreground="{ThemeResource PulseTextSecondaryBrush}">
+
+    <!-- The text block is as tall as its capitals, so its bottom is the line the letters stand on. -->
+    <Grid x:Name="Box" Height="32">
+        <TextBlock x:Name="Words" TextLineBounds="Tight" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Bottom" />
+    </Grid>
+</UserControl>

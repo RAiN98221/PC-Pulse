@@ -7,6 +7,18 @@ namespace PCPulse.App.Tests;
 public class SimulationOptionsTests
 {
     [TestMethod]
+    public void TheMouseIsShownOnTheButtonThatIsNamed()
+    {
+        Assert.AreEqual("Open settings", SimulationOptions.Parse(["--mouse-on", "Open settings"]).MouseOn);
+        Assert.AreEqual("Back to dashboard", SimulationOptions.Parse(["--page", "cpu", "--MOUSE-ON", " Back to dashboard ", "--mute"]).MouseOn);
+        Assert.IsNull(SimulationOptions.Parse(["--mute"]).MouseOn);
+
+        // Without a name there is nothing to show.
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--mouse-on"]));
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--mouse-on", " "]));
+    }
+
+    [TestMethod]
     public void TheClockCanStartAtAGivenLocalTime()
     {
         Assert.AreEqual(new DateTime(2026, 6, 17, 14, 37, 5), SimulationOptions.Parse(["--clock-time", "2026-06-17T14:37:05"]).ClockTime);

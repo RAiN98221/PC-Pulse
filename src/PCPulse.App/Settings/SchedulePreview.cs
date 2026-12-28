@@ -22,7 +22,7 @@ public readonly record struct PreviewBlock(PreviewBlockKind Kind, double Color);
 
 /// <summary>A tick on the preview's scale, every quarter of an hour.</summary>
 /// <param name="Position">Where it is along the day, 0 to 1.</param>
-/// <param name="Height">7 for an hour, 4 for a half hour, 2 for a quarter.</param>
+/// <param name="Height">10 for an hour, 6 for a half hour, 3 for a quarter.</param>
 /// <param name="InShift">Whether its time is in the shift; the others are dimmed.</param>
 public readonly record struct PreviewTick(double Position, int Height, bool InShift);
 
@@ -45,13 +45,13 @@ public enum FlagAlign
 public readonly record struct PreviewFlag(double Position, string Text, FlagAlign Align);
 
 /// <summary>
-/// The settings window's picture of a working day, redrawn as the schedule is edited: a 24-hour
+/// The settings' picture of a working day, redrawn as the schedule is edited: a 24-hour
 /// scale, 48 half-hour blocks coloured by how far through the shift they are, the break striped,
 /// and flags at the start and end. A shift that runs past midnight wraps round. It follows the
 /// preview on the Progressive Day extension's settings page.
 /// </summary>
 /// <param name="Summary">The days and hours in words, such as <c>Mon–Fri · 9:00 AM – 5:00 PM</c>.</param>
-/// <param name="Total">The time worked, such as <c>7h of work · 60 min break</c>; or what is wrong with the schedule.</param>
+/// <param name="Total">The time worked, such as <c>7 h of work · 60 min break</c>; or what is wrong with the schedule.</param>
 /// <param name="IsValid">Whether the schedule can be saved.</param>
 /// <param name="HasBreak">Whether a break shows, for the key under the bar.</param>
 public sealed record SchedulePreview(
@@ -66,7 +66,7 @@ public sealed record SchedulePreview(
 {
     private const int MinutesPerDay = 1440;
 
-    // The days in the order the settings window shows them, Monday first.
+    // The days in the order the settings show them, Monday first.
     private static readonly (int Day, string Name)[] Week = [(1, "Mon"), (2, "Tue"), (3, "Wed"), (4, "Thu"), (5, "Fri"), (6, "Sat"), (0, "Sun")];
 
     public static SchedulePreview Create(WorkSchedule schedule, bool hour12)
@@ -89,7 +89,7 @@ public sealed record SchedulePreview(
         var ticks = new List<PreviewTick>(97);
         for (var minute = 0; minute <= MinutesPerDay; minute += 15)
         {
-            ticks.Add(new(minute / (double)MinutesPerDay, minute % 60 == 0 ? 7 : minute % 30 == 0 ? 4 : 2, InShift(minute)));
+            ticks.Add(new(minute / (double)MinutesPerDay, minute % 60 == 0 ? 10 : minute % 30 == 0 ? 6 : 3, InShift(minute)));
         }
 
         var labels = new List<PreviewLabel>(25);
@@ -127,10 +127,16 @@ public sealed record SchedulePreview(
             ? $"{(days.Length > 0 ? days : "No workdays")} · {TimeLabel(schedule.Start, hour12)} – {TimeLabel(schedule.End, hour12)}{overnight}"
             : "Set start and end times";
         var total = valid
-            ? string.Create(CultureInfo.InvariantCulture, $"{work / 60}h{(work % 60 != 0 ? $" {work % 60}m" : string.Empty)} of work{(hasBreak ? $" · {breakTo - breakFrom} min break" : string.Empty)}")
+            ? string.Create(CultureInfo.InvariantCulture, $"{Hours(work)} h of work{(hasBreak ? $" · {breakTo - breakFrom} min break" : string.Empty)}")
             : error;
         return new(ticks, labels, blocks, flags, summary, total, valid, hasBreak);
     }
+
+    // A length of time in hours: 7, or 7:30. One number, so that it shows as one run of digits.
+    private static string Hours(int minutes) =>
+        minutes % 60 == 0
+            ? (minutes / 60).ToString(CultureInfo.InvariantCulture)
+            : string.Create(CultureInfo.InvariantCulture, $"{minutes / 60}:{minutes % 60:00}");
 
     /// <summary>The workdays in words, runs of three or more joined: <c>Mon–Fri</c>, <c>Mon, Wed, Sat–Sun</c>.</summary>
     public static string DaysText(IReadOnlyList<int>? days)
@@ -171,7 +177,7 @@ public sealed record SchedulePreview(
     }
 }
 
-/// <summary>Adding and removing daily alarms, as the settings window does.</summary>
+/// <summary>Adding and removing daily alarms, as the settings do.</summary>
 public static class AlarmList
 {
     public const string DuplicateError = "An alarm already exists at that time.";

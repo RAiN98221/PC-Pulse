@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using PCPulse.Charts;
 using PCPulse.Dashboard;
 using PCPulse.Monitoring;
 using PCPulse.Pages;
@@ -15,6 +16,7 @@ public sealed partial class MainWindow
 
     private readonly List<IDisposable> _sampling = [];
     private DashboardView _view = DashboardView.Overview;
+    private readonly ViewTransition _transition = new();
     private IDisposable? _pageSampling;
     /// <summary>How long a disk's volumes and an adapter's addresses are shown before they are read again.</summary>
     private static readonly TimeSpan DetailsAge = TimeSpan.FromSeconds(10);
@@ -31,6 +33,7 @@ public sealed partial class MainWindow
     private NetworkPage? _networkPage;
     private TemperaturesPage? _temperaturesPage;
     private ClockPage? _clockPage;
+    private SettingsPage? _settingsPage;
 
     // Which disk and network their pages show: the disk by its number and the network by its
     // adapter's id, so that plugging a device in or out can't put another one on the page.
@@ -41,7 +44,8 @@ public sealed partial class MainWindow
     private bool LightTheme => Content is FrameworkElement { ActualTheme: ElementTheme.Light };
 
     /// <summary>Shows the overview or a card's page. A card that has no page yet leaves the overview showing.</summary>
-    private void Open(DashboardView view)
+    /// <param name="moving">False to change at once, as when the window is first filled.</param>
+    private void Open(DashboardView view, bool moving = true)
     {
         UserControl? page = view switch
         {
@@ -52,6 +56,7 @@ public sealed partial class MainWindow
             DashboardView.Network => _networkPage ??= CreateNetworkPage(),
             DashboardView.Temperatures => _temperaturesPage ??= Created(new TemperaturesPage()),
             DashboardView.Clock => _clockPage ??= Created(new ClockPage()),
+            DashboardView.Settings => _settingsPage ??= Created(new SettingsPage(this, _monitor, _startup, _simulation.Mute)),
             _ => null,
         };
         var from = _view;
@@ -59,14 +64,26 @@ public sealed partial class MainWindow
         _diskShown = null;
         _networkShown = null;
 
-        PageHost.Children.Clear();
+        // A move that is still running ends here, so the page host holds no page that was leaving.
+        _transition.Complete();
+        var move = moving && ViewTransition.Wanted ? DashboardViews.Move(from, _view) : ViewMove.None;
         if (page is not null)
         {
+            PageHost.Children.Clear();
             PageHost.Children.Add(page);
         }
 
-        PageHost.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
-        Overview.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+        if (move == ViewMove.None)
+        {
+            ShowLayers();
+        }
+        else
+        {
+            // Both are drawn while the page grows out of its card or shrinks back into it.
+            PageHost.Visibility = Visibility.Visible;
+            Overview.Visibility = Visibility.Visible;
+            _transition.Run(PageHost, Overview, MoveOrigin(move == ViewMove.Open ? _view : from), move, ShowLayers);
+        }
 
         // The cards stay sampled under a page, so their minute of history is whole on the way back.
         _pageSampling?.Dispose();
@@ -83,6 +100,50 @@ public sealed partial class MainWindow
         {
             DispatcherQueue.TryEnqueue(() => FocusCard(from));
         }
+    }
+
+    /// <summary>Leaves only the layer of the view that is showing, and no page in the page host under the overview.</summary>
+    private void ShowLayers()
+    {
+        var overview = _view == DashboardView.Overview;
+        if (overview)
+        {
+            PageHost.Children.Clear();
+        }
+
+        PageHost.Visibility = overview ? Visibility.Collapsed : Visibility.Visible;
+        Overview.Visibility = overview ? Visibility.Visible : Visibility.Collapsed;
+        ViewTransition.Rest(PageHost);
+        ViewTransition.Rest(Overview);
+    }
+
+    /// <summary>The middle of the card a page belongs to, as parts of the dashboard's width and height.</summary>
+    private Windows.Foundation.Point MoveOrigin(DashboardView view)
+    {
+        FrameworkElement? card = view switch
+        {
+            DashboardView.Cpu => CpuCard,
+            DashboardView.Memory => MemoryCard,
+            DashboardView.Gpu => GpuCard,
+            DashboardView.Disk => DiskCard,
+            DashboardView.Network => NetworkCard,
+            DashboardView.Temperatures => TemperaturesCard,
+            DashboardView.Clock => ProgressDay,
+            DashboardView.Settings => ProgressDay.SettingsAnchor,
+            _ => null,
+        };
+
+        // The overview may have been put away until now, so its cards are laid out first.
+        Overview.UpdateLayout();
+        var (x, y) = (double.NaN, double.NaN);
+        if (card is { ActualWidth: > 0, ActualHeight: > 0 })
+        {
+            var middle = card.TransformToVisual(Overview).TransformPoint(new(card.ActualWidth / 2, card.ActualHeight / 2));
+            (x, y) = (middle.X, middle.Y);
+        }
+
+        var origin = DashboardViews.MoveOrigin(x, y, Overview.ActualWidth, Overview.ActualHeight);
+        return new(origin.X, origin.Y);
     }
 
     private T Created<T>(T page)
@@ -223,6 +284,9 @@ public sealed partial class MainWindow
             case DashboardView.Clock:
                 ProgressDay.TakeFocus();
                 break;
+            case DashboardView.Settings:
+                ProgressDay.FocusSettings();
+                break;
         }
     }
 
@@ -263,6 +327,9 @@ public sealed partial class MainWindow
         {
             return;
         }
+
+        // Every graph draws its histories by the second, and they all got their newest sample together.
+        StepGraph.NewestSamples = StepSeconds.NewestSamples(_monitor.SampleCount);
 
         var sensors = _simulation.Apply(_monitor.Temperature?.Sensors ?? Array.Empty<TemperatureSensor>());
         switch (_view)
@@ -450,7 +517,7 @@ public sealed partial class MainWindow
                 var gpuMemory = gpu.GetMemory(0);
                 var inUse = DeviceSpec.GpuMemoryInUse(gpuMemory);
                 GpuCard.Show(CardContent.Percent("GPU", gpu.GetUsage(0) * 100, inUse.Length > 0 ? inUse : info.ShortName, gpu.GetHistory(0))
-                    with { Spec = DeviceSpec.Gpu(info.Name, gpuMemory) });
+                    with { Spec = DeviceSpec.Gpu(info.Name, gpuMemory), DetailIsName = inUse.Length == 0 });
             }
             else
             {

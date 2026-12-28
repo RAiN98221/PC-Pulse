@@ -15,6 +15,7 @@ public sealed record DiskPageContent(
     string Write,
     TemperatureReading? Temperature,
     RateChart Chart,
+    string Stats,
     string Type,
     IReadOnlyList<VolumeRow> Volumes,
     bool HasOtherDisks,
@@ -45,6 +46,7 @@ public sealed record DiskPageContent(
     {
         var readText = MetricFormat.FormatRate(read, SpeedUnit.BytesPerSecond);
         var writeText = MetricFormat.FormatRate(written, SpeedUnit.BytesPerSecond);
+        var chart = RateChart.From(readHistory, writeHistory, SpeedUnit.BytesPerSecond);
         return new(
             name,
             CardText.Percent(activePercent),
@@ -52,7 +54,8 @@ public sealed record DiskPageContent(
             readText,
             writeText,
             temperature,
-            RateChart.From(readHistory, writeHistory, SpeedUnit.BytesPerSecond),
+            chart,
+            $"Peak read {chart.FirstPeak} · write {chart.SecondPeak}",
             type ?? string.Empty,
             volumes.Select(static volume => new VolumeRow(
                 volume.Name,

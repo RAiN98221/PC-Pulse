@@ -7,13 +7,15 @@ namespace PCPulse.Diagnostics;
 /// Readings changed on purpose, to see how the dashboard shows what is hard to arrange:
 /// <c>--add-degrees &lt;n&gt;</c> adds n °C to every temperature that is read, for a hot PC
 /// without heating one, <c>--clock-time &lt;yyyy-MM-ddTHH:mm:ss&gt;</c> starts the Progressive
-/// Day clock at that local time, for any part of a day or a shift, and <c>--mute</c> lets alarms
-/// ring without their sound.
+/// Day clock at that local time, for any part of a day or a shift, <c>--mute</c> lets alarms
+/// ring without their sound, and <c>--mouse-on &lt;name&gt;</c> shows the button with that name
+/// as it looks with the mouse on it, for a picture of it.
 /// </summary>
 /// <param name="AddDegrees">The degrees added to every temperature.</param>
 /// <param name="ClockTime">The local time the clock starts at, from where it runs on; none for the real time.</param>
 /// <param name="Mute">Whether alarms ring without their sound.</param>
-public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = null, bool Mute = false)
+/// <param name="MouseOn">The name of the button shown as with the mouse on it; none for none.</param>
+public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = null, bool Mute = false, string? MouseOn = null)
 {
     public const float MaximumDegrees = 150;
 
@@ -25,6 +27,7 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
     {
         float? addDegrees = null;
         DateTime? clockTime = null;
+        string? mouseOn = null;
         for (var i = 0; i < args.Count - 1; i++)
         {
             if (addDegrees is null
@@ -40,10 +43,16 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
             {
                 clockTime = time;
             }
+            else if (mouseOn is null
+                && args[i].Equals("--mouse-on", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(args[i + 1]))
+            {
+                mouseOn = args[i + 1].Trim();
+            }
         }
 
         var mute = args.Any(static arg => arg.Equals("--mute", StringComparison.OrdinalIgnoreCase));
-        return addDegrees is null && clockTime is null && !mute ? None : new(addDegrees ?? 0, clockTime, mute);
+        return addDegrees is null && clockTime is null && !mute && mouseOn is null ? None : new(addDegrees ?? 0, clockTime, mute, mouseOn);
     }
 
     /// <summary>

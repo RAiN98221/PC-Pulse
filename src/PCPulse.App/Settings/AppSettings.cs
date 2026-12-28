@@ -4,7 +4,7 @@ using PCPulse.Kiosk;
 
 namespace PCPulse.Settings;
 
-/// <summary>What PC Pulse remembers between runs; the settings window changes it.</summary>
+/// <summary>What PC Pulse remembers between runs; the settings pages change it.</summary>
 public sealed record AppSettings
 {
     /// <summary>
