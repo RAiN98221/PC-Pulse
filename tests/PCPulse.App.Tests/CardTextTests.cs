@@ -132,16 +132,20 @@ public class CardContentTests
     private static float[] Held(float percent) => Enumerable.Repeat(percent, UsageLevels.HeldSamples).ToArray();
 
     [TestMethod]
-    public void ARateCardShowsBothDirectionsInOneUnit()
+    public void ARateCardShowsEachDirectionOnItsOwnScale()
     {
-        // 26 500 B/s received is 212 Kbps; 7 425 B/s sent is 59.4 Kbps.
-        var card = CardContent.Rates("Network", 26_500, 7_425, new float[] { 12_500, 66_625, 26_500 }, new float[] { 2_500, 13_375, 7_425 }, linkBitsPerSecond: 1e9);
+        // 26 500 B/s received is 212 Kbps; 7 425 B/s sent is 59.4 Kbps. The second before
+        // had 533 Kbps and 107 Kbps.
+        var card = CardContent.Rates("Network", 26_500, 7_425, new float[] { 66_625, 66_625, 26_500 }, new float[] { 13_375, 13_375, 7_425 }, linkBitsPerSecond: 1e9, newestSamples: 1);
 
         Assert.AreEqual("↓ 212 Kbps", card.Reading);
         Assert.AreEqual("↑ 59.4 Kbps", card.Detail);
-        Assert.AreEqual("Last 60 s · Kbps", card.Span);
-        Assert.AreEqual("Peak ↓ 533 · ↑ 107", card.Stats);
-        Assert.AreEqual(new PCPulse.Charts.ChartAxis(750, 250), card.Axis);
+        Assert.AreEqual("Last 60 s", card.Span);
+        Assert.AreEqual("Peak ↓ 533 Kbps · ↑ 107 Kbps", card.Stats);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(600, 300), card.Axis);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(120, 60), card.SecondAxis);
+        Assert.AreEqual("Kbps", card.AxisUnit);
+        Assert.AreEqual("Kbps", card.SecondAxisUnit);
         Assert.AreEqual(2, card.Series.Count);
         Assert.AreEqual(533f, card.Series[0][1], 0.01f);
         Assert.AreEqual(107f, card.Series[1][1], 0.01f);
@@ -150,16 +154,21 @@ public class CardContentTests
     }
 
     [TestMethod]
-    public void AFastTransferSwitchesTheChartToALargerUnit()
+    public void AFastTransferSwitchesOnlyItsOwnDirectionToALargerUnit()
     {
-        // 25 MB/s is 200 Mbps.
-        var card = CardContent.Rates("Network", 25_000_000, 125_000, new float[] { 0, 25_000_000 }, new float[] { 0, 125_000 }, linkBitsPerSecond: 1e9);
+        // 25 MB/s is 200 Mbps; 12.5 KB/s is 100 Kbps.
+        var card = CardContent.Rates("Network", 25_000_000, 12_500, new float[] { 0, 25_000_000 }, new float[] { 0, 12_500 }, linkBitsPerSecond: 1e9);
 
         Assert.AreEqual("↓ 200 Mbps", card.Reading);
-        Assert.AreEqual("↑ 1.0 Mbps", card.Detail);
-        Assert.AreEqual("Last 60 s · Mbps", card.Span);
-        Assert.AreEqual("Peak ↓ 200 · ↑ 1", card.Stats);
-        Assert.AreEqual(new PCPulse.Charts.ChartAxis(300, 100), card.Axis);
+        Assert.AreEqual("↑ 100 Kbps", card.Detail);
+        Assert.AreEqual("Last 60 s", card.Span);
+        Assert.AreEqual("Peak ↓ 200 Mbps · ↑ 100 Kbps", card.Stats);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(200, 100), card.Axis);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(100, 50), card.SecondAxis);
+        Assert.AreEqual("Mbps", card.AxisUnit);
+        Assert.AreEqual("Kbps", card.SecondAxisUnit);
+        Assert.AreEqual(200f, card.Series[0][1], 0.01f);
+        Assert.AreEqual(100f, card.Series[1][1], 0.01f);
     }
 
     [TestMethod]
@@ -168,8 +177,55 @@ public class CardContentTests
         var card = CardContent.Rates("Network", 0, 0, [], [], linkBitsPerSecond: 0);
 
         Assert.AreEqual("↓ 0.0 Kbps", card.Reading);
-        Assert.AreEqual("Peak ↓ 0 · ↑ 0", card.Stats);
+        Assert.AreEqual("Peak ↓ 0.0 Kbps · ↑ 0.0 Kbps", card.Stats);
         Assert.AreEqual(new PCPulse.Charts.ChartAxis(1, 0.5), card.Axis);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(1, 0.5), card.SecondAxis);
+    }
+
+    [TestMethod]
+    public void ARateCardTakesItsScaleFromTheSecondsThatAreDrawn()
+    {
+        // Half a second at 2.1 Mbps and half at 0.9 Mbps is a second at 1.5 Mbps: that is the
+        // step the graph draws, so the scale ends at 1.6 Mbps and not at 2.4.
+        var card = CardContent.Rates("Network", 0, 0, new float[] { 262_500, 112_500, 0 }, new float[] { 0, 0, 0 }, linkBitsPerSecond: 0, newestSamples: 1);
+
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(1.6, 0.8), card.Axis);
+        Assert.AreEqual("Mbps", card.AxisUnit);
+        Assert.AreEqual("Peak ↓ 1.5 Mbps · ↑ 0.0 Kbps", card.Stats);
+    }
+
+    [TestMethod]
+    public void ARateCardsScaleComesDownTwentySecondsAfterABurst()
+    {
+        // One second at 20 Mbps, then seconds at 100 Kbps: two samples a second, the newest
+        // second being its latest sample.
+        static float[] After(int quietSeconds) =>
+            [2_500_000, 2_500_000, .. Enumerable.Repeat(12_500f, (quietSeconds - 1) * 2), 12_500, 12_500];
+
+        // While the burst is among the newest 20 seconds, it sets the scale.
+        var card = CardContent.Rates("Network", 12_500, 0, After(19), new float[40], linkBitsPerSecond: 0);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(20, 10), card.Axis);
+        Assert.AreEqual("Mbps", card.AxisUnit);
+
+        // A second later it doesn't: the scale fits what came after, the burst stands above
+        // it, and it is still the minute's peak.
+        card = CardContent.Rates("Network", 12_500, 0, After(20), new float[42], linkBitsPerSecond: 0);
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(100, 50), card.Axis);
+        Assert.AreEqual("Kbps", card.AxisUnit);
+        Assert.AreEqual(20_000f, card.Series[0][0], 0.5f);
+        Assert.AreEqual("Peak ↓ 20.0 Mbps · ↑ 0.0 Kbps", card.Stats);
+    }
+
+    [TestMethod]
+    public void AScaleThatReachesTheNextUnitIsWrittenInIt()
+    {
+        // 850 Kbps gets a top of 1 Mbps, which is not written 1000 Kbps.
+        var card = CardContent.Rates("Network", 0, 0, new float[] { 106_250, 106_250, 0 }, new float[] { 0, 0, 0 }, linkBitsPerSecond: 0, newestSamples: 1);
+
+        Assert.AreEqual(new PCPulse.Charts.ChartAxis(1, 0.5), card.Axis);
+        Assert.AreEqual("Mbps", card.AxisUnit);
+        Assert.AreEqual(0.85f, card.Series[0][0], 0.001f);
+        Assert.AreEqual("Peak ↓ 850 Kbps · ↑ 0.0 Kbps", card.Stats);
     }
 
     [TestMethod]

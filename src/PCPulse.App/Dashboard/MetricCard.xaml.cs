@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using PCPulse.Charts;
 
 namespace PCPulse.Dashboard;
 
@@ -27,6 +28,8 @@ public sealed partial class MetricCard : UserControl
 
     // The percent sign of the reading is in the plain font, as on the clock.
     private static readonly FontFamily Plain = new("Segoe UI");
+
+    private bool _twoGraphs;
 
     public MetricCard()
     {
@@ -107,11 +110,34 @@ public sealed partial class MetricCard : UserControl
 
         Span = content.Span;
         Stats.Text = content.Stats;
-        Chart.Show(content.Series, content.Axis);
+        ShowGraphs(content);
         Card.Level = content.Level;
         SpecName.Text = content.Spec.Name;
         SpecDetail.Text = ReadoutText.Caps(content.Spec.Detail);
         Card.Description = content.Spec.Name.Length > 0 ? content.Description + ", " + content.Spec.Name : content.Description;
+    }
+
+    // A second series with a scale of its own is drawn in the lower half, the first in the upper.
+    private void ShowGraphs(CardContent content)
+    {
+        var secondAxis = content.Series.Count > 1 ? content.SecondAxis : null;
+        var twoGraphs = secondAxis is not null;
+        if (twoGraphs != _twoGraphs)
+        {
+            _twoGraphs = twoGraphs;
+            Chart.Visibility = twoGraphs ? Visibility.Collapsed : Visibility.Visible;
+            Halves.Visibility = twoGraphs ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (secondAxis is { } axis)
+        {
+            UpperChart.Show(new[] { content.Series[0] }, content.Axis, value => ChartScale.RateLabel(value, content.AxisUnit));
+            LowerChart.Show(new[] { content.Series[1] }, axis, value => ChartScale.RateLabel(value, content.SecondAxisUnit));
+        }
+        else
+        {
+            Chart.Show(content.Series, content.Axis);
+        }
     }
 
     // A rate comes with the arrow of its direction in front, which the card draws.

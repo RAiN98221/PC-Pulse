@@ -41,6 +41,39 @@ public class ChartScaleTests
     }
 
     [TestMethod]
+    [DataRow(0, 1, 0.5)]
+    [DataRow(1.1, 1.2, 0.6)]
+    [DataRow(13, 16, 8)]
+    [DataRow(107, 120, 60)]
+    [DataRow(200, 200, 100)]
+    [DataRow(262, 300, 150)]
+    [DataRow(533, 600, 300)]
+    [DataRow(801, 1000, 500)]
+    public void ACloseAxisEndsJustAboveThePeak(double peak, double max, double step)
+    {
+        Assert.AreEqual(new ChartAxis(max, step), ChartScale.Close(peak));
+    }
+
+    [TestMethod]
+    public void ARateLabelCarriesTheLetterOfItsUnit()
+    {
+        Assert.AreEqual("2.4M", ChartScale.RateLabel(2.4, "Mbps"));
+        Assert.AreEqual("800K", ChartScale.RateLabel(800, "KB/s"));
+        Assert.AreEqual("0", ChartScale.RateLabel(0, "Mbps"));
+        Assert.AreEqual("75", ChartScale.RateLabel(75, string.Empty));
+    }
+
+    [TestMethod]
+    public void ACloseAxisLetsThePeakFillMostOfTheGraph()
+    {
+        for (var peak = 1.0; peak < 20000; peak *= 1.07)
+        {
+            var axis = ChartScale.Close(peak);
+            Assert.IsTrue(peak <= axis.Max && peak >= axis.Max * 0.74, $"A peak of {peak} got a top of {axis.Max}.");
+        }
+    }
+
+    [TestMethod]
     public void ARateAxisHasNoCeiling()
     {
         Assert.AreEqual(new ChartAxis(750, 250), ChartScale.ForCard(533, percent: false));

@@ -36,7 +36,12 @@ Friday, 9 to 5, and there are no alarms. Below the panel, the CPU, Memory, GPU, 
 and Network cards are live: the reading on seven-segment digits like the
 clock's, a step graph of the last minute in the card's colour (one step a
 second, with a blinking square on the newest), and the minute's average and
-peak. Every reading in PC Pulse is on such digits, with the segments that are
+peak. The Network card has two graphs of half the height, receiving above
+sending, each with its own unit and scale from its own peak of the minute, so
+a small upload is not flattened by a large download; the scale ends just above
+the highest second of the last 20, so the trace uses most of its half and the
+scale comes down soon after a burst (an older burst still in view is drawn cut
+off at the top), and its numbers carry the letter of their unit (`800K`, `2.4M`). Every reading in PC Pulse is on such digits, with the segments that are
 off faintly visible; names and facts that don't change are in narrow capitals. Beside the reading the card says what the device is: the processor's
 model, cores and threads; the memory installed, its kind, speed and slots; the
 graphics adapter and its memory; the disk's model, kind and size; the network

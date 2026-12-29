@@ -21,7 +21,7 @@ internal sealed class ViewTransition
     /// How long a move takes, how long the layer that leaves takes to fade, and how long the
     /// one that arrives waits before it shows, so the two are not read through each other.
     /// </summary>
-    private static readonly TimeSpan Length = TimeSpan.FromMilliseconds(240), FadeOut = TimeSpan.FromMilliseconds(120), FadeInAfter = TimeSpan.FromMilliseconds(60);
+    private static readonly TimeSpan Length = TimeSpan.FromMilliseconds(100), FadeOut = TimeSpan.FromMilliseconds(55), FadeInAfter = TimeSpan.FromMilliseconds(20);
 
     private static readonly UISettings UserSettings = new();
 

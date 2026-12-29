@@ -135,10 +135,21 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   accent colour, as a card's does; the Progressive Day panel does the same for
   its reading; the header's icons, Day / Workday, the settings' sections, days,
   switches and theme get a backdrop. A page grows out of the card it was opened
-  from while the overview fades past it, and shrinks back into it, in a quarter
-  of a second; with animations turned off in Windows views change at once.
+  from while the overview fades past it, and shrinks back into it, in 100 ms; with animations turned off in Windows views change at once.
   `--mouse-on <name>` shows a button under the mouse for a picture, since a test
   must not move the real mouse.
+- **2026-12-28, the Network card in two halves.** Receiving and sending each have
+  a graph of half the card's height, receiving above, in their own colours, their
+  scales too. Each has its own unit and scale, from its own peak of the last
+  minute, and the scale ends just above that peak, as Task Manager's does (a
+  peak of 262 Kbps gives 300, not 400), so the peak fills three quarters of its
+  half or more. The peak is the highest second that is drawn, not the highest
+  half-second sample, which the graph never shows, and for the scale only the
+  newest 20 seconds count: it comes down 20 seconds after a burst and not 60,
+  and a burst older than that is drawn cut off at the top until it leaves. The scale's numbers carry the
+  letter of their unit (`800K`, `2.4M`), since it changes with the traffic, and
+  the peaks under the graphs are written with their units. The Network
+  page's large graph still draws both on one scale.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

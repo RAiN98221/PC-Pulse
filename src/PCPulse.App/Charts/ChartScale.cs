@@ -36,6 +36,10 @@ public static class ChartScale
 
     private static readonly double[] NiceUnits = [1, 2, 2.5, 5];
 
+    // The tops of a close axis, in tenths of the peak's power of ten. No two are more than a
+    // third apart, and half of each is still a short number for the label in the middle.
+    private static readonly double[] CloseTops = [10, 12, 16, 20, 24, 30, 40, 50, 60, 80];
+
     /// <summary>
     /// The axis of a dashboard card's minute chart. A percentage axis is fixed: <see cref="Percent"/>.
     /// A rate has no top of its own, so its axis runs from 0 up, in two or three round steps, to
@@ -81,9 +85,39 @@ public static class ChartScale
         return best;
     }
 
+    /// <summary>
+    /// An axis that follows the peak closely, the way Task Manager's graphs do: from 0 to the
+    /// lowest round top that is not under the peak, so the peak fills three quarters of the
+    /// graph or more. It has one line, in the middle.
+    /// </summary>
+    public static ChartAxis Close(double peak)
+    {
+        var target = double.IsFinite(peak) ? Math.Max(peak, 1) : 1;
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(target)));
+        foreach (var top in CloseTops)
+        {
+            // Divided last, so a top such as 1.2 is the number that is written 1.2.
+            var max = top * magnitude / 10;
+            if (max >= target)
+            {
+                return new ChartAxis(max, max / 2);
+            }
+        }
+
+        return new ChartAxis(magnitude * 10, magnitude * 5);
+    }
+
     /// <summary>Formats an axis value in little room: at most two decimals, and thousands as K.</summary>
     public static string CompactNumber(double value) =>
         value >= 1000 ? Trim(value / 1000) + "K" : Trim(value);
+
+    /// <summary>
+    /// Formats a value of a rate axis with the letter of its unit, such as <c>2.4M</c> for
+    /// Mbps, so that a scale says what it counts in where there is no room for the unit. Zero
+    /// stays <c>0</c>.
+    /// </summary>
+    public static string RateLabel(double value, string unit) =>
+        value > 0 && unit.Length > 0 ? CompactNumber(value) + unit[0] : CompactNumber(value);
 
     private static string Trim(double value) =>
         Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("0.##", CultureInfo.InvariantCulture);

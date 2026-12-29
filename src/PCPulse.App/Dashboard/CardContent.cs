@@ -32,10 +32,33 @@ public sealed record CardContent(
     /// </summary>
     public bool DetailIsName { get; init; }
 
+    /// <summary>
+    /// Gets the scale of the second series where it has a graph of its own under the first
+    /// one's, such as sending under receiving; without one, both are drawn against
+    /// <see cref="Axis"/>.
+    /// </summary>
+    public ChartAxis? SecondAxis { get; init; }
+
+    /// <summary>
+    /// Gets the unit <see cref="Axis"/> counts in where its labels must say so, such as
+    /// <c>Mbps</c>: a rate's unit changes with the traffic. Empty where the labels need none.
+    /// </summary>
+    public string AxisUnit { get; init; } = string.Empty;
+
+    /// <summary>Gets the unit <see cref="SecondAxis"/> counts in, see <see cref="AxisUnit"/>.</summary>
+    public string SecondAxisUnit { get; init; } = string.Empty;
+
     /// <summary>Gets whether there is a reading; without one the card's digits stay unlit.</summary>
     public bool HasReading => Reading != NoReading;
 
     public const string LastMinute = "Last 60 s";
+
+    /// <summary>
+    /// How many of the newest seconds a rate card's scale is taken from. Fewer than the graph
+    /// shows, so that the scale comes down soon after a burst; a burst older than this that is
+    /// still in view is taller than the scale then, and is drawn cut off at the top.
+    /// </summary>
+    public const int ScaleSeconds = 20;
 
     /// <summary>Shown where there is nothing to read, such as a PC without a GPU.</summary>
     public const string NoReading = "—";
@@ -57,10 +80,15 @@ public sealed record CardContent(
 
     /// <summary>
     /// A card for a pair of transfer rates in bytes per second, such as a network adapter's:
-    /// receiving is the reading and the first line, sending the detail and the second line.
-    /// The chart uses one unit for both, picked from the minute's peak.
+    /// receiving is the reading and the first graph, sending the detail and a second graph
+    /// under it. Each direction has its own unit and scale, so that a small rate is not flattened
+    /// by a large one in the other direction. The scale is taken from the newest
+    /// <see cref="ScaleSeconds"/> of the seconds that are drawn, see <see cref="StepSeconds.From"/>,
+    /// and keeps close to the highest of them, see <see cref="ChartScale.Close"/>; the peaks in
+    /// the statistics are the highest second of the whole minute.
     /// </summary>
     /// <param name="linkBitsPerSecond">The link's speed, for the blink: the card blinks while the last few seconds used most of it. Zero if unknown.</param>
+    /// <param name="newestSamples">How many of the samples belong to the newest second, see <see cref="StepSeconds.NewestSamples"/>.</param>
     public static CardContent Rates(
         string name,
         double receivedPerSecond,
@@ -68,23 +96,48 @@ public sealed record CardContent(
         IReadOnlyList<float> received,
         IReadOnlyList<float> sent,
         double linkBitsPerSecond,
-        SpeedUnit unit = SpeedUnit.BitsPerSecond)
+        SpeedUnit unit = SpeedUnit.BitsPerSecond,
+        int newestSamples = SampleHistory.PerSecond)
     {
-        var (divisor, unitName) = MetricFormat.GetRateScale(unit, Math.Max(Peak(received), Peak(sent)));
-        var receivedInUnit = Scale(received, divisor);
-        var sentInUnit = Scale(sent, divisor);
+        var down = Direction(received, unit, newestSamples);
+        var up = Direction(sent, unit, newestSamples);
         var receivedText = MetricFormat.FormatRate((float)receivedPerSecond, unit);
         var sentText = MetricFormat.FormatRate((float)sentPerSecond, unit);
         var level = linkBitsPerSecond > 0 ? UsageLevels.ForLastSeconds(LinkUse(received, sent, linkBitsPerSecond)) : UsageLevel.Normal;
         return new CardContent(
             "↓ " + receivedText,
             "↑ " + sentText,
-            new[] { receivedInUnit, sentInUnit },
-            ChartScale.ForCard(Math.Max(Peak(receivedInUnit), Peak(sentInUnit)), percent: false),
-            LastMinute + " · " + unitName,
-            $"Peak ↓ {Short(Peak(receivedInUnit))} · ↑ {Short(Peak(sentInUnit))}",
+            new[] { down.InUnit, up.InUnit },
+            down.Axis,
+            LastMinute,
+            $"Peak ↓ {MetricFormat.FormatRate(down.Peak, unit)} · ↑ {MetricFormat.FormatRate(up.Peak, unit)}",
             level,
-            $"{name}, receiving {receivedText}, sending {sentText}" + (level == UsageLevel.Normal ? string.Empty : ", high"));
+            $"{name}, receiving {receivedText}, sending {sentText}" + (level == UsageLevel.Normal ? string.Empty : ", high"))
+        {
+            AxisUnit = down.Unit,
+            SecondAxis = up.Axis,
+            SecondAxisUnit = up.Unit,
+        };
+    }
+
+    // One direction of a rate card: its samples in the unit of its scale, the scale, the unit,
+    // and the minute's highest second in bytes per second.
+    private static (float[] InUnit, ChartAxis Axis, string Unit, float Peak) Direction(IReadOnlyList<float> samples, SpeedUnit unit, int newestSamples)
+    {
+        var seconds = StepSeconds.From(samples, newestSamples);
+        var recent = Peak(new ArraySegment<float>(seconds, Math.Max(0, seconds.Length - ScaleSeconds), Math.Min(seconds.Length, ScaleSeconds)));
+        var (divisor, unitName) = MetricFormat.GetRateScale(unit, recent);
+        var axis = ChartScale.Close(recent / divisor);
+
+        // A top that is a whole one of the next unit is written in it: 1 Mbps, not 1000 Kbps.
+        var (topDivisor, topUnit) = MetricFormat.GetRateScale(unit, (float)(axis.Max * divisor));
+        if (topDivisor > divisor)
+        {
+            (divisor, unitName) = (topDivisor, topUnit);
+            axis = ChartScale.Close(recent / divisor);
+        }
+
+        return (Scale(samples, divisor), axis, unitName, Peak(seconds));
     }
 
     /// <summary>A card with nothing to measure: no reading, an empty chart.</summary>

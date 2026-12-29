@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One dashboard card, in the Progressive Day type: icon, name and a detail at the top, the
      reading as seven-segment digits in the colour of the graph with what the device is beside
-     it, a step graph of the last minute with its scale, and the minute's statistics.
+     it, a step graph of the last minute with its scale, and the minute's statistics. A card
+     with two series that each have a scale has two graphs, one in each half of the room.
      Sizes are the mockup's, for a 1920×1080 layout. -->
 <UserControl
     x:Class="PCPulse.Dashboard.MetricCard"
@@ -88,12 +89,34 @@
                 </StackPanel>
             </Grid>
 
-            <charts:StepGraph x:Name="Chart" Grid.Row="3"
-                              Stroke="{x:Bind Stroke, Mode=OneWay}"
-                              SecondStroke="{x:Bind SecondStroke, Mode=OneWay}"
-                              DotBrush="{ThemeResource PulsePanelBlockBrush}"
-                              LabelBrush="{ThemeResource PulseTextSecondaryBrush}"
-                              GutterWidth="32" GutterGap="8" LabelFontSize="16" LabelCount="3" />
+            <!-- One graph, or for two series that each have a scale two of half the height: each
+                 in its series' colour, its scale too, so that it is plain whose numbers they are.
+                 Their labels carry a unit's letter and take the room for it from the card's edge,
+                 so the graphs stay as wide as the other cards'. -->
+            <Grid Grid.Row="3">
+                <charts:StepGraph x:Name="Chart"
+                                  Stroke="{x:Bind Stroke, Mode=OneWay}"
+                                  SecondStroke="{x:Bind SecondStroke, Mode=OneWay}"
+                                  DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                                  LabelBrush="{ThemeResource PulseTextSecondaryBrush}"
+                                  GutterWidth="32" GutterGap="8" LabelFontSize="16" LabelCount="3" />
+                <Grid x:Name="Halves" RowSpacing="12" Margin="-12,0,0,0" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <charts:StepGraph x:Name="UpperChart"
+                                      Stroke="{x:Bind Stroke, Mode=OneWay}"
+                                      LabelBrush="{x:Bind Stroke, Mode=OneWay}"
+                                      DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                                      GutterWidth="44" GutterGap="8" LabelFontSize="16" LabelCount="3" />
+                    <charts:StepGraph x:Name="LowerChart" Grid.Row="1"
+                                      Stroke="{x:Bind SecondStroke, Mode=OneWay}"
+                                      LabelBrush="{x:Bind SecondStroke, Mode=OneWay}"
+                                      DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                                      GutterWidth="44" GutterGap="8" LabelFontSize="16" LabelCount="3" />
+                </Grid>
+            </Grid>
 
             <Grid Grid.Row="5" Margin="40,0,0,0" ColumnSpacing="16">
                 <Grid.ColumnDefinitions>

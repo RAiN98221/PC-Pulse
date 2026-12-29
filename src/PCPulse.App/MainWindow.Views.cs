@@ -572,7 +572,7 @@ public sealed partial class MainWindow
             }
 
             NetworkCard.Title = name;
-            NetworkCard.Show(CardContent.Rates(name, usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), network.GetLinkSpeed(index))
+            NetworkCard.Show(CardContent.Rates(name, usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), network.GetLinkSpeed(index), newestSamples: StepGraph.NewestSamples)
                 with { Spec = adapter > 0 ? DeviceSpec.Network(network.GetNetworkName(adapter), type, network.GetLinkSpeed(adapter)) : DeviceSpec.None });
         }
 
