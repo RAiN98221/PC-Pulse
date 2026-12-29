@@ -147,12 +147,11 @@ public sealed record CardContent(
         SpeedUnit unit = SpeedUnit.BitsPerSecond,
         int newestSamples = SampleHistory.PerSecond)
     {
-        var down = Direction(received, unit, newestSamples);
-        var up = Direction(sent, unit, newestSamples);
+        var down = CloseRate(received, unit, newestSamples);
+        var up = CloseRate(sent, unit, newestSamples);
         var receivedText = MetricFormat.FormatRate((float)receivedPerSecond, unit);
         var sentText = MetricFormat.FormatRate((float)sentPerSecond, unit);
-        var limit = linkBitsPerSecond > 0 ? Math.Min(linkBitsPerSecond, ConnectionBitsPerSecond) : ConnectionBitsPerSecond;
-        var level = UsageLevels.ForLastSeconds(LinkUse(received, sent, limit));
+        var level = UsageLevels.ForLastSeconds(LinkUse(received, sent, ConnectionLimit(linkBitsPerSecond)));
         return new CardContent(
             "↓ " + receivedText,
             "↑ " + sentText,
@@ -169,9 +168,12 @@ public sealed record CardContent(
         };
     }
 
-    // One direction of a rate card: its samples in the unit of its scale, the scale, the unit,
-    // and the minute's highest second in bytes per second.
-    private static (float[] InUnit, ChartAxis Axis, string Unit, float Peak) Direction(IReadOnlyList<float> samples, SpeedUnit unit, int newestSamples)
+    /// <summary>
+    /// One direction of a pair of rates, for a graph of its own: its samples in the unit of its
+    /// scale, the scale, which keeps close to the highest of the newest <see cref="ScaleSeconds"/>,
+    /// the unit, and the minute's highest second in bytes per second.
+    /// </summary>
+    public static (float[] InUnit, ChartAxis Axis, string Unit, float Peak) CloseRate(IReadOnlyList<float> samples, SpeedUnit unit, int newestSamples)
     {
         var seconds = StepSeconds.From(samples, newestSamples);
         var recent = Peak(new ArraySegment<float>(seconds, Math.Max(0, seconds.Length - ScaleSeconds), Math.Min(seconds.Length, ScaleSeconds)));
@@ -192,6 +194,21 @@ public sealed record CardContent(
     /// <summary>A card with nothing to measure: no reading, an empty chart.</summary>
     public static CardContent Unavailable(string name, string detail) =>
         new(NoReading, detail, Array.Empty<IReadOnlyList<float>>(), ChartScale.ForCard(0, percent: true), LastMinute, string.Empty, UsageLevel.Normal, name + ", " + detail);
+
+    /// <summary>
+    /// What a connection is measured against, in bits per second: what it carries, see
+    /// <see cref="ConnectionBitsPerSecond"/>, or the adapter's link where that is slower.
+    /// </summary>
+    /// <param name="linkBitsPerSecond">The link's speed; zero if unknown.</param>
+    public static double ConnectionLimit(double linkBitsPerSecond) =>
+        linkBitsPerSecond > 0 ? Math.Min(linkBitsPerSecond, ConnectionBitsPerSecond) : ConnectionBitsPerSecond;
+
+    /// <summary>How much of <see cref="ConnectionLimit"/> two rates in bytes per second use together, 0 to 100.</summary>
+    public static double ConnectionUse(double receivedPerSecond, double sentPerSecond, double linkBitsPerSecond)
+    {
+        var use = 800.0 * (receivedPerSecond + sentPerSecond) / ConnectionLimit(linkBitsPerSecond);
+        return double.IsFinite(use) ? Math.Clamp(use, 0, 100) : 0;
+    }
 
     // How much of the limit each sample used, in percent, both directions together.
     private static float[] LinkUse(IReadOnlyList<float> received, IReadOnlyList<float> sent, double linkBitsPerSecond)

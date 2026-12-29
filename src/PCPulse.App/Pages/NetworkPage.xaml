@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Network page: one adapter's receive and send rates over the last minute, its link
-     speed and its addresses. -->
+<!-- The Network page: one adapter's receive and send rates over the last minute, each in a
+     half of the graph with a scale of its own, its link speed and its addresses. -->
 <UserControl
     x:Class="PCPulse.Pages.NetworkPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -35,7 +35,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <local:PageGraph x:Name="Graph" GraphHeight="720" LabelCount="3"
+                <local:PageGraph x:Name="Graph" GraphHeight="720" LabelCount="3" Caption="Throughput"
                                  Stroke="{ThemeResource PulseChartReceiveBrush}"
                                  SecondStroke="{ThemeResource PulseChartSendBrush}"
                                  FirstName="Receive" SecondName="Send"

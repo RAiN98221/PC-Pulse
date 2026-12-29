@@ -121,7 +121,7 @@ internal static class PulseClock
 
             _timer = queue.CreateTimer();
             _timer.Interval = TimeSpan.FromMilliseconds(1000.0 / PulseCurve.StepsPerSecond);
-            _timer.Tick += (_, _) => Step();
+            _timer.OnTick(Step);
         }
 
         if (run && _timer is { IsRunning: false })

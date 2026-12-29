@@ -9,11 +9,30 @@ public readonly record struct GraphRect(double X, double Y, double Width, double
 }
 
 /// <summary>
-/// One series of a step graph: the trace, the scan lines under it, and the square on its newest value.
+/// One series of a step graph: the trace, the scan lines under it, and the square on its newest
+/// value. The newest second is kept apart from the seconds before it: it follows every sample,
+/// while those change once a second, so a graph that draws the two apart has little to redraw
+/// in between.
 /// </summary>
-public sealed record StepTrace(IReadOnlyList<GraphRect> Line, IReadOnlyList<GraphRect> Scan, GraphRect? Now)
+/// <param name="OlderLine">The trace of the seconds that are over.</param>
+/// <param name="NewestLine">The trace of the newest second, with the upright piece that joins it to the one before.</param>
+/// <param name="OlderScan">The scan lines under the seconds that are over.</param>
+/// <param name="NewestScan">The scan lines under the newest second.</param>
+/// <param name="Now">The square on the newest value.</param>
+public sealed record StepTrace(
+    IReadOnlyList<GraphRect> OlderLine,
+    IReadOnlyList<GraphRect> NewestLine,
+    IReadOnlyList<GraphRect> OlderScan,
+    IReadOnlyList<GraphRect> NewestScan,
+    GraphRect? Now)
 {
-    public static readonly StepTrace None = new([], [], null);
+    public static readonly StepTrace None = new([], [], [], [], null);
+
+    /// <summary>Gets the whole trace.</summary>
+    public IReadOnlyList<GraphRect> Line => OlderLine.Concat(NewestLine).ToArray();
+
+    /// <summary>Gets all the scan lines.</summary>
+    public IReadOnlyList<GraphRect> Scan => OlderScan.Concat(NewestScan).ToArray();
 }
 
 /// <summary>A level bar's drawing.</summary>
@@ -141,11 +160,17 @@ public static class StepGraphLayout
             ys[i] = MapY(seconds[first + i], max, height);
         }
 
-        var line = new List<GraphRect>();
+        // Everything that depends on the newest second's value is its own: its flat piece, the
+        // upright piece into it, and the scan lines under it.
+        var newest = count - 1;
+        var olderLine = new List<GraphRect>();
+        var newestLine = new List<GraphRect>();
         for (var i = 0; i < count; i++)
         {
+            var line = i < newest ? olderLine : newestLine;
+
             // The newest second ends in the square.
-            var right = i < count - 1 ? Edge(i + 1) : width - Square;
+            var right = i < newest ? Edge(i + 1) : width - Square;
             if (right > Edge(i))
             {
                 line.Add(new(Edge(i), ys[i] - (Trace / 2), right - Edge(i), Trace));
@@ -158,31 +183,40 @@ public static class StepGraphLayout
             }
         }
 
-        var lines = new List<GraphRect>();
+        var olderScan = new List<GraphRect>();
+        var newestScan = new List<GraphRect>();
         if (scan)
         {
             for (var y = height - 3; y > 0; y -= ScanPitch)
             {
+                // A line is drawn where it clears the trace by its own thickness.
+                bool Under(int second) => ys[second] + (Trace / 2) + ScanLine <= y;
+
+                // Under the seconds that are over, a line runs on for as long as it is under the trace.
                 var start = -1;
-                for (var i = 0; i <= count; i++)
+                for (var i = 0; i <= newest; i++)
                 {
-                    // A line is drawn where it clears the trace by its own thickness.
-                    var under = i < count && ys[i] + (Trace / 2) + ScanLine <= y;
+                    var under = i < newest && Under(i);
                     if (under && start < 0)
                     {
                         start = i;
                     }
                     else if (!under && start >= 0)
                     {
-                        lines.Add(new(Edge(start), y, Edge(i) - Edge(start), ScanLine));
+                        olderScan.Add(new(Edge(start), y, Edge(i) - Edge(start), ScanLine));
                         start = -1;
                     }
+                }
+
+                if (Under(newest))
+                {
+                    newestScan.Add(new(Edge(newest), y, Edge(count) - Edge(newest), ScanLine));
                 }
             }
         }
 
         var now = new GraphRect(width - Square, Math.Clamp(ys[^1] - (Square / 2), 0, Math.Max(0, height - Square)), Square, Square);
-        return new(line, lines, now);
+        return new(olderLine, newestLine, olderScan, newestScan, now);
     }
 
     /// <summary>

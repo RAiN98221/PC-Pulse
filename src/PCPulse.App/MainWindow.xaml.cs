@@ -100,7 +100,7 @@ public sealed partial class MainWindow : Window
             _mouseOnWait = DispatcherQueue.CreateTimer();
             _mouseOnWait.Interval = TimeSpan.FromSeconds(1.5);
             _mouseOnWait.IsRepeating = false;
-            _mouseOnWait.Tick += (_, _) => ShowMouseOn(name);
+            _mouseOnWait.OnTick(() => ShowMouseOn(name));
             _mouseOnWait.Start();
         }
 
@@ -123,7 +123,7 @@ public sealed partial class MainWindow : Window
         _windowSettled = DispatcherQueue.CreateTimer();
         _windowSettled.Interval = TimeSpan.FromMilliseconds(500);
         _windowSettled.IsRepeating = false;
-        _windowSettled.Tick += (_, _) => RememberWindow();
+        _windowSettled.OnTick(RememberWindow);
 
         // The cards are sampled and redrawn only while the dashboard is showing.
         _monitor.Sampled += OnSampled;
@@ -152,7 +152,7 @@ public sealed partial class MainWindow : Window
         _displaysSettled = DispatcherQueue.CreateTimer();
         _displaysSettled.Interval = TimeSpan.FromMilliseconds(500);
         _displaysSettled.IsRepeating = false;
-        _displaysSettled.Tick += (_, _) => OnDisplaysChanged();
+        _displaysSettled.OnTick(OnDisplaysChanged);
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
 
@@ -310,7 +310,7 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
-        DispatcherQueue.TryEnqueue(() =>
+        DispatcherQueue.Post(() =>
         {
             _displaysSettled.Stop();
             _displaysSettled.Start();

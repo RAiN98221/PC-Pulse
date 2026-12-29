@@ -43,9 +43,7 @@ public sealed partial class DiskPage : UserControl, IDetailPage
         Graph.GraphHeight = GraphHeight - (Temperature.HasNote ? NoteHeight : 0);
         Graph.Show(content.Chart.Series, content.Chart.Axis, content.Stats);
 
-        DiskName.Text = content.Name;
-        DiskType.Text = content.Type;
-        VolumeRowView.ShowAll(Volumes, content.Volumes);
+        DiskSummaryView.ShowAll(Disks, new DiskSummary(content.Name, content.Type, content.Model, string.Empty, content.Volumes), content.OtherDisks);
         AutomationProperties.SetName(this, content.Description);
     }
 }

@@ -74,9 +74,13 @@ on a card opens its page, with the last minute on a large step graph. The CPU pa
 busiest processes; the Memory page what the memory is made up of, the commit
 and pool sizes and each memory slot with the module in it (its size, speed,
 maker and part number, as the firmware gives them); the GPU page each engine and the
-adapter's memory; the Disk page read and write rates, the kind of disk and how
-full its volumes are, with buttons to step through the disks; the Network page
-receive and send rates, link speed and addresses, with buttons to step through
+adapter's memory; the Disk page read and write rates, the disk's kind, model and
+size and how full its volumes are, and under those the same for the PC's other
+disks (up to two) with what each is doing now, with buttons to step through the
+disks; the Network page receive and send rates in two halves of one graph, each
+with a unit and a scale of its own taken from the newest 20 seconds as on the
+card, the link speed, how much of the connection is in use (of 100 Mbps, or of
+the link where that is slower) and the addresses, with buttons to step through
 the adapters and to set the one showing as the Network card's; the
 Temperatures page every sensor's reading, peak and limits, and a graph of the
 last minute for each one that can be read. The back arrow, Escape or a mouse's Back button returns to
@@ -126,7 +130,8 @@ pwsh tools/New-Release.ps1
 Unzip `PCPulse-<version>-win-x64.zip` anywhere you like (it holds one folder,
 `PCPulse`) and run `PCPulse.exe`; the .NET runtime and the Windows App SDK are
 in the folder. To have it start with Windows, turn on **Start with Windows** in
-its settings. If you later move the folder, turn that switch off and on again.
+its settings. If you later move the folder, turn that switch off and on again
+(`Install-PCPulse.ps1` does this for the copy it installs, see below).
 
 **All temperature sensors** is the one thing that doesn't work from just any
 folder: before PC Pulse asks Windows for administrator rights it checks that
@@ -135,21 +140,30 @@ run `Install-PCPulse.ps1` from the unzipped folder (in the repository:
 `tools/Install-PCPulse.ps1`, which takes the build in `publish/win-x64`). It
 copies PC Pulse to `C:\Program Files\PC Pulse`; Windows asks for administrator
 rights once, for the copy. The script starts nothing with those rights and sets
-up nothing else: no service, no scheduled task, no registry key. Start
+up nothing: no service, no scheduled task. If **Start with Windows** is on for
+another copy of PC Pulse, the script points that entry (a value of your own
+`Run` key, changed without administrator rights) at the installed copy, so that
+Windows starts the copy that can ask for the rights; it makes no entry where
+there is none, and one you turned off stays off. Start
 `C:\Program Files\PC Pulse\PCPulse.exe` yourself afterwards. A newer version
 is installed the same way, after choosing **Quit** in the old one's tray menu.
+A copy that runs from any other folder says so on the Dashboard page of its
+settings.
 
 To remove it: turn **Start with Windows** off, choose **Quit** in the tray menu,
-then delete the folder (from Program Files: `Install-PCPulse.ps1 -Remove`) and
+then delete the folder (from Program Files: `Install-PCPulse.ps1 -Remove`, which
+also takes away a **Start with Windows** entry that pointed at that copy) and
 `%LOCALAPPDATA%\PCPulse` (the settings and logs).
 
 `tools/New-Release.ps1` takes the version from `Directory.Build.props`, or from
 `-Version 1.0.0`; `-Smoke` also runs the smoke test on the build before zipping
 it. It writes the zip's SHA-256 beside it and makes no tag and no GitHub release.
 
-Unhandled exceptions are written to `%LOCALAPPDATA%\PCPulse\crash.log`; problems
-the app survives, such as a performance counter that can't be read, go to
-`app.log` in the same folder.
+Unhandled exceptions are written to `%LOCALAPPDATA%\PCPulse\crash.log`, also
+those in work the window's thread takes from its queue or a timer and on the
+app's other threads, which Windows would otherwise end the program for without
+a word; problems the app survives, such as a performance counter that can't be
+read, go to `app.log` in the same folder.
 
 ## The dashboard's display
 
@@ -232,7 +246,10 @@ settings or Task Manager is respected.
 **All temperature sensors** adds the temperatures only an administrator can
 read: the CPU's and SATA drives'. It is off unless you turn it on. While it is
 on, PC Pulse asks Windows for administrator rights each time it starts, with
-Windows' own prompt; answer No and it runs as before. The rights go to a small
+Windows' own prompt; answer No and it runs as before. The dashboard comes to the
+front for the request and makes it in its own name, so that the prompt opens in
+front, also when PC Pulse starts with Windows, and does not wait as a blinking
+button in the taskbar. The rights go to a small
 program of its own, `PCPulseSensorReader.exe` ("PC Pulse sensor reader" in the
 prompt), not to the dashboard: the reader has no window, takes no input, writes
 no files, sends its readings to the dashboard and ends with it. Nothing is set
@@ -335,6 +352,13 @@ temperature that is read:
 
 ```powershell
 PCPulse.exe --add-degrees 50
+```
+
+To see the Network card and page with a busy connection without filling yours,
+add megabits per second to what is received; from 85 the card blinks:
+
+```powershell
+PCPulse.exe --add-mbps 90
 ```
 
 To see the Progressive Day panel at another time of day or week, start its

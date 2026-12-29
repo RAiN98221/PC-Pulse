@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using PCPulse.Diagnostics;
 using PCPulse.Monitoring;
 
@@ -41,7 +42,13 @@ internal sealed class ElevatedSensors(SystemMonitor monitor) : IDisposable
     /// Asks Windows to start the reader. Waits for the prompt to be answered and for the reader
     /// to connect, so not for the window's thread.
     /// </summary>
-    public ElevatedStart Start()
+    /// <param name="window">
+    /// The dashboard's window, if it has one. Windows opens its prompt in front only for the
+    /// program the user is in; for any other the prompt waits as a blinking taskbar button, as it
+    /// would when PC Pulse starts with Windows. So the dashboard comes to the front first, as far
+    /// as Windows lets it, and the request is made in its name.
+    /// </param>
+    public ElevatedStart Start(nint window = 0)
     {
         Stop();
         var folder = AppContext.BaseDirectory;
@@ -69,13 +76,23 @@ internal sealed class ElevatedSensors(SystemMonitor monitor) : IDisposable
 
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(program)
+            var start = new ProcessStartInfo(program)
             {
                 Arguments = arguments,
                 UseShellExecute = true,
                 Verb = "runas",
                 WorkingDirectory = folder,
-            });
+            };
+            if (window != 0 && IsWindowVisible(window))
+            {
+                SetForegroundWindow(window);
+
+                // The window a request is made for is only passed on together with this.
+                start.ErrorDialog = true;
+                start.ErrorDialogParentHandle = window;
+            }
+
+            using var process = Process.Start(start);
         }
         catch (Win32Exception ex)
         {
@@ -111,4 +128,12 @@ internal sealed class ElevatedSensors(SystemMonitor monitor) : IDisposable
     }
 
     public void Dispose() => Stop();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(nint window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(nint window);
 }

@@ -87,7 +87,7 @@
             <StackPanel>
                 <TextBlock x:Name="WorkHeading" Style="{StaticResource SectionHeadingStyle}"
                            AutomationProperties.HeadingLevel="Level2" />
-                <progressiveDay:ClockReading x:Name="Work" />
+                <progressiveDay:ClockReading x:Name="Work" Slim="True" />
             </StackPanel>
         </Border>
 
@@ -95,7 +95,7 @@
             <StackPanel>
                 <TextBlock x:Name="DayHeading" Style="{StaticResource SectionHeadingStyle}"
                            AutomationProperties.HeadingLevel="Level2" />
-                <progressiveDay:ClockReading x:Name="Day" ShowsClock="False" />
+                <progressiveDay:ClockReading x:Name="Day" ShowsClock="False" Slim="True" />
             </StackPanel>
         </Border>
 

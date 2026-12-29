@@ -79,6 +79,29 @@ public class SimulationOptionsTests
     }
 
     [TestMethod]
+    public void MegabitsAreAddedToWhatTheNetworkReceives()
+    {
+        var options = SimulationOptions.Parse(["--windowed", "--ADD-MBPS", "90"]);
+
+        // 90 Mbps is 11,250,000 bytes per second.
+        Assert.AreEqual(90, options.AddMbps);
+        Assert.AreEqual(11_250_100f, options.Faster(100f));
+        float[] history = [0f, 125_000f];
+        CollectionAssert.AreEqual(new[] { 11_250_000f, 11_375_000f }, options.Faster(history));
+        CollectionAssert.AreEqual(new[] { 0f, 125_000f }, history, "The readings themselves are left alone.");
+
+        // Without the switch nothing is copied or changed.
+        Assert.AreSame(history, SimulationOptions.None.Faster(history));
+        Assert.AreEqual(100f, SimulationOptions.Parse(["--add-degrees", "5"]).Faster(100f));
+
+        // Nothing, less than nothing or no number is no simulation.
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--add-mbps", "0"]));
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--add-mbps", "-5"]));
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--add-mbps", "fast"]));
+        Assert.AreEqual(SimulationOptions.MaximumMbps, SimulationOptions.Parse(["--add-mbps", "1e9"]).AddMbps);
+    }
+
+    [TestMethod]
     public void TheNumberIsKeptWithinReason()
     {
         Assert.AreEqual(150, SimulationOptions.Parse(["--add-degrees", "9000"]).AddDegrees);

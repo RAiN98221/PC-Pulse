@@ -37,6 +37,16 @@ public partial class App : Application
         _sensors = new(_monitor);
         InitializeComponent();
         UnhandledException += (_, e) => CrashLog.Write(e.Exception);
+
+        // An error on a thread of the app's own, or in a message from Windows, ends the program too.
+        AppDomain.CurrentDomain.UnhandledException += static (_, e) =>
+        {
+            if (e.ExceptionObject is Exception exception)
+            {
+                CrashLog.Write(exception);
+            }
+        };
+        TaskScheduler.UnobservedTaskException += static (_, e) => CrashLog.Note("A task failed and nothing looked at its error.", e.Exception);
         MonitorLog.Sink = CrashLog.Note;
     }
 
@@ -51,7 +61,7 @@ public partial class App : Application
             CrashLog.Note($"The settings file could not be read; the defaults are used. It was kept as {copy}", null);
             _tray.Notify("Settings", $"The settings file could not be read, so PC Pulse started with its defaults. What it held was kept as {Path.GetFileName(copy)}.");
         }
-        _instance.ShowRequested += () => _dispatcher.TryEnqueue(ShowMainWindow);
+        _instance.ShowRequested += () => _dispatcher.Post(ShowMainWindow);
 
         // Besides the dashboard's banner, an alarm shows a notification and, unless turned off, a small window.
         _window.AlarmRang += (_, alarm) =>
@@ -65,13 +75,13 @@ public partial class App : Application
         _window.AlarmStopped += (_, _) => _alarmWindow?.Close();
 
         // The tray tooltip always shows CPU and memory, so those two are always sampled.
-        _monitor.Sampled += (_, _) => _dispatcher.TryEnqueue(UpdateTrayToolTip);
+        _monitor.Sampled += (_, _) => _dispatcher.Post(UpdateTrayToolTip);
         _subscriptions.Add(_monitor.Subscribe(Metric.Cpu));
         _subscriptions.Add(_monitor.Subscribe(Metric.Memory));
 
         _window.ShowAtStartup();
 
-        _sensors.Ended += (_, _) => _dispatcher.TryEnqueue(OnSensorReaderEnded);
+        _sensors.Ended += (_, _) => _dispatcher.Post(OnSensorReaderEnded);
 
         // "All temperature sensors": asked for now, and again whenever the setting is turned on.
         _window.SettingsChanged += (_, _) => ApplySensorsSetting();
@@ -136,10 +146,13 @@ public partial class App : Application
         }
 
         // Windows' prompt is waited for away from the window's thread, so the dashboard keeps running.
+        // It is asked for in the dashboard's name, so that it opens in front and not as a button
+        // blinking in the taskbar.
+        var dashboard = _window is { } window ? WinRT.Interop.WindowNative.GetWindowHandle(window) : 0;
         _ = Task.Run(() =>
         {
-            var outcome = _sensors.Start();
-            _dispatcher?.TryEnqueue(() =>
+            var outcome = _sensors.Start(dashboard);
+            _dispatcher?.Post(() =>
             {
                 if (!_sensorsOn)
                 {

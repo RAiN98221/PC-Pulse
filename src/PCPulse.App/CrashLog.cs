@@ -9,12 +9,39 @@ public static class CrashLog
 {
     private static readonly Lock FileLock = new();
 
+    // The error written last, so that one that is seen twice on its way out is written once.
+    private static Exception? _written;
+
     public static string FilePath { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCPulse", "crash.log");
 
     public static string AppLogPath { get; } = Path.Combine(Path.GetDirectoryName(FilePath)!, "app.log");
 
-    public static void Write(Exception exception) => Append(FilePath, exception.ToString());
+    public static void Write(Exception exception)
+    {
+        if (!ReferenceEquals(Interlocked.Exchange(ref _written, exception), exception))
+        {
+            Append(FilePath, exception.ToString());
+        }
+    }
+
+    /// <summary>
+    /// Runs work that the window's thread takes from its queue or from a timer. An error there
+    /// never reaches the app's own handler: Windows ends the program with a stowed exception and
+    /// nothing says why. So the error is written here first, and then goes on its way.
+    /// </summary>
+    public static void Run(Action work)
+    {
+        try
+        {
+            work();
+        }
+        catch (Exception ex)
+        {
+            Write(ex);
+            throw;
+        }
+    }
 
     /// <summary>Records a problem the app survives. May be called from any thread.</summary>
     public static void Note(string message, Exception? exception) =>

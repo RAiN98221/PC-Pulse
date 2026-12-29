@@ -94,11 +94,11 @@ public sealed partial class MainWindow
         // The keyboard goes to the page's back button, and back to the card it was opened from.
         if (page is IDetailPage opened)
         {
-            DispatcherQueue.TryEnqueue(opened.FocusBack);
+            DispatcherQueue.Post(opened.FocusBack);
         }
         else
         {
-            DispatcherQueue.TryEnqueue(() => FocusCard(from));
+            DispatcherQueue.Post(() => FocusCard(from));
         }
     }
 
@@ -246,7 +246,7 @@ public sealed partial class MainWindow
         : null;
 
     // Called on a background thread when a page's details have been read for the first time.
-    private void RedrawSoon() => DispatcherQueue.TryEnqueue(UpdateView);
+    private void RedrawSoon() => DispatcherQueue.Post(UpdateView);
 
     private bool GoBack()
     {
@@ -321,7 +321,7 @@ public sealed partial class MainWindow
     }
 
     // Raised on the sampling thread.
-    private void OnSampled(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(UpdateView);
+    private void OnSampled(object? sender, EventArgs e) => DispatcherQueue.Post(UpdateView);
 
     private void UpdateView()
     {
@@ -453,6 +453,29 @@ public sealed partial class MainWindow
         var usage = disks.GetUsage(index);
         var history = disks.GetHistory(index);
         _diskDetails.TryGet(instance, out var details);
+
+        // The other disks, described under the page's own: they are in use too.
+        var others = new List<DiskSummary>();
+        for (var other = 0; other < disks.Count && others.Count < DiskSummary.MostOthers; other++)
+        {
+            if (other == index)
+            {
+                continue;
+            }
+
+            var otherInstance = disks.GetInstanceName(other);
+            var otherUsage = disks.GetUsage(other);
+            _diskDetails.TryGet(otherInstance, out var otherDetails);
+            others.Add(DiskSummary.Other(
+                DiskVolumes.GetDisplayName(otherInstance),
+                otherDetails?.Type,
+                DiskModel(otherInstance),
+                otherUsage.ActiveTime * 100,
+                otherUsage.Read,
+                otherUsage.Written,
+                otherDetails?.Volumes ?? Array.Empty<VolumeInfo>()));
+        }
+
         _diskPage?.Show(DiskPageContent.From(
             DiskVolumes.GetDisplayName(instance),
             usage.ActiveTime * 100,
@@ -464,8 +487,14 @@ public sealed partial class MainWindow
             details?.Type,
             details?.Volumes ?? Array.Empty<VolumeInfo>(),
             disks.Count,
-            DiskVolumes.TryGetDiskNumber(instance, out var number) ? Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Disk, number)) : null));
+            DiskVolumes.TryGetDiskNumber(instance, out var number) ? Read(TemperatureSensors.Find(sensors, TemperatureSensorKind.Disk, number)) : null,
+            DiskModel(instance),
+            others));
     }
+
+    // A disk's model and size, once its device has been asked on a background thread.
+    private string DiskModel(string instance) =>
+        DiskVolumes.TryGetDiskNumber(instance, out var number) && _diskDevices.TryGet(number, out var device) ? DeviceSpec.DiskModel(device) : string.Empty;
 
     private void UpdateNetworkPage()
     {
@@ -481,16 +510,16 @@ public sealed partial class MainWindow
         _networkDetails.TryGet(id, out var details);
         _networkPage?.Show(NetworkPageContent.From(
             networks.GetNetworkName(index),
-            usage.Received,
+            _simulation.Faster(usage.Received),
             usage.Sent,
-            history.Received.Snapshot(),
+            _simulation.Faster(history.Received.Snapshot()),
             history.Sent.Snapshot(),
             networks.GetLinkSpeed(index),
-            usage.Usage * 100,
             details,
             isAllAdapters: index == 0,
             networks.Count,
-            isDefault: index == CardNetworkIndex(networks)));
+            isDefault: index == CardNetworkIndex(networks),
+            newestSamples: StepGraph.NewestSamples));
     }
 
     /// <summary>The number of the Disk card's disk, which comes first among the disks' temperatures; -1 if unknown.</summary>
@@ -610,7 +639,7 @@ public sealed partial class MainWindow
             }
 
             NetworkCard.Title = name;
-            NetworkCard.Show(CardContent.Rates(name, usage.Received, usage.Sent, history.Received.Snapshot(), history.Sent.Snapshot(), network.GetLinkSpeed(index), newestSamples: StepGraph.NewestSamples)
+            NetworkCard.Show(CardContent.Rates(name, _simulation.Faster(usage.Received), usage.Sent, _simulation.Faster(history.Received.Snapshot()), history.Sent.Snapshot(), network.GetLinkSpeed(index), newestSamples: StepGraph.NewestSamples)
                 with { Spec = adapter > 0 ? DeviceSpec.Network(network.GetNetworkName(adapter), type, network.GetLinkSpeed(adapter)) : DeviceSpec.None });
         }
 

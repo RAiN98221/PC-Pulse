@@ -26,7 +26,7 @@ monitor id `HJP7000`) running at 1920×1080.
 | 13 ✅ | **Settings window** (from the tray, or the gear on the dashboard): schedule, alarms, theme, time format, which display, which disk and network, start with Windows. Saved in `%LOCALAPPDATA%\PCPulse`. An alarm also shows a notification and a small window on the main display. The World clocks section arrives with step 14, the temperature sensors switch with step 15. | Change shift hours and the dashboard follows; after a restart of Windows PC Pulse starts on the 7" screen. |
 | 14 ✅ | **World clocks**: other time zones in the Progressive Day panel, between the reading and the local clock, each with a short name, LCD digits and a "Tomorrow" / "Yesterday" tag when its date differs. A "World clocks" section in Settings to add and remove them (name + Windows time zone, up to 4). They follow the 12 / 24-hour setting and daylight saving time. | Add Tokyo in Settings: it appears on the dashboard with the right time, and stays right across a daylight-saving change (check by setting the PC clock, or by starting PC Pulse with `--clock-time` just before one). |
 | 15 ✅ | **Administrator temperatures**: the "All temperature sensors" switch; SATA drive through SMART; the CPU needs a kernel driver (decision below); memory is not listed. Temperatures page complete. | With the switch on, CPU and hard-drive temperatures appear. |
-| 16 | **Release**: version number, release build, zip or installer, GitHub release. Ready so far: `tools/New-Release.ps1` makes the zip (tests, clean Release build, notices and a read-me inside, SHA-256 beside it). Still to do: choose the version number, tag it and publish the GitHub release. | Install on a clean Windows user account and it works. |
+| 16 ✅ | **Release**: version 1.0.0, 2026-12-29, tagged `v1.0.0`. `tools/New-Release.ps1` makes the zip (tests, clean Release build, notices and a read-me inside, SHA-256 beside it); the zip is attached to the GitHub release by hand. | Install on a clean Windows user account and it works. |
 
 ✅ means built and tested by the automated checks; the "check by hand" column is
 still worth doing on the real display.
@@ -149,7 +149,7 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   and a burst older than that is drawn cut off at the top until it leaves. The scale's numbers carry the
   letter of their unit (`800K`, `2.4M`), since it changes with the traffic, and
   the peaks under the graphs are written with their units. The Network
-  page's large graph still draws both on one scale.
+  page's large graph followed later the same day (see "the pages catch up").
 - **2026-12-29, the day outside work hours.** "Show the day after work" is now
   "Show the day outside work hours": with it on, Workday mode also shows the day
   before the shift begins (tagged Before work), which the extension does not. When
@@ -180,11 +180,33 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   day's shift line, so the panel no longer keeps an empty band under the
   workday's blocks. The panel is 236 px high with the workday and 258 px with
   the day (it was 280 px), and the cards' graphs take the room it gives up. The
-  Progressive Day page keeps its 52 px blocks.
+  Progressive Day page followed later the same day (see "the pages catch up").
 - **2026-12-29, the Network card's warning.** The card blinked at 85% of the
   adapter's link speed, which on a 1 Gbps link to the router is 850 Mbps and is
   never reached on a line of 100 Mbps. It now measures against 100 Mbps, or the
   link speed where that is lower.
+- **2026-12-29, the pages catch up.** The Progressive Day page has the
+  dashboard's 32 px blocks. The Network page's graph is two halves like the
+  card's, receiving above and sending below, each with its own unit and a scale
+  from the newest 20 seconds, and its Utilization is of the 100 Mbps the
+  connection carries (or of a slower link), no longer of the adapter's link. The
+  Disk page describes each disk beside the graph by its kind, model and size,
+  and under its own disk the PC's other disks, up to two, with what each is
+  doing now and how full its volumes are.
+- **2026-12-29, before the release.** The administrator prompt is asked for in
+  the dashboard's name with the dashboard in front, so that it opens in front
+  when PC Pulse starts with Windows. A copy that runs from a folder others than
+  administrators can change says on the Dashboard page of its settings that it
+  will never ask for those rights. `Install-PCPulse.ps1` points an existing
+  "Start with Windows" entry at the installed copy, and `-Remove` takes away one
+  that pointed there. A graph draws its newest second apart from the minute
+  before it, so the sample in the middle of a second redraws only that. Errors
+  in work taken from the window's queue or a timer, and on the app's other
+  threads, are written to `crash.log` before Windows ends the program for them.
+  `--add-mbps` simulates a busy connection, as `--add-degrees` does a hot PC.
+  The smoke test now waits until a copy it stopped has let go of its
+  "only one copy" lock, which outlives the process by some 60 ms: a copy started
+  in that moment exited at once, and two runs in four had stopped there.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

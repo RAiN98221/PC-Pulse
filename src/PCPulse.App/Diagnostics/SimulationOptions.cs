@@ -6,7 +6,8 @@ namespace PCPulse.Diagnostics;
 /// <summary>
 /// Readings changed on purpose, to see how the dashboard shows what is hard to arrange:
 /// <c>--add-degrees &lt;n&gt;</c> adds n °C to every temperature that is read, for a hot PC
-/// without heating one, <c>--clock-time &lt;yyyy-MM-ddTHH:mm:ss&gt;</c> starts the Progressive
+/// without heating one, <c>--add-mbps &lt;n&gt;</c> adds n Mbps to what the network receives,
+/// for a full connection without filling one, <c>--clock-time &lt;yyyy-MM-ddTHH:mm:ss&gt;</c> starts the Progressive
 /// Day clock at that local time, for any part of a day or a shift, <c>--mute</c> lets alarms
 /// ring without their sound, and <c>--mouse-on &lt;name&gt;</c> shows the button with that name
 /// as it looks with the mouse on it, for a picture of it.
@@ -18,6 +19,13 @@ namespace PCPulse.Diagnostics;
 public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = null, bool Mute = false, string? MouseOn = null)
 {
     public const float MaximumDegrees = 150;
+    public const float MaximumMbps = 10_000;
+
+    // A megabit per second in bytes per second, which is what the rates are kept in.
+    private const float BytesPerMbps = 125_000;
+
+    /// <summary>Gets the megabits per second added to what the network receives; 0 for none.</summary>
+    public float AddMbps { get; init; }
 
     public static readonly SimulationOptions None = new(0);
 
@@ -28,8 +36,17 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
         float? addDegrees = null;
         DateTime? clockTime = null;
         string? mouseOn = null;
+        float? addMbps = null;
         for (var i = 0; i < args.Count - 1; i++)
         {
+            if (addMbps is null
+                && args[i].Equals("--add-mbps", StringComparison.OrdinalIgnoreCase)
+                && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out var mbps)
+                && float.IsFinite(mbps))
+            {
+                addMbps = Math.Clamp(mbps, 0, MaximumMbps);
+            }
+
             if (addDegrees is null
                 && args[i].Equals("--add-degrees", StringComparison.OrdinalIgnoreCase)
                 && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out var degrees)
@@ -52,7 +69,9 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
         }
 
         var mute = args.Any(static arg => arg.Equals("--mute", StringComparison.OrdinalIgnoreCase));
-        return addDegrees is null && clockTime is null && !mute && mouseOn is null ? None : new(addDegrees ?? 0, clockTime, mute, mouseOn);
+        return addDegrees is null && clockTime is null && !mute && mouseOn is null && (addMbps ?? 0) == 0
+            ? None
+            : new(addDegrees ?? 0, clockTime, mute, mouseOn) { AddMbps = addMbps ?? 0 };
     }
 
     /// <summary>
@@ -60,6 +79,26 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
     /// time. <paramref name="simulated"/> is <see cref="ClockTime"/> as an instant.
     /// </summary>
     public static long ClockOffset(long? simulated, long realNow) => simulated is { } time ? time - realNow : 0;
+
+    /// <summary>Returns a receive rate in bytes per second as the dashboard is to show it.</summary>
+    public float Faster(float received) => AddMbps == 0 ? received : received + (AddMbps * BytesPerMbps);
+
+    /// <summary>Returns the receive rates of the last minute as the dashboard is to show them.</summary>
+    public float[] Faster(float[] received)
+    {
+        if (AddMbps == 0)
+        {
+            return received;
+        }
+
+        var faster = new float[received.Length];
+        for (var i = 0; i < faster.Length; i++)
+        {
+            faster[i] = received[i] + (AddMbps * BytesPerMbps);
+        }
+
+        return faster;
+    }
 
     /// <summary>Returns the sensors as the dashboard is to show them.</summary>
     public IReadOnlyList<TemperatureSensor> Apply(IReadOnlyList<TemperatureSensor> sensors) =>

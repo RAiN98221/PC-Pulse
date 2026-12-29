@@ -27,6 +27,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
     private readonly MainWindow _dashboard;
     private readonly SystemMonitor _monitor;
     private readonly StartupRegistration _startup;
+    private bool _folderChecked;
     private readonly bool _mute;
     private readonly DispatcherQueueTimer _toastTimer;
     private readonly DispatcherQueueTimer _listsTimer;
@@ -67,12 +68,12 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
         _toastTimer = DispatcherQueue.CreateTimer();
         _toastTimer.Interval = TimeSpan.FromSeconds(4);
         _toastTimer.IsRepeating = false;
-        _toastTimer.Tick += (_, _) => HideToast();
+        _toastTimer.OnTick(HideToast);
 
         // The disks and networks are listed once they have been sampled, and displays come and go.
         _listsTimer = DispatcherQueue.CreateTimer();
         _listsTimer.Interval = TimeSpan.FromSeconds(1);
-        _listsTimer.Tick += (_, _) => ShowLists();
+        _listsTimer.OnTick(ShowLists);
 
         // The page is kept between visits; it follows the settings only while it shows.
         Loaded += (_, _) =>
@@ -155,6 +156,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
 
         StartupSwitch.IsChecked = _startup.IsEnabled;
         SensorsSwitch.IsChecked = _dashboard.Settings.AllTemperatureSensors;
+        CheckFolder();
         _showing = false;
         ShowLists();
     }
@@ -481,6 +483,24 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
         }
     }
 
+    // A copy in a folder that others than administrators can change asks Windows for nothing, so
+    // its CPU and hard drive temperatures stay hidden whatever the switch says. The page says so.
+    // The folder is looked at once, away from the window's thread: every file in it is examined.
+    private void CheckFolder()
+    {
+        if (_folderChecked)
+        {
+            return;
+        }
+
+        _folderChecked = true;
+        _ = Task.Run(() =>
+        {
+            var safe = ProgramFolder.FirstUnsafePath(AppContext.BaseDirectory) is null;
+            DispatcherQueue.Post(() => FolderWarning.Visibility = safe ? Visibility.Collapsed : Visibility.Visible);
+        });
+    }
+
     // The app starts or stops the reader when the setting changes; starting it is Windows' prompt.
     private void OnSensorsSwitched(object sender, RoutedEventArgs e)
     {
@@ -496,7 +516,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
         _ = Task.Run(() =>
         {
             var safe = ProgramFolder.FirstUnsafePath(AppContext.BaseDirectory) is null;
-            DispatcherQueue.TryEnqueue(() => ShowToast(safe
+            DispatcherQueue.Post(() => ShowToast(safe
                 ? "Windows will ask for administrator approval"
                 : "This works from the installed copy in Program Files"));
         });

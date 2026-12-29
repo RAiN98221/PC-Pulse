@@ -109,7 +109,8 @@ administrator rights, and PC Pulse only asks for them from a folder that only
 administrators can change. To use it, right-click Install-PCPulse.ps1 in this
 folder and choose "Run with PowerShell": it copies this folder to
 C:\Program Files\PC Pulse (Windows asks for administrator rights once, for the
-copy). Then run PCPulse.exe from there. The CPU's temperature also needs the
+copy), and points "Start with Windows", if that is on, at the copy. Then run
+PCPulse.exe from there. The CPU's temperature also needs the
 PawnIO driver from pawnio.eu (the official signed edition, 2.2.0 or newer).
 
 To remove PC Pulse: turn off "Start with Windows" in its settings, choose Quit

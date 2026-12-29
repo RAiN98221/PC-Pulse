@@ -335,6 +335,21 @@
                                 <ToggleButton x:Name="SensorsSwitch" Style="{StaticResource SettingsSwitchStyle}"
                                               AutomationProperties.Name="All temperature sensors" Click="OnSensorsSwitched" />
                             </local:SettingRow>
+
+                            <!-- Shown by a copy that runs from a folder others than administrators can change. -->
+                            <Grid x:Name="FolderWarning" Visibility="Collapsed" Padding="0,4,0,8" ColumnSpacing="16"
+                                  AutomationProperties.Name="This copy can’t ask for administrator rights">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE7BA;" FontSize="28" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          Foreground="{ThemeResource PulseWarningBrush}" />
+                                <dashboard:TextLine Grid.Column="1" Caps="False" Wraps="True"
+                                                    FontWeight="SemiBold" FontSize="22" Line="28" CharacterSpacing="20"
+                                                    Foreground="{ThemeResource PulseTextBrush}"
+                                                    Text="This copy of PC Pulse is in a folder that programs without administrator rights can change, so it never asks Windows for those rights: the CPU and hard drive temperatures stay hidden here, and Start with Windows would start this copy. Install PC Pulse with Install-PCPulse.ps1 and start the copy in Program Files." />
+                            </Grid>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>

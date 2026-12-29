@@ -59,6 +59,10 @@ public readonly partial record struct DeviceSpec(string Name, string Detail)
         return new(device.Model ?? string.Empty, Join(JoinWords(device.BusName, kind), device.SizeBytes > 0 ? Size(device.SizeBytes) : null));
     }
 
+    /// <summary>A disk in one line, for where its kind is said beside it: its model and its size, such as <c>WDC WD20EZAZ · 1.82 TB</c>.</summary>
+    public static string DiskModel(DiskDeviceInfo device) =>
+        Join(device.Model, device.SizeBytes > 0 ? Size(device.SizeBytes) : null);
+
     /// <summary>A network adapter: its name without the trimmings, then its kind and link speed.</summary>
     /// <param name="typeName">The kind of connection, such as <c>Ethernet</c>; null if unknown.</param>
     /// <param name="linkSpeed">The link speed in bits per second; 0 if unknown or not connected.</param>

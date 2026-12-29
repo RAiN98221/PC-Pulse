@@ -48,27 +48,18 @@ public sealed partial class MainWindow
 
         _clockTimer = DispatcherQueue.CreateTimer();
         _clockTimer.IsRepeating = false;
-        _clockTimer.Tick += (_, _) =>
+        _clockTimer.OnTick(() =>
         {
-            try
-            {
-                CheckAlarms();
+            CheckAlarms();
 
-                // Nothing is drawn while the dashboard is hidden.
-                if (AppWindow.IsVisible)
-                {
-                    ShowClock();
-                }
-            }
-            catch (Exception ex)
+            // Nothing is drawn while the dashboard is hidden.
+            if (AppWindow.IsVisible)
             {
-                // A failure in a timer ends the app without reaching the handler that writes crash.log.
-                CrashLog.Write(ex);
-                throw;
+                ShowClock();
             }
 
             WaitForNextSecond();
-        };
+        });
 
         ProgressDay.ModeRequested += (_, mode) => ChooseClockMode(mode);
         ProgressDay.DetailsRequested += (_, _) => Open(DashboardView.Clock);
@@ -123,7 +114,7 @@ public sealed partial class MainWindow
         }
 
         // Enter or Space dismisses it, as in the extension.
-        DispatcherQueue.TryEnqueue(ProgressDay.FocusDismiss);
+        DispatcherQueue.Post(ProgressDay.FocusDismiss);
 
         var clock = _settings.Clock;
         AlarmRang?.Invoke(this, new AlarmNotice(
@@ -188,7 +179,7 @@ public sealed partial class MainWindow
 
     // The clock was set or the time zone changed; raised on another thread.
     private void OnTimeChanged(object? sender, EventArgs e) =>
-        DispatcherQueue.TryEnqueue(() =>
+        DispatcherQueue.Post(() =>
         {
             TimeZoneInfo.ClearCachedData();
             _progressClock = new(TimeZoneInfo.Local);

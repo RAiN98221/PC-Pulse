@@ -441,6 +441,17 @@ Check 'still one PCPulse process' ((Get-Copies).Count -eq 1)
 
 Stop-Process -Id $id
 (Get-Process -Id $id -ErrorAction SilentlyContinue)?.WaitForExit(5000) | Out-Null
+# A stopped copy's "only one copy" lock outlives it by a moment (some 60 ms when measured). A copy
+# started in that moment takes the stopped one for a running one and exits at once, so wait it out.
+$lockName = 'Local\PCPulse.SingleInstance' + $(if ($Instance) { '.' + (($Instance -replace '[^A-Za-z0-9]', '') -replace '^(.{32}).*$', '$1') })
+$clock = [Diagnostics.Stopwatch]::StartNew()
+do {
+    $lock = $null
+    $locked = [Threading.Mutex]::TryOpenExisting($lockName, [ref]$lock)
+    if ($lock) { $lock.Dispose() }
+    if ($locked) { Start-Sleep -Milliseconds 50 }
+} while ($locked -and $clock.Elapsed.TotalSeconds -lt 10)
+Check 'the stopped copy lets go of its lock' (-not $locked)
 
 # An alarm: PC Pulse is started with its clock a few seconds before one, and without its sound.
 '{ "clock": { "alarmTimes": ["15:00"] } }' | Set-Content $settingsFile
@@ -454,30 +465,35 @@ do {
     Start-Sleep -Milliseconds 250
     $win = [W]::Find($id, 'WinUIDesktopWin32WindowClass')
 } until (($win -ne [IntPtr]::Zero -and [W]::IsWindowVisible($win)) -or $clock.Elapsed.TotalSeconds -gt 15 -or $main.HasExited)
-Start-Sleep -Milliseconds 500
-$opener = Find-Button 'CPU*Open details'
-if ($opener) { Press $opener }
-$onPage = $null -ne (Find-Button 'Back to dashboard')
-$waited = [Diagnostics.Stopwatch]::StartNew()
-do { Start-Sleep -Milliseconds 500; $dismiss = Find-Button 'Dismiss' } until ($dismiss -or $waited.Elapsed.TotalSeconds -gt 25 -or $main.HasExited)
-"alarm showed {0:N1} s after starting" -f $clock.Elapsed.TotalSeconds | Write-Output
-Check 'an alarm rings and takes the dashboard back from a page' ($onPage -and $null -ne $dismiss -and (Test-Gone 'Back to dashboard'))
-$scope = Find-Window 'PC Pulse alarm'
-$summary = if ($scope) { Find-Text '*% of *' }
-Check "the alarm opens its own window too ('$($summary.Current.Name)')" ($null -ne $scope -and $null -ne (Find-Text 'Alarm · 3:00 PM') -and $null -ne (Find-Button 'Dismiss') -and $null -ne $summary)
-$scope = $null
-$banner = Find-Text 'Alarm · *'
-Check "its banner names the alarm ('$($banner.Current.Name)') in place of Day / Workday" ($null -ne $banner -and $banner.Current.Name -eq 'Alarm · 3:00 PM' -and $null -eq (Find-Element $radioType 'Workday'))
-$details = Find-Button 'Open Progressive Day details'
-if ($details) { Press $details }
-Check 'the Progressive Day page shows it ringing' ($null -ne (Find-Text 'Ringing now') -and $null -eq (Find-Text 'Next alarm'))
-$back = Find-Button 'Back to dashboard'
-if ($back) { Press $back }
-$dismiss = Find-Button 'Dismiss'
-if ($dismiss) { Press $dismiss }
-Check 'Dismiss puts the header back' ($null -ne $dismiss -and $null -eq (Find-Button 'Dismiss') -and $null -eq (Find-Text 'Alarm · *') -and $null -ne (Find-Element $radioType 'Workday'))
-Check 'and closes the alarm''s window' ($null -eq (Find-Window 'PC Pulse alarm'))
-Check 'still running after the alarm' (-not $main.HasExited)
+# Without a window there is nothing to look at: say so, and leave the alarm's checks out.
+$again = $win -ne [IntPtr]::Zero -and [W]::IsWindowVisible($win) -and -not $main.HasExited
+Check 'starts again with an alarm due' $again
+if ($again) {
+    Start-Sleep -Milliseconds 500
+    $opener = Find-Button 'CPU*Open details'
+    if ($opener) { Press $opener }
+    $onPage = $null -ne (Find-Button 'Back to dashboard')
+    $waited = [Diagnostics.Stopwatch]::StartNew()
+    do { Start-Sleep -Milliseconds 500; $dismiss = Find-Button 'Dismiss' } until ($dismiss -or $waited.Elapsed.TotalSeconds -gt 25 -or $main.HasExited)
+    "alarm showed {0:N1} s after starting" -f $clock.Elapsed.TotalSeconds | Write-Output
+    Check 'an alarm rings and takes the dashboard back from a page' ($onPage -and $null -ne $dismiss -and (Test-Gone 'Back to dashboard'))
+    $scope = Find-Window 'PC Pulse alarm'
+    $summary = if ($scope) { Find-Text '*% of *' }
+    Check "the alarm opens its own window too ('$($summary.Current.Name)')" ($null -ne $scope -and $null -ne (Find-Text 'Alarm · 3:00 PM') -and $null -ne (Find-Button 'Dismiss') -and $null -ne $summary)
+    $scope = $null
+    $banner = Find-Text 'Alarm · *'
+    Check "its banner names the alarm ('$($banner.Current.Name)') in place of Day / Workday" ($null -ne $banner -and $banner.Current.Name -eq 'Alarm · 3:00 PM' -and $null -eq (Find-Element $radioType 'Workday'))
+    $details = Find-Button 'Open Progressive Day details'
+    if ($details) { Press $details }
+    Check 'the Progressive Day page shows it ringing' ($null -ne (Find-Text 'Ringing now') -and $null -eq (Find-Text 'Next alarm'))
+    $back = Find-Button 'Back to dashboard'
+    if ($back) { Press $back }
+    $dismiss = Find-Button 'Dismiss'
+    if ($dismiss) { Press $dismiss }
+    Check 'Dismiss puts the header back' ($null -ne $dismiss -and $null -eq (Find-Button 'Dismiss') -and $null -eq (Find-Text 'Alarm · *') -and $null -ne (Find-Element $radioType 'Workday'))
+    Check 'and closes the alarm''s window' ($null -eq (Find-Window 'PC Pulse alarm'))
+    Check 'still running after the alarm' (-not $main.HasExited)
+}
 Remove-Item $settingsFile -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\$startupKey" -Recurse -ErrorAction SilentlyContinue
 if (-not $main.HasExited) { Stop-Process -Id $id }

@@ -143,11 +143,70 @@ public class StepGraphLayoutTests
         Assert.IsTrue(trace.Scan.All(line => line.Y >= 35 + 4));
         Assert.AreEqual(135, trace.Scan.Max(line => line.Y));
 
-        // A line that runs under both halves is one piece, the full width.
-        Assert.IsTrue(trace.Scan.Any(line => line is { X: 0, Width: Width }));
+        // A line that runs under both halves is one piece as far as the newest second, which has its own.
+        var newestEdge = trace.NewestScan[0].X;
+        Assert.IsTrue(trace.OlderScan.Any(line => line.X == 0 && line.Right == newestEdge));
+        Assert.IsTrue(trace.NewestScan.All(line => line.X == newestEdge && line.Right == Width));
 
         // A second series on the same graph has no scan lines.
         Assert.IsEmpty(StepGraphLayout.TraceOf(seconds, 100, Width, Height, scan: false).Scan);
+    }
+
+    [TestMethod]
+    public void ASampleWithinASecondChangesOnlyTheNewestSecondsShapes()
+    {
+        var seconds = Enumerable.Range(0, 60).Select(static second => (float)(second * 7 % 90)).ToArray();
+        var before = StepGraphLayout.TraceOf(seconds, 100, Width, Height, scan: true);
+
+        // The next sample of the same second: the newest value moves, the seconds before it stay.
+        seconds[^1] = 95;
+        var after = StepGraphLayout.TraceOf(seconds, 100, Width, Height, scan: true);
+
+        CollectionAssert.AreEqual(before.OlderLine.ToArray(), after.OlderLine.ToArray());
+        CollectionAssert.AreEqual(before.OlderScan.ToArray(), after.OlderScan.ToArray());
+        CollectionAssert.AreNotEqual(before.NewestLine.ToArray(), after.NewestLine.ToArray());
+        Assert.AreNotEqual(before.Now, after.Now);
+
+        // The newest second's shapes are few: its flat piece and the piece that joins it, and
+        // its scan lines; nothing of them lies left of where the upright piece stands.
+        Assert.IsTrue(after.NewestLine.Count <= 2);
+        var edge = after.OlderLine.Where(static piece => piece.Height == StepGraphLayout.Trace).Max(static piece => piece.Right);
+        Assert.IsTrue(after.NewestLine.All(piece => piece.X >= edge - StepGraphLayout.Trace));
+        Assert.IsTrue(after.NewestScan.All(line => line.X == edge && line.Right == Width));
+        Assert.IsTrue(after.OlderScan.All(line => line.Right <= edge));
+    }
+
+    [TestMethod]
+    public void TheOlderAndTheNewestShapesTogetherAreTheWholeTrace()
+    {
+        var seconds = Enumerable.Repeat(25f, 30).Concat(Enumerable.Repeat(75f, 30)).ToArray();
+        var trace = StepGraphLayout.TraceOf(seconds, 100, Width, Height, scan: true);
+
+        Assert.HasCount(trace.OlderLine.Count + trace.NewestLine.Count, trace.Line);
+        Assert.HasCount(trace.OlderScan.Count + trace.NewestScan.Count, trace.Scan);
+
+        // Every scan row covers each second it is under exactly once, with no gap at the newest second.
+        foreach (var row in trace.Scan.GroupBy(static line => line.Y))
+        {
+            var pieces = row.OrderBy(static line => line.X).ToArray();
+            for (var i = 1; i < pieces.Length; i++)
+            {
+                Assert.IsTrue(pieces[i - 1].Right <= pieces[i].X);
+            }
+        }
+
+        // The lowest row runs under everything: the two parts meet and reach both edges.
+        var lowest = trace.Scan.Where(line => line.Y == trace.Scan.Max(static each => each.Y)).OrderBy(static line => line.X).ToArray();
+        Assert.HasCount(2, lowest);
+        Assert.AreEqual(0, lowest[0].X);
+        Assert.AreEqual(lowest[0].Right, lowest[1].X);
+        Assert.AreEqual(Width, lowest[1].Right);
+
+        // A single second is all newest.
+        var one = StepGraphLayout.TraceOf([50], 100, Width, Height, scan: true);
+        Assert.IsEmpty(one.OlderLine);
+        Assert.IsEmpty(one.OlderScan);
+        Assert.IsNotEmpty(one.NewestScan);
     }
 
     [TestMethod]

@@ -63,8 +63,7 @@ public sealed partial class NetworkPage : UserControl, IDetailPage
 
         Receive.Value = content.Receive;
         Send.Value = content.Send;
-        Graph.Caption = $"Throughput ({content.Chart.Unit})";
-        Graph.Show(content.Chart.Series, content.Chart.Axis, content.Stats);
+        Graph.ShowHalves(content.Down, content.Up, content.Stats);
 
         Adapter.Text = content.Adapter;
         ConnectionType.Glyph = glyph;
@@ -72,6 +71,7 @@ public sealed partial class NetworkPage : UserControl, IDetailPage
         AdapterLine.Visibility = content.Adapter.Length > 0 || content.Type.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         LinkSpeed.Value = content.LinkSpeed;
         Utilization.Value = content.Utilization;
+        Utilization.Note = content.UtilizationNote;
         IPv4.Value = content.IPv4;
         IPv6.Value = content.IPv6;
         AutomationProperties.SetName(this, content.Description);

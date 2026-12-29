@@ -11,12 +11,19 @@ own (Downloads, Documents, a build folder) fails that check.
 
 This script copies a PC Pulse folder to "C:\Program Files\PC Pulse". Windows
 asks for administrator rights once, for the copy; the script starts nothing
-with those rights and changes nothing else: no service, no scheduled task, no
-registry key. Your settings stay in %LOCALAPPDATA%\PCPulse.
+with those rights and sets nothing up: no service, no scheduled task. Your
+settings stay in %LOCALAPPDATA%\PCPulse.
+
+One thing besides the folder is looked at, without administrator rights: if
+"Start with Windows" is on for another copy of PC Pulse, that entry of your own
+(the PCPulse value of your Run key) is pointed at the installed copy, so that
+Windows starts the copy that can ask for administrator rights. An entry that
+isn't there is not made, and one you turned off stays off. Removing PC Pulse
+takes away an entry that pointed at the removed copy.
 
 Quit PC Pulse first if it is running from Program Files (its files can't be
 replaced while it runs). Afterwards start "C:\Program Files\PC Pulse\PCPulse.exe"
-yourself, and turn "Start with Windows" off and on again if you use it.
+yourself.
 
 What is copied is whatever is in the source folder when you answer the prompt,
 so install from a build or a zip you trust.
@@ -40,7 +47,9 @@ param(
     # Delete the installed folder instead of copying to it.
     [switch]$Remove,
     # Used by the script itself for its second run, with administrator rights.
-    [switch]$Elevated
+    [switch]$Elevated,
+    # The key of your registry that holds the "Start with Windows" entry. Only for trying this out.
+    [string]$StartupKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -68,6 +77,30 @@ function Test-Running {
         if ($process.Path -and $process.Path.StartsWith($target + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
     }
     $false
+}
+
+# "Start with Windows" is a value of the user's own Run key, which PC Pulse writes from its
+# settings. After an install, an entry for another copy is pointed at the installed one; after a
+# removal, an entry for the removed copy is taken away. Returns what was done, in words, or nothing.
+function Update-StartupEntry {
+    param([string]$Key, [string]$Installed, [switch]$Removed)
+    $name = 'PCPulse'
+    $entry = Get-ItemProperty -Path $Key -Name $name -ErrorAction SilentlyContinue
+    if (-not $entry) { return }
+    $command = [string]$entry.$name
+    $path = $command.Trim().Trim('"')
+    $isInstalled = [string]::Equals($path, $Installed, [StringComparison]::OrdinalIgnoreCase)
+    if ($Removed) {
+        if ($isInstalled) {
+            Remove-ItemProperty -Path $Key -Name $name
+            return '"Start with Windows" pointed at the removed copy, so that entry was taken away.'
+        }
+        return
+    }
+    # Only an entry that names a PCPulse.exe is PC Pulse's own.
+    if ($isInstalled -or (Split-Path $path -Leaf) -ne 'PCPulse.exe') { return }
+    Set-ItemProperty -Path $Key -Name $name -Value ('"{0}"' -f $Installed)
+    "`"Start with Windows`" pointed at $path; it now starts the installed copy."
 }
 
 # The part that needs administrator rights: nothing but this folder is touched.
@@ -148,14 +181,19 @@ if ($code -ne 0) {
     throw "It did not work (exit code $code)."
 }
 
+$exe = Join-Path $target 'PCPulse.exe'
+$startup = $null
+try { $startup = Update-StartupEntry -Key $StartupKey -Installed $exe -Removed:$Remove }
+catch { Write-Host "The `"Start with Windows`" entry could not be looked at: $_" }
+
 if ($Remove) {
     Write-Host 'Removed. Your settings and logs are still in %LOCALAPPDATA%\PCPulse.'
+    if ($startup) { Write-Host $startup }
     exit 0
 }
 
-$exe = Join-Path $target 'PCPulse.exe'
 $version = (Get-Item $exe).VersionInfo.ProductVersion -replace '\+.*$', ''
 Write-Host ''
 Write-Host "PC Pulse $version is in $target."
 Write-Host "Start it with: & '$exe'"
-Write-Host 'If "Start with Windows" is on, turn it off and on again so Windows starts this copy.'
+if ($startup) { Write-Host $startup }

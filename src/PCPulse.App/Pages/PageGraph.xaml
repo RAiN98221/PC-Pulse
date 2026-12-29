@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A detail page's main graph: what it plots and the minute's figures above it, the step
      graph with its scale at the left, and under it the time it covers and, for two traces,
-     which is which. -->
+     which is which. Two traces that each have a scale of their own are two graphs, one above
+     the other. -->
 <UserControl
     x:Class="PCPulse.Pages.PageGraph"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -23,15 +24,35 @@
                                Ink="{ThemeResource PulseTextSecondaryBrush}" />
         </Grid>
 
-        <charts:StepGraph x:Name="Graph" Height="420"
-                          Stroke="{x:Bind Stroke, Mode=OneWay}"
-                          SecondStroke="{x:Bind SecondStroke, Mode=OneWay}"
-                          DotBrush="{ThemeResource PulsePanelBlockBrush}"
-                          LabelBrush="{ThemeResource PulseTextSecondaryBrush}"
-                          GutterWidth="44" GutterGap="8" LabelFontSize="20" LabelCount="5" />
+        <Grid x:Name="Plot" Height="420">
+            <charts:StepGraph x:Name="Graph"
+                              Stroke="{x:Bind Stroke, Mode=OneWay}"
+                              SecondStroke="{x:Bind SecondStroke, Mode=OneWay}"
+                              DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                              LabelBrush="{ThemeResource PulseTextSecondaryBrush}"
+                              GutterWidth="44" GutterGap="8" LabelFontSize="20" LabelCount="5" />
+
+            <!-- Each half's scale is in its trace's colour, and says its unit with a letter. -->
+            <Grid x:Name="Halves" RowSpacing="16" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <charts:StepGraph x:Name="UpperGraph"
+                                  Stroke="{x:Bind Stroke, Mode=OneWay}"
+                                  LabelBrush="{x:Bind Stroke, Mode=OneWay}"
+                                  DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                                  GutterWidth="60" GutterGap="8" LabelFontSize="20" LabelCount="3" />
+                <charts:StepGraph x:Name="LowerGraph" Grid.Row="1"
+                                  Stroke="{x:Bind SecondStroke, Mode=OneWay}"
+                                  LabelBrush="{x:Bind SecondStroke, Mode=OneWay}"
+                                  DotBrush="{ThemeResource PulsePanelBlockBrush}"
+                                  GutterWidth="60" GutterGap="8" LabelFontSize="20" LabelCount="3" />
+            </Grid>
+        </Grid>
 
         <!-- Under the graph itself, to the right of its scale. -->
-        <Grid Height="32" Margin="52,0,0,0">
+        <Grid x:Name="Foot" Height="32" Margin="52,0,0,0">
             <dashboard:TextLine Text="Last 60 s" HorizontalAlignment="Left" />
             <StackPanel Orientation="Horizontal" Spacing="32" HorizontalAlignment="Right">
                 <local:LegendMark x:Name="FirstMark" Fill="{x:Bind Stroke, Mode=OneWay}" Visibility="Collapsed" />

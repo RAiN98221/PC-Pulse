@@ -92,6 +92,51 @@ public class DiskPageContentTests
     }
 
     [TestMethod]
+    public void TheOtherDisksAreDescribedUnderThePagesOwn()
+    {
+        var hdd = DiskSummary.Other(
+            "Disk 0 (D: E:)",
+            "HDD (SATA)",
+            DeviceSpec.DiskModel(new DiskDeviceInfo(false, "SATA") { Model = "WDC WD20EZAZ-00GGJB0", SizeBytes = 2000398934016 }),
+            3.4,
+            0,
+            12_300,
+            [new VolumeInfo("Data (D:)", 800 * Gigabyte, 931 * Gigabyte, 14.1)]);
+        var page = DiskPageContent.From("Disk 1 (C:)", 1.2, 0.0002, 0, 0, [], [], "SSD (NVMe)", [], 2, null, "Samsung SSD 980 · 477 GB", [hdd]);
+
+        Assert.AreEqual("Samsung SSD 980 · 477 GB", page.Model);
+        var other = page.OtherDisks.Single();
+        Assert.AreEqual("Disk 0 (D: E:)", other.Name);
+        Assert.AreEqual("HDD (SATA)", other.Type);
+        Assert.AreEqual("WDC WD20EZAZ-00GGJB0 · 1.82 TB", other.Model);
+        Assert.AreEqual("Active 3% · Read 0.0 KB/s · Write 12.3 KB/s", other.Activity);
+        Assert.AreEqual("800 GB free of 931 GB", other.Volumes.Single().Text);
+        Assert.AreEqual("Disk 0 (D: E:), HDD (SATA), WDC WD20EZAZ-00GGJB0 · 1.82 TB, Active 3% · Read 0.0 KB/s · Write 12.3 KB/s", other.Description);
+    }
+
+    [TestMethod]
+    public void AnotherDiskIsNamedBeforeItsDeviceHasBeenAsked()
+    {
+        var other = DiskSummary.Other("Disk 0 (D:)", null, null, 0, 0, 0, []);
+
+        Assert.AreEqual(string.Empty, other.Type);
+        Assert.AreEqual(string.Empty, other.Model);
+        Assert.IsEmpty(other.Volumes);
+        Assert.AreEqual(string.Empty, DeviceSpec.DiskModel(new DiskDeviceInfo(null, null)));
+    }
+
+    [TestMethod]
+    public void ThePageHasRoomForTwoOtherDisks()
+    {
+        var others = Enumerable.Range(2, 4).Select(static number => DiskSummary.Other($"Disk {number}", null, null, 0, 0, 0, [])).ToArray();
+        var page = DiskPageContent.From("Disk 1 (C:)", 0, 0, 0, 0, [], [], null, [], 5, null, null, others);
+
+        CollectionAssert.AreEqual(new[] { "Disk 2", "Disk 3" }, page.OtherDisks.Select(static disk => disk.Name).ToArray());
+        Assert.IsEmpty(DiskPageContent.None.OtherDisks);
+        Assert.AreEqual(string.Empty, DiskPageContent.None.Model);
+    }
+
+    [TestMethod]
     public void ASingleDiskHasNothingToStepThrough()
     {
         var page = DiskPageContent.From("Disk 0 (C:)", 0, 0, 0, 0, [], [], null, [], 1, null);
@@ -122,16 +167,18 @@ public class NetworkPageContentTests
     [TestMethod]
     public void AnAdapterIsKnownByItsConnectionWithItsModelBeside()
     {
-        var page = NetworkPageContent.From("Realtek PCIe GbE Family Controller", 26_500, 7_425, [26_500f], [7_425f], 1_000_000_000, 0.02, Ethernet, isAllAdapters: false, networkCount: 3, isDefault: false);
+        var page = NetworkPageContent.From("Realtek PCIe GbE Family Controller", 26_500, 7_425, [26_500f], [7_425f], 1_000_000_000, Ethernet, isAllAdapters: false, networkCount: 3, isDefault: false);
 
         Assert.AreEqual("Ethernet", page.Title);
         Assert.AreEqual("Realtek PCIe GbE Family Controller", page.Adapter);
         Assert.AreEqual("Ethernet", page.Type);
         Assert.AreEqual("212 Kbps", page.Receive);
         Assert.AreEqual("59.4 Kbps", page.Send);
-        Assert.AreEqual("Kbps", page.Chart.Unit);
+        Assert.AreEqual("Kbps", page.Down.Unit);
+        Assert.AreEqual("Peak ↓ 212 Kbps · ↑ 59.4 Kbps", page.Stats);
         Assert.AreEqual("1 Gbps", page.LinkSpeed);
         Assert.AreEqual("0%", page.Utilization);
+        Assert.AreEqual("Of 100 Mbps", page.UtilizationNote);
         Assert.AreEqual("192.0.2.10", page.IPv4);
         Assert.AreEqual("2001:db8::10", page.IPv6);
         Assert.IsTrue(page.HasOtherNetworks);
@@ -142,7 +189,7 @@ public class NetworkPageContentTests
     [TestMethod]
     public void AllAdaptersTogetherKeepTheirNameAndShowTheActiveConnectionsAddresses()
     {
-        var page = NetworkPageContent.From("All network adapters", 0, 0, [], [], 1_866_700_000, 0, Ethernet, isAllAdapters: true, networkCount: 3, isDefault: true);
+        var page = NetworkPageContent.From("All network adapters", 0, 0, [], [], 1_866_700_000, Ethernet, isAllAdapters: true, networkCount: 3, isDefault: true);
 
         Assert.AreEqual("All network adapters", page.Title);
         Assert.AreEqual(string.Empty, page.Adapter);
@@ -155,7 +202,7 @@ public class NetworkPageContentTests
     [TestMethod]
     public void BeforeTheDetailsAreReadTheAdapterNameStands()
     {
-        var page = NetworkPageContent.From("Intel(R) Wi-Fi 6 AX200", 0, 0, [], [], 0, 0, null, isAllAdapters: false, networkCount: 1, isDefault: false);
+        var page = NetworkPageContent.From("Intel(R) Wi-Fi 6 AX200", 0, 0, [], [], 0, null, isAllAdapters: false, networkCount: 1, isDefault: false);
 
         Assert.AreEqual("Intel(R) Wi-Fi 6 AX200", page.Title);
         Assert.AreEqual(string.Empty, page.Adapter);
@@ -164,6 +211,61 @@ public class NetworkPageContentTests
         Assert.AreEqual("—", page.IPv4);
         Assert.AreEqual("—", page.IPv6);
         Assert.IsFalse(page.HasOtherNetworks);
+    }
+
+    [TestMethod]
+    public void EachDirectionHasAHalfWithItsOwnUnitAndScale()
+    {
+        // Receiving 40 Mbps beside sending 80 Kbps: on one scale the second would be a flat line.
+        var page = NetworkPageContent.From("Ethernet", 5_000_000, 10_000, [5_000_000f], [10_000f], 1e9, Ethernet, isAllAdapters: false, networkCount: 1, isDefault: true, newestSamples: 1);
+
+        Assert.AreEqual("Mbps", page.Down.Unit);
+        Assert.AreEqual(new ChartAxis(40, 20), page.Down.Axis);
+        Assert.AreEqual(40f, page.Down.Series[0], 0.01f);
+        Assert.AreEqual("Kbps", page.Up.Unit);
+        Assert.AreEqual(new ChartAxis(80, 40), page.Up.Axis);
+        Assert.AreEqual(80f, page.Up.Series[0], 0.01f);
+        Assert.AreEqual("Peak ↓ 40.0 Mbps · ↑ 80.0 Kbps", page.Stats);
+    }
+
+    [TestMethod]
+    public void TheScaleComesFromTheNewestTwentySecondsAsOnTheCard()
+    {
+        // A burst of 80 Mbps half a minute ago, 800 Kbps since: the scale has come down.
+        var received = new float[SampleHistory.Length];
+        Array.Fill(received, 100_000f);
+        for (var i = 0; i < 10 * SampleHistory.PerSecond; i++)
+        {
+            received[i] = 10_000_000f;
+        }
+
+        var page = NetworkPageContent.From("Ethernet", 100_000, 0, received, new float[SampleHistory.Length], 1e9, Ethernet, isAllAdapters: false, networkCount: 1, isDefault: true);
+        var card = CardContent.Rates("Network", 100_000, 0, received, new float[SampleHistory.Length], 1e9);
+
+        Assert.AreEqual("Kbps", page.Down.Unit);
+        Assert.AreEqual(new ChartAxis(800, 400), page.Down.Axis);
+        Assert.AreEqual(card.Axis, page.Down.Axis);
+        Assert.AreEqual(card.SecondAxis, page.Up.Axis);
+
+        // The peak is still the minute's.
+        Assert.AreEqual("Peak ↓ 80.0 Mbps · ↑ 0.0 Kbps", page.Stats);
+    }
+
+    [TestMethod]
+    public void UtilizationIsOfWhatTheConnectionCarriesNotOfTheAdaptersLink()
+    {
+        // 45 Mbps down and 5 Mbps up on a link of 1 Gbps: half of the 100 Mbps the connection carries.
+        var page = NetworkPageContent.From("Ethernet", 5_625_000, 625_000, [], [], 1e9, Ethernet, isAllAdapters: false, networkCount: 1, isDefault: true);
+        Assert.AreEqual("50%", page.Utilization);
+        Assert.AreEqual("Of 100 Mbps", page.UtilizationNote);
+
+        // A link slower than that is the measure itself.
+        var slow = NetworkPageContent.From("Ethernet", 625_000, 0, [], [], 10e6, Ethernet, isAllAdapters: false, networkCount: 1, isDefault: true);
+        Assert.AreEqual("50%", slow.Utilization);
+        Assert.AreEqual("Of 10 Mbps", slow.UtilizationNote);
+
+        // More than the connection is said to carry is still all of it.
+        Assert.AreEqual("100%", NetworkPageContent.From("Ethernet", 20_000_000, 0, [], [], 1e9, Ethernet, isAllAdapters: false, networkCount: 1, isDefault: true).Utilization);
     }
 
     [TestMethod]

@@ -265,11 +265,17 @@ public sealed class StepGraph : UserControl
         }
     }
 
-    /// <summary>What is drawn for one series: the scan lines, the trace, and the square on its newest value.</summary>
+    /// <summary>
+    /// What is drawn for one series: the scan lines, the trace, and the square on its newest
+    /// value. The newest second has shapes of its own, so that a sample within a second leaves
+    /// the minute before it as it is drawn.
+    /// </summary>
     private sealed class SeriesMarks
     {
         private readonly Path _scan = new() { Opacity = StepGraphLayout.ScanOpacity };
+        private readonly Path _newestScan = new() { Opacity = StepGraphLayout.ScanOpacity };
         private readonly Path _line = new();
+        private readonly Path _newestLine = new();
         private readonly Rectangle _now = new() { RadiusX = StepGraphLayout.SquareRadius, RadiusY = StepGraphLayout.SquareRadius };
         private readonly Blinker _blink;
 
@@ -281,15 +287,19 @@ public sealed class StepGraph : UserControl
         public void AddTo(Canvas traces, Canvas squares)
         {
             traces.Children.Add(_scan);
+            traces.Children.Add(_newestScan);
             traces.Children.Add(_line);
+            traces.Children.Add(_newestLine);
             squares.Children.Add(_now);
         }
 
         public void Draw(StepTrace trace, Brush? stroke)
         {
-            GraphShapes.Draw(_scan, trace.Scan);
-            GraphShapes.Draw(_line, trace.Line);
-            _scan.Fill = _line.Fill = _now.Fill = stroke;
+            GraphShapes.Draw(_scan, trace.OlderScan);
+            GraphShapes.Draw(_newestScan, trace.NewestScan);
+            GraphShapes.Draw(_line, trace.OlderLine);
+            GraphShapes.Draw(_newestLine, trace.NewestLine);
+            _scan.Fill = _newestScan.Fill = _line.Fill = _newestLine.Fill = _now.Fill = stroke;
             GraphShapes.Place(_now, trace.Now);
             _blink.On = trace.Now is not null;
         }
