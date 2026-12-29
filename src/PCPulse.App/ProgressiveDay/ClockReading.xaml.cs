@@ -3,10 +3,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
+using PCPulse.Dashboard;
 using Windows.Foundation;
-using Windows.UI.ViewManagement;
 
 namespace PCPulse.ProgressiveDay;
 
@@ -27,7 +26,6 @@ public sealed partial class ClockReading : UserControl
     private const int BacklightLayers = 9;
     private const byte BacklightLayerAlpha = 8;
 
-    private static readonly UISettings UserSettings = new();
 
     private readonly Stopwatch _zoomClock = new();
     private PanelContent? _content;
@@ -38,7 +36,9 @@ public sealed partial class ClockReading : UserControl
     private bool _showsClock = true;
     private bool _lit;
     private bool? _backlightLight;
-    private Storyboard? _breathing;
+
+    // The backlight breathes: down to dim and back every 2.4 seconds, slow, fast, slow each way.
+    private readonly Pulse _breathing = new(new PulseCurve(2400, 1, 0.15));
 
     public ClockReading()
     {
@@ -68,6 +68,16 @@ public sealed partial class ClockReading : UserControl
                 WorldGroup.Visibility = Visibility.Collapsed;
             }
         }
+    }
+
+    /// <summary>
+    /// Gets or sets whether the timeline is slim, as on the dashboard's panel: lower blocks, and a
+    /// row for the shift line only while the day shows.
+    /// </summary>
+    public bool Slim
+    {
+        get => Timeline.Slim;
+        set => Timeline.Slim = value;
     }
 
     /// <summary>Gets whether there is a timeline to show; without work hours, Workday mode has none.</summary>
@@ -106,7 +116,7 @@ public sealed partial class ClockReading : UserControl
         }
 
         // The timeline zooms only from a range that overlaps the new one, as the extension does.
-        if (zoom && _shown is { } from && content.Range is { } to && from.From < to.End && to.Start < from.To && UserSettings.AnimationsEnabled)
+        if (zoom && _shown is { } from && content.Range is { } to && from.From < to.End && to.Start < from.To && BlinkBeat.Allowed)
         {
             _zoomFrom = from;
             _zoomClock.Restart();
@@ -184,6 +194,7 @@ public sealed partial class ClockReading : UserControl
         }
 
         _shown = range;
+        Timeline.HasShiftLine = !Timeline.Slim || content.IsDay;
         Timeline.Show(content.Timeline(range.From, range.To, dark: !IsLight), PanelPalette.For(IsLight), content.MeterLabel, content.Percent, _now);
     }
 
@@ -257,28 +268,15 @@ public sealed partial class ClockReading : UserControl
         }
     }
 
-    /// <summary>The backlight breathes: down to dim and back every 2.4 seconds, unless animations are off.</summary>
+    /// <summary>Starts or stops the backlight's breathing. With animations off in Windows it stays lit.</summary>
     private void Breathe(bool on)
     {
-        _breathing?.Stop();
-        _breathing = null;
+        _breathing.Stop();
         Backlight.Opacity = 1;
-        if (!on || !IsLoaded || !UserSettings.AnimationsEnabled)
+        if (on && IsLoaded && BlinkBeat.Allowed)
         {
-            return;
+            _breathing.Start(Backlight, 0);
         }
-
-        // Slow, fast, slow, each way. A key frame needs an ease of its own.
-        static KeySpline Soft() => new() { ControlPoint1 = new Point(0.42, 0), ControlPoint2 = new Point(0.58, 1) };
-        var animation = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-        animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = 1 });
-        animation.KeyFrames.Add(new SplineDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1200)), Value = 0.15, KeySpline = Soft() });
-        animation.KeyFrames.Add(new SplineDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2400)), Value = 1, KeySpline = Soft() });
-        Storyboard.SetTarget(animation, Backlight);
-        Storyboard.SetTargetProperty(animation, "Opacity");
-        _breathing = new Storyboard();
-        _breathing.Children.Add(animation);
-        _breathing.Begin();
     }
 
     // Slow, fast, slow: the extension's ease for the zoom.

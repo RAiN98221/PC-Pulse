@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:PCPulse.ProgressiveDay"
-    Height="280"
+    MinHeight="236"
     IsTabStop="False">
 
     <UserControl.Resources>
@@ -508,7 +508,7 @@
                 <!-- The reading and the timeline, which open the Progressive Day page. -->
                 <Button x:Name="DetailsButton" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource ReadingButtonStyle}"
                         AutomationProperties.Name="Open Progressive Day details" Click="OnDetails">
-                    <local:ClockReading x:Name="Reading" />
+                    <local:ClockReading x:Name="Reading" Slim="True" />
                 </Button>
             </Grid>
         </Border>

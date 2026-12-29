@@ -91,9 +91,9 @@ public sealed class LevelBar : UserControl
         }
 
         var shapes = StepGraphLayout.LevelBar(width, _share, _markAt);
-        _unlit.Data = GraphShapes.Of(shapes.Unlit);
+        GraphShapes.Draw(_unlit, shapes.Unlit);
         _unlit.Fill = UnlitBrush;
-        _dim.Data = GraphShapes.Of(shapes.Dim);
+        GraphShapes.Draw(_dim, shapes.Dim);
         _dim.Fill = _line.Fill = _now.Fill = Fill;
         GraphShapes.Place(_line, shapes.Line);
         GraphShapes.Place(_now, shapes.Now);

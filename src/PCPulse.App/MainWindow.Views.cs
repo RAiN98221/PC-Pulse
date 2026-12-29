@@ -299,6 +299,8 @@ public sealed partial class MainWindow
 
     private void SetSampling(bool on)
     {
+        // Nothing fades in a window that doesn't show.
+        PulseClock.Paused = !on;
         if (on && _sampling.Count == 0)
         {
             foreach (var metric in CardMetrics)
@@ -353,7 +355,9 @@ public sealed partial class MainWindow
                 _temperaturesPage?.Show(TemperaturePageContent.From(sensors, WindowsDiskNumber(), LightTheme));
                 break;
             case DashboardView.Clock:
-                // The clock keeps its own time.
+            case DashboardView.Settings:
+                // The clock keeps its own time and the settings show no readings; the cards
+                // under them are drawn again on the way back.
                 break;
             default:
                 UpdateOverview(sensors);

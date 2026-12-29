@@ -3,25 +3,24 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
-using Windows.UI.ViewManagement;
 
 namespace PCPulse.Dashboard;
 
-/// <summary>A dashboard card's frame. It blinks while <see cref="Level"/> isn't normal.</summary>
+/// <summary>A dashboard card's frame. It blinks while <see cref="Level"/> isn't normal: 1.2 seconds, in and out.</summary>
 [ContentProperty(Name = nameof(Body))]
 public sealed partial class CardFrame : UserControl
 {
     public static readonly DependencyProperty BodyProperty =
         DependencyProperty.Register(nameof(Body), typeof(UIElement), typeof(CardFrame), new PropertyMetadata(null));
 
-    private static readonly UISettings UserSettings = new();
+    private readonly Pulse _blink = new(new PulseCurve(BlinkBeat.Milliseconds, 0, 1));
     private UsageLevel _level;
 
     public CardFrame()
     {
         InitializeComponent();
         Loaded += (_, _) => ApplyLevel();
-        Unloaded += (_, _) => Blink.Stop();
+        Unloaded += (_, _) => _blink.Stop(Alert.Opacity);
     }
 
     /// <summary>Raised when the card is tapped, clicked or chosen with the keyboard. A card nothing listens to can't be chosen.</summary>
@@ -75,14 +74,14 @@ public sealed partial class CardFrame : UserControl
 
     private void ApplyLevel()
     {
-        Blink.Stop();
+        _blink.Stop();
         if (_level == UsageLevel.Normal)
         {
             Alert.Opacity = 0;
         }
-        else if (UserSettings.AnimationsEnabled)
+        else if (BlinkBeat.Allowed && IsLoaded)
         {
-            BlinkBeat.Begin(Blink);
+            _blink.Start(Alert);
         }
         else
         {

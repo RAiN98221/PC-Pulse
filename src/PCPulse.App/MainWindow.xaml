@@ -16,8 +16,10 @@
             <Grid x:Name="PageHost" Visibility="Collapsed" />
 
             <Grid x:Name="Overview" Padding="28" RowSpacing="20">
+                <!-- The panel is as high as its timeline needs: 236 px with the workday's, 258 px with the
+                     day's and its shift line. The cards take the rest. -->
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="280" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 

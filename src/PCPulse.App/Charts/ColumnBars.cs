@@ -89,10 +89,10 @@ public sealed class ColumnBars : UserControl
         }
 
         var shapes = StepGraphLayout.Columns(_values, width, PlotHeight);
-        _unlit.Data = GraphShapes.Of(shapes.Unlit);
+        GraphShapes.Draw(_unlit, shapes.Unlit);
         _unlit.Fill = UnlitBrush;
-        _dim.Data = GraphShapes.Of(shapes.Dim);
-        _line.Data = GraphShapes.Of(shapes.Line);
+        GraphShapes.Draw(_dim, shapes.Dim);
+        GraphShapes.Draw(_line, shapes.Line);
         _dim.Fill = _line.Fill = Fill;
         DrawLabels(width);
     }

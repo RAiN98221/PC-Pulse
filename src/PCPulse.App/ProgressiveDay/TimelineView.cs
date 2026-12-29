@@ -4,11 +4,10 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
+using PCPulse.Dashboard;
 using Windows.Foundation;
 using Windows.UI.Text;
-using Windows.UI.ViewManagement;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace PCPulse.ProgressiveDay;
@@ -16,6 +15,7 @@ namespace PCPulse.ProgressiveDay;
 /// <summary>
 /// The Progressive Day timeline: a scale of ticks and hours, the bar of 48 or 96 blocks with the one
 /// the present is in blinking, and under the day's bar a line for each shift.
+/// On the dashboard's panel it is slim: lower blocks, and no room kept under the workday's bar.
 /// </summary>
 public sealed class TimelineView : UserControl
 {
@@ -26,15 +26,19 @@ public sealed class TimelineView : UserControl
     private const double LabelNudge = 1.5;
     private const double MeterHeight = 52;
     private const double ShiftLineHeight = 20;
-    private const int MostBlocks = TimelineContent.FineBlockCount;
-    private const double BlinkMilliseconds = 1200;
+    private const double SlimMeterHeight = 32;
 
-    private static readonly UISettings UserSettings = new();
+    // Just the height of the marks at a shift's ends.
+    private const double SlimShiftLineHeight = 18;
+    private const double RowGap = 4;
+    private const int MostBlocks = TimelineContent.FineBlockCount;
+
     private static readonly FontFamily Narrow = new("Bahnschrift");
 
     private readonly Canvas _scale = new() { Height = ScaleHeight };
-    private readonly Canvas _meter = new() { Height = MeterHeight };
-    private readonly Canvas _line = new() { Height = ShiftLineHeight };
+    // A gap above each, which goes with the shift line's row when that row is left out.
+    private readonly Canvas _meter = new() { Height = MeterHeight, Margin = new Thickness(0, RowGap, 0, 0) };
+    private readonly Canvas _line = new() { Height = ShiftLineHeight, Margin = new Thickness(0, RowGap, 0, 0) };
     private readonly List<Rectangle> _ticks = [];
     private readonly List<TextBlock> _labels = [];
     private readonly List<Rectangle> _segments = [];
@@ -45,19 +49,22 @@ public sealed class TimelineView : UserControl
     private readonly Path?[] _stripes = new Path?[MostBlocks];
     private readonly double[] _stripeWidths = new double[MostBlocks];
     private readonly Dictionary<(string Text, double Size, bool Bold), Size> _labelSizes = [];
-    private readonly Storyboard _blink = new() { RepeatBehavior = RepeatBehavior.Forever };
-    private readonly DoubleAnimationUsingKeyFrames _blinkFrames = new();
+
+    // The blink of the current block: down to 35% and back in 1.2 seconds, easing in and out both ways.
+    private readonly Pulse _blink = new(BlinkBeat.Down(BlinkBeat.NewestLow));
 
     private TimelineContent? _content;
     private PanelPalette? _palette;
     private double _width;
     private int _blinking = -1;
     private int _laidOut;
+    private double _meterHeight = MeterHeight;
+    private bool _slim;
 
     public TimelineView()
     {
         IsTabStop = false;
-        var rows = new Grid { RowSpacing = 4 };
+        var rows = new Grid();
         foreach (var (row, index) in new[] { _scale, _meter, _line }.Select((row, index) => (row, index)))
         {
             rows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -75,27 +82,51 @@ public sealed class TimelineView : UserControl
             _meter.Children.Add(_blocks[i]);
         }
 
-        // The blink: down to 35% and back in 1.2 seconds, easing in and out both ways.
-        _blinkFrames.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = TimeSpan.Zero, Value = 1 });
-        foreach (var (milliseconds, value) in new[] { (BlinkMilliseconds / 2, 0.35), (BlinkMilliseconds, 1.0) })
-        {
-            _blinkFrames.KeyFrames.Add(new SplineDoubleKeyFrame
-            {
-                KeyTime = TimeSpan.FromMilliseconds(milliseconds),
-                Value = value,
-                KeySpline = new KeySpline { ControlPoint1 = new Point(0.42, 0), ControlPoint2 = new Point(0.58, 1) },
-            });
-        }
-
-        Storyboard.SetTargetProperty(_blinkFrames, "Opacity");
-        _blink.Children.Add(_blinkFrames);
-
         Content = rows;
         SizeChanged += (_, e) =>
         {
             _width = e.NewSize.Width;
             Draw(everything: true);
         };
+    }
+
+    /// <summary>
+    /// Gets or sets whether the timeline is the slim one of the dashboard's panel: blocks 32 px high
+    /// in place of 52, and the row for the shift line only as high as its marks.
+    /// </summary>
+    public bool Slim
+    {
+        get => _slim;
+        set
+        {
+            if (value == _slim)
+            {
+                return;
+            }
+
+            _slim = value;
+            _meterHeight = value ? SlimMeterHeight : MeterHeight;
+            _meter.Height = _meterHeight;
+            _line.Height = value ? SlimShiftLineHeight : ShiftLineHeight;
+            foreach (var block in _blocks)
+            {
+                block.Height = _meterHeight;
+            }
+
+            // A break's stripes are as long as the block is high.
+            Array.Clear(_stripeWidths);
+            Draw(everything: true);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets whether there is a row under the bar for the shift line. The day's timeline has
+    /// one; the workday's has nothing to draw there.
+    /// </summary>
+    public bool HasShiftLine
+    {
+        get => _line.Visibility == Visibility.Visible;
+        set => _line.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Gets what the bar measures, for a screen reader: <c>Day progress</c> or <c>Workday progress</c>.</summary>
@@ -258,7 +289,7 @@ public sealed class TimelineView : UserControl
         if (_stripeWidths[index] != size)
         {
             _stripeWidths[index] = size;
-            lines.Data = StripeShapes.Diagonal(width, MeterHeight, style.Width);
+            lines.Data = StripeShapes.Diagonal(width, _meterHeight, style.Width);
         }
 
         lines.Stroke = style.Stripe;
@@ -305,19 +336,12 @@ public sealed class TimelineView : UserControl
         }
 
         _blink.Stop();
-        if (_blinking >= 0)
-        {
-            _blocks[_blinking].Opacity = 1;
-        }
-
         _blinking = index;
 
         // With animations turned off in Windows the block stays lit.
-        if (index >= 0 && UserSettings.AnimationsEnabled)
+        if (index >= 0 && BlinkBeat.Allowed)
         {
-            Storyboard.SetTarget(_blinkFrames, _blocks[index]);
-            _blink.Begin();
-            _blink.Seek(TimeSpan.FromMilliseconds(((phase % BlinkMilliseconds) + BlinkMilliseconds) % BlinkMilliseconds));
+            _blink.Start(_blocks[index], ((phase % BlinkBeat.Milliseconds) + BlinkBeat.Milliseconds) % BlinkBeat.Milliseconds);
         }
     }
 

@@ -49,6 +49,7 @@ public sealed class StepGraph : UserControl
     private double _max = 100;
     private Func<double, string> _formatLabel = ChartScale.CompactNumber;
     private (double Width, double Height, int Every) _dotted;
+    private (double Height, double FontSize, double Gutter, Brush? Brush, string Texts) _labelsShown;
 
     public StepGraph()
     {
@@ -182,11 +183,11 @@ public sealed class StepGraph : UserControl
         if (_dotted != (width, height, every))
         {
             _dotted = (width, height, every);
-            _dots.Data = GraphShapes.Of(StepGraphLayout.DottedRows(width, height, every));
+            GraphShapes.Draw(_dots, StepGraphLayout.DottedRows(width, height, every));
         }
 
         _dots.Fill = DotBrush;
-        _mark.Data = GraphShapes.Of(StepGraphLayout.LevelLine(Mark, width, height));
+        GraphShapes.Draw(_mark, StepGraphLayout.LevelLine(Mark, width, height));
         _mark.Fill = MarkBrush;
 
         var strokes = _strokes ?? new[] { Stroke, SecondStroke };
@@ -232,10 +233,24 @@ public sealed class StepGraph : UserControl
             _labels.Children.Add(label);
         }
 
+        // The scale is asked for with every sample and seldom changes.
+        var texts = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            texts[i] = _formatLabel(_max * (1 - ((double)i / (count - 1))));
+        }
+
+        var shown = (height, LabelFontSize, GutterWidth, LabelBrush, string.Join('\n', texts));
+        if (shown == _labelsShown)
+        {
+            return;
+        }
+
+        _labelsShown = shown;
         for (var i = 0; i < count; i++)
         {
             var label = _labelTexts[i];
-            label.Text = _formatLabel(_max * (1 - ((double)i / (count - 1))));
+            label.Text = texts[i];
             label.FontSize = LabelFontSize;
             label.Foreground = LabelBrush;
             label.Width = GutterWidth;
@@ -272,8 +287,8 @@ public sealed class StepGraph : UserControl
 
         public void Draw(StepTrace trace, Brush? stroke)
         {
-            _scan.Data = GraphShapes.Of(trace.Scan);
-            _line.Data = GraphShapes.Of(trace.Line);
+            GraphShapes.Draw(_scan, trace.Scan);
+            GraphShapes.Draw(_line, trace.Line);
             _scan.Fill = _line.Fill = _now.Fill = stroke;
             GraphShapes.Place(_now, trace.Now);
             _blink.On = trace.Now is not null;

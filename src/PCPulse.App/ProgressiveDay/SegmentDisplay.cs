@@ -1,10 +1,11 @@
+using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using PCPulse.Charts;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
-using Windows.Foundation;
 
 namespace PCPulse.ProgressiveDay;
 
@@ -34,6 +35,9 @@ public sealed class SegmentDisplay : UserControl
     private readonly Path _lit = new();
     private readonly List<Rectangle> _dots = [];
     private SevenSegmentLayout? _layout;
+    private string[] _outlines = [];
+    private string? _litShown;
+    private string? _unlitShown;
 
     public SegmentDisplay()
     {
@@ -83,6 +87,8 @@ public sealed class SegmentDisplay : UserControl
     private void LayOut()
     {
         _layout = SevenSegmentLayout.Create(Slots ?? string.Empty, DigitHeight);
+        _outlines = [.. _layout.Segments.Select(static segment => Outline(segment.Points))];
+        _litShown = _unlitShown = null;
         Width = _layout.Width;
         Height = _layout.Height;
 
@@ -120,25 +126,42 @@ public sealed class SegmentDisplay : UserControl
             return;
         }
 
+        // Each segment's outline is kept as path data, and the lit and the unlit ones are each
+        // handed over as one geometry, when they have changed.
         var text = Text ?? string.Empty;
-        var lit = new PathGeometry();
-        var unlit = new PathGeometry();
-        foreach (var segment in _layout.Segments)
+        var lit = new StringBuilder();
+        var unlit = new StringBuilder();
+        for (var i = 0; i < _layout.Segments.Count; i++)
         {
+            var segment = _layout.Segments[i];
             var on = segment.Digit < text.Length && SevenSegmentLayout.LitSegments(text[segment.Digit]).Contains(segment.Name);
-            var outline = new PolyLineSegment();
-            foreach (var point in segment.Points.Skip(1))
-            {
-                outline.Points.Add(new Point(point.X, point.Y));
-            }
-
-            var figure = new PathFigure { StartPoint = new Point(segment.Points[0].X, segment.Points[0].Y), IsClosed = true, IsFilled = true };
-            figure.Segments.Add(outline);
-            (on ? lit : unlit).Figures.Add(figure);
+            (on ? lit : unlit).Append(_outlines[i]);
         }
 
-        _lit.Data = lit;
-        _unlit.Data = unlit;
+        if (lit.ToString() is var litData && litData != _litShown)
+        {
+            _litShown = litData;
+            _lit.Data = GraphShapes.Geometry(litData);
+        }
+
+        if (unlit.ToString() is var unlitData && unlitData != _unlitShown)
+        {
+            _unlitShown = unlitData;
+            _unlit.Data = GraphShapes.Geometry(unlitData);
+        }
+    }
+
+    // A segment's outline as path data: from its first corner round the others and back.
+    private static string Outline(IReadOnlyList<SegmentPoint> points)
+    {
+        var text = new StringBuilder();
+        for (var i = 0; i < points.Count; i++)
+        {
+            PathText.Number(text.Append(i == 0 ? 'M' : i == 1 ? 'L' : ' '), points[i].X);
+            PathText.Number(text.Append(','), points[i].Y);
+        }
+
+        return text.Append('z').ToString();
     }
 
     private void Colour()

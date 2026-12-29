@@ -18,7 +18,8 @@
                 <RowDefinition Height="41.6" />
                 <RowDefinition Height="80" />
                 <RowDefinition Height="10" />
-                <RowDefinition Height="138" />
+                <!-- The graph takes what the card has left: more while the panel above shows the workday. -->
+                <RowDefinition Height="*" MinHeight="138" />
                 <RowDefinition Height="4" />
                 <RowDefinition Height="32" />
             </Grid.RowDefinitions>

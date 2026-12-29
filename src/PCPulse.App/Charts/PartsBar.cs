@@ -62,7 +62,7 @@ public sealed class PartsBar : UserControl
         }
 
         var shapes = StepGraphLayout.PartsBar(width, _amounts, _total);
-        _unlit.Data = GraphShapes.Of(shapes.Unlit);
+        GraphShapes.Draw(_unlit, shapes.Unlit);
         _unlit.Fill = UnlitBrush;
 
         while (_parts.Count < shapes.Parts.Count)
@@ -79,7 +79,7 @@ public sealed class PartsBar : UserControl
         {
             var part = i < shapes.Parts.Count ? shapes.Parts[i] : BarPart.None;
             var brush = i < _brushes.Count ? _brushes[i] : null;
-            _parts[i].Dim.Data = GraphShapes.Of(part.Dim);
+            GraphShapes.Draw(_parts[i].Dim, part.Dim);
             _parts[i].Dim.Fill = _parts[i].Line.Fill = brush;
             GraphShapes.Place(_parts[i].Line, part.Line);
         }

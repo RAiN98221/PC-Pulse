@@ -13,6 +13,7 @@ public sealed class Tray : IDisposable
     private readonly RelayCommand _settings;
     private readonly RelayCommand _toggleFullScreen;
     private readonly RelayCommand _quit;
+    private string? _toolTip;
 
     public Tray(Action open, Action settings, Action toggleFullScreen, Action quit, bool fullScreen)
     {
@@ -58,7 +59,23 @@ public sealed class Tray : IDisposable
     public void SetToolTip(string text)
     {
         // The notification area cuts tooltips off at 127 characters.
-        _icon.ToolTipText = text.Length > 127 ? text[..127] : text;
+        var shown = text.Length > 127 ? text[..127] : text;
+        if (shown == _toolTip)
+        {
+            return;
+        }
+
+        try
+        {
+            _icon.ToolTipText = shown;
+            _toolTip = shown;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException)
+        {
+            // There is no notification area while Windows Explorer restarts. The icon comes
+            // back with it, and the next reading sets the text again.
+            _toolTip = null;
+        }
     }
 
     /// <summary>Shows a notification from the icon; for an alarm that rings.</summary>

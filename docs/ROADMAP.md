@@ -161,6 +161,26 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   blue, with the other's kind, letters and reading at the top right and both
   averages under the graphs. With more than two disks it is the first other one;
   the rest are on the Disk page.
+- **2026-12-29, a lighter dashboard.** PC Pulse itself used about 47% of one
+  processor with the overview showing; it now uses about 11% (CPU page 35% to 8%,
+  Progressive Day page 43% to 6%, settings 18% to 3%). Most of it was the fades:
+  an animation that never ends has WinUI draw the whole window again for every
+  frame of the display, so the blinking squares, the hot rows, a card's warning
+  tint, the current block and the clock's backlight now take their opacity from
+  one timer, 12 steps a second, that stops while the window is hidden. The rest
+  was drawing: the seven-segment digits and the graphs were handed to XAML as one
+  object for every segment, rectangle and point; each is now one geometry read
+  from text, and only when it has changed. Nothing under the settings is redrawn.
+- **2026-12-29, Explorer restarting.** PC Pulse stopped whenever Windows Explorer
+  restarted: the tray icon's text is set with every sample, and that fails while
+  there is no notification area. It is now left for the next sample, and the text
+  is only set when it changes.
+- **2026-12-29, a slimmer time scale.** On the dashboard the timeline's blocks
+  are 32 px high in place of 52, and the row under them is there only for the
+  day's shift line, so the panel no longer keeps an empty band under the
+  workday's blocks. The panel is 236 px high with the workday and 258 px with
+  the day (it was 280 px), and the cards' graphs take the room it gives up. The
+  Progressive Day page keeps its 52 px blocks.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

@@ -9,25 +9,6 @@
     IsTabStop="False">
 
     <Grid>
-        <Grid.Resources>
-            <!-- The blink: 1.2 seconds, in and out. -->
-            <Storyboard x:Name="Blink" RepeatBehavior="Forever">
-                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Alert" Storyboard.TargetProperty="Opacity">
-                    <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0" />
-                    <EasingDoubleKeyFrame KeyTime="0:0:0.6" Value="1">
-                        <EasingDoubleKeyFrame.EasingFunction>
-                            <SineEase EasingMode="EaseInOut" />
-                        </EasingDoubleKeyFrame.EasingFunction>
-                    </EasingDoubleKeyFrame>
-                    <EasingDoubleKeyFrame KeyTime="0:0:1.2" Value="0">
-                        <EasingDoubleKeyFrame.EasingFunction>
-                            <SineEase EasingMode="EaseInOut" />
-                        </EasingDoubleKeyFrame.EasingFunction>
-                    </EasingDoubleKeyFrame>
-                </DoubleAnimationUsingKeyFrames>
-            </Storyboard>
-        </Grid.Resources>
-
         <Border Background="{ThemeResource PulseCardBackgroundBrush}"
                 BorderBrush="{ThemeResource PulseCardStrokeBrush}"
                 BorderThickness="2" BackgroundSizing="OuterBorderEdge" CornerRadius="20.8" />
