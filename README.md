@@ -48,7 +48,12 @@ graphics adapter and its memory; the disk's model, kind and size; the network
 adapter, its kind and link speed. A card's background blinks red (its edge stays as it is) while its
 reading has averaged 85% or more over the last five seconds, so a load that
 stays high sets it off and a half-second spike doesn't. The Disk card shows the disk Windows is on and the
-Network card all adapters together, unless the settings choose another.
+Network card all adapters together, unless the settings choose another. On a PC
+with a second disk the card is titled Disks and has two graphs of half the
+height, like the Network card: its own disk above, its letter before its model
+beside the reading in the graph's colour (`C: · NVME 512GB`), and the other below, named by its kind
+and drive letters at the top right (`HDD (D: E:) 12%`), with the minute's
+average of each under the graphs; either disk staying busy makes the card blink.
 Temperatures are read without administrator rights where Windows allows it:
 NVIDIA GPUs and NVMe drives. They show on the Temperatures card, each on a
 bar that runs from 20 °C to its device's limit, with those two numbers at its
@@ -197,7 +202,9 @@ Escape or a mouse's Back button returns to the dashboard. They follow the
 settings page of the Progressive Day extension:
 
 - **Schedule**: the workdays, the shift's start and end, an optional break, and
-  whether Workday mode shows the whole day after the shift and on days off. A
+  whether Workday mode shows the whole day outside work hours (before and after
+  the shift and on days off; the timeline moves over to the shift by itself when
+  it begins, and back to the day when it ends). A
   preview draws the day as the dashboard's timeline will. **Save schedule**
   saves it; hours that can't be (no workdays, a break outside the shift) are
   refused with the reason.
@@ -283,7 +290,7 @@ The file can also be edited by hand, with PC Pulse closed (Quit in the tray menu
   "clock": {
     "mode": "Workday",            // or "Day"
     "hour12": true,               // false for a 24-hour clock
-    "autoDay": false,             // true: Workday shows the whole day after the shift and on days off
+    "autoDay": false,             // true: Workday shows the whole day outside work hours (before and after the shift, days off)
     "schedule": {
       "days": [1, 2, 3, 4, 5],    // 0 is Sunday
       "start": "09:00",

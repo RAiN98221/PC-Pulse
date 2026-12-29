@@ -8,7 +8,7 @@ namespace PCPulse.ProgressiveDay;
 /// What the Progressive Day panel shows at one moment, worked out as the extension's popup
 /// does: the percent or the state of the shift, the clock, and what the timeline covers.
 /// </summary>
-/// <param name="IsDay">Whether the day is showing: Day mode, or Workday mode after the shift with "show the day after work" on.</param>
+/// <param name="IsDay">Whether the day is showing: Day mode, or Workday mode outside work hours with "show the day outside work hours" on.</param>
 /// <param name="ShowPercent">Whether there is a percent to show; otherwise <paramref name="State"/> says why not.</param>
 /// <param name="Percent">The whole percent of the day or the shift.</param>
 /// <param name="PercentDigits">The percent on three digits, with spaces for the ones that stay dark.</param>
@@ -60,7 +60,7 @@ public sealed record PanelContent(
     public static PanelContent From(ProgressClock clock, long now, ClockSettings settings, bool peekWorkday = false)
     {
         var schedule = settings.EffectiveSchedule;
-        var autoDay = peekWorkday ? null : clock.AutoDayReason(now, settings.Mode, schedule, settings.AutoDay);
+        var autoDay = peekWorkday ? null : clock.AutoDayReason(now, settings.Mode, schedule, settings.AutoDay, beforeWork: true);
         var day = settings.Mode != ClockMode.Workday || autoDay is not null;
         var today = clock.DayProgress(now);
         var work = day ? null : clock.WorkdayProgress(now, schedule);
@@ -117,12 +117,12 @@ public sealed record PanelContent(
 
     /// <summary>
     /// What pressing Day or Workday leads to. Ordinarily the mode is set. While the day is
-    /// showing after work, the mode stays Workday: Workday looks at the finished shift for now,
+    /// showing outside work hours, the mode stays Workday: Workday looks at the shift for now,
     /// and Day goes back to the day.
     /// </summary>
     /// <returns>The settings to keep, and whether the finished shift is being looked at.</returns>
     public static (ClockSettings Settings, bool PeekWorkday) Choose(ProgressClock clock, long now, ClockSettings settings, ClockMode mode) =>
-        clock.AutoDayReason(now, settings.Mode, settings.EffectiveSchedule, settings.AutoDay) is not null
+        clock.AutoDayReason(now, settings.Mode, settings.EffectiveSchedule, settings.AutoDay, beforeWork: true) is not null
             ? (settings, mode == ClockMode.Workday)
             : (settings.Mode == mode ? settings : settings with { Mode = mode }, false);
 

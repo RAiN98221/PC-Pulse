@@ -27,6 +27,12 @@ public sealed record CardContent(
     public DeviceSpec Spec { get; init; } = DeviceSpec.None;
 
     /// <summary>
+    /// Gets whether <see cref="Spec"/> is the first series' device only, as on a card for two
+    /// disks; its name is written in that series' colour then, as the second's is in its own.
+    /// </summary>
+    public bool SpecIsOfFirstSeries { get; init; }
+
+    /// <summary>
     /// Gets whether <see cref="Detail"/> is a name, such as a graphics adapter's, and not a
     /// reading: a name is shown as it is written, figures included.
     /// </summary>
@@ -76,6 +82,39 @@ public sealed record CardContent(
             CardText.PercentStats(history),
             level,
             CardText.PercentDescription(name, percent, level));
+    }
+
+    /// <summary>
+    /// A card for two percentages of the same kind, such as the active time of two disks: the
+    /// first is the reading and the upper graph, the second the detail and the lower graph,
+    /// both from 0 to 100. The card blinks while either has been high for the last few seconds.
+    /// </summary>
+    /// <param name="shortName">A few letters for the first in the statistics, such as <c>C:</c>.</param>
+    /// <param name="secondName">What the second is, written before its reading, such as <c>Disk 0 (D: E:)</c>.</param>
+    /// <param name="secondShortName">A few letters for the second in the statistics, such as <c>D:</c>.</param>
+    public static CardContent Percents(
+        string name,
+        string shortName,
+        double percent,
+        IReadOnlyList<float> history,
+        string secondName,
+        string secondShortName,
+        double secondPercent,
+        IReadOnlyList<float> secondHistory)
+    {
+        var level = (UsageLevel)Math.Max((int)UsageLevels.ForLastSeconds(history), (int)UsageLevels.ForLastSeconds(secondHistory));
+        return new CardContent(
+            CardText.Percent(percent),
+            secondName + " " + CardText.Percent(secondPercent),
+            new[] { history, secondHistory },
+            ChartScale.Percent,
+            LastMinute,
+            $"Avg {shortName} {CardText.Percent(Average(history))} · {secondShortName} {CardText.Percent(Average(secondHistory))}",
+            level,
+            CardText.PercentDescription(name, percent, UsageLevel.Normal) + ", " + CardText.PercentDescription(secondName, secondPercent, level))
+        {
+            SecondAxis = ChartScale.Percent,
+        };
     }
 
     /// <summary>
@@ -168,6 +207,22 @@ public sealed record CardContent(
         }
 
         return peak;
+    }
+
+    private static double Average(IReadOnlyList<float> samples)
+    {
+        double sum = 0;
+        var count = 0;
+        foreach (var sample in samples)
+        {
+            if (float.IsFinite(sample))
+            {
+                sum += sample;
+                count++;
+            }
+        }
+
+        return count > 0 ? sum / count : 0;
     }
 
     private static float[] Scale(IReadOnlyList<float> samples, float divisor)

@@ -132,6 +132,27 @@ public class CardContentTests
     private static float[] Held(float percent) => Enumerable.Repeat(percent, UsageLevels.HeldSamples).ToArray();
 
     [TestMethod]
+    public void ACardForTwoDisksShowsBothOnTheirOwnGraphs()
+    {
+        var card = CardContent.Percents("Disk 1 (C:) active time", "C:", 3.4, new float[] { 2, 4, 3 }, "Disk 0 (D: E:)", "D:", 41.6, new float[] { 20, 60, 40 });
+
+        Assert.AreEqual("3%", card.Reading);
+        Assert.AreEqual("Disk 0 (D: E:) 42%", card.Detail);
+        Assert.AreEqual("Avg C: 3% · D: 40%", card.Stats);
+        Assert.AreEqual(2, card.Series.Count);
+        Assert.AreEqual(PCPulse.Charts.ChartScale.Percent, card.Axis);
+        Assert.AreEqual(PCPulse.Charts.ChartScale.Percent, card.SecondAxis);
+        Assert.AreEqual(string.Empty, card.AxisUnit);
+        Assert.AreEqual("Disk 1 (C:) active time 3 percent, Disk 0 (D: E:) 42 percent", card.Description);
+        Assert.AreEqual(UsageLevel.Normal, card.Level);
+
+        // Either disk staying busy makes the card blink.
+        var busy = CardContent.Percents("Disk 1 (C:) active time", "C:", 3, Held(3), "Disk 0 (D: E:)", "D:", 100, Held(100));
+        Assert.AreEqual(UsageLevel.Attention, busy.Level);
+        Assert.IsTrue(busy.Description.EndsWith(", high", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void ARateCardShowsEachDirectionOnItsOwnScale()
     {
         // 26 500 B/s received is 212 Kbps; 7 425 B/s sent is 59.4 Kbps. The second before

@@ -13,15 +13,7 @@ public sealed partial class MetricCard : UserControl
     public static readonly DependencyProperty SpanProperty = Register(nameof(Span), "Last 60 s");
     public static readonly DependencyProperty StrokeProperty = Register<Brush?>(nameof(Stroke), null);
 
-    // The second series' reading is the detail at the top right, which takes the series' colour.
-    public static readonly DependencyProperty SecondStrokeProperty =
-        DependencyProperty.Register(nameof(SecondStroke), typeof(Brush), typeof(MetricCard), new PropertyMetadata(null, static (card, e) =>
-        {
-            if (e.NewValue is Brush brush)
-            {
-                ((MetricCard)card).Detail.Ink = brush;
-            }
-        }));
+    public static readonly DependencyProperty SecondStrokeProperty = Register<Brush?>(nameof(SecondStroke), null);
 
     public static readonly DependencyProperty ReadingGapProperty =
         DependencyProperty.Register(nameof(ReadingGap), typeof(double), typeof(MetricCard), new PropertyMetadata(20.8, static (card, e) => ((MetricCard)card).ReadingRow.ColumnSpacing = (double)e.NewValue));
@@ -102,10 +94,15 @@ public sealed partial class MetricCard : UserControl
         Reading.Text = content.HasReading ? reading : "%";
         ReadingArrow.Visibility = readingArrow && content.HasReading ? Visibility.Visible : Visibility.Collapsed;
 
-        // The detail is a reading too, unless it is the device's name.
+        // The detail is a reading too, unless it is the device's name. With two series it is
+        // the second one's reading, and has that series' colour.
         var (detailArrow, detail) = Arrow(content.Detail);
-        Detail.ShowDigits = Detail.AllCaps = !content.DetailIsName;
-        Detail.Text = detail;
+        var second = content.Series.Count > 1 && SecondStroke is not null;
+        var shown = second ? SecondDetail : Detail;
+        shown.ShowDigits = shown.AllCaps = !content.DetailIsName;
+        shown.Text = detail;
+        Detail.Visibility = second ? Visibility.Collapsed : Visibility.Visible;
+        SecondDetail.Visibility = second ? Visibility.Visible : Visibility.Collapsed;
         DetailArrow.Visibility = detailArrow ? Visibility.Visible : Visibility.Collapsed;
 
         Span = content.Span;
@@ -113,6 +110,17 @@ public sealed partial class MetricCard : UserControl
         ShowGraphs(content);
         Card.Level = content.Level;
         SpecName.Text = content.Spec.Name;
+
+        // Set at every sample, so that it follows the theme; cleared, the name has its style's colour.
+        if (content.SpecIsOfFirstSeries && Stroke is { } stroke)
+        {
+            SpecName.Foreground = stroke;
+        }
+        else
+        {
+            SpecName.ClearValue(TextBlock.ForegroundProperty);
+        }
+
         SpecDetail.Text = ReadoutText.Caps(content.Spec.Detail);
         Card.Description = content.Spec.Name.Length > 0 ? content.Description + ", " + content.Spec.Name : content.Description;
     }

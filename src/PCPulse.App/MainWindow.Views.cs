@@ -493,6 +493,23 @@ public sealed partial class MainWindow
     private int WindowsDiskNumber() =>
         _monitor.Disk is { Count: > 0 } disks && DiskVolumes.TryGetDiskNumber(disks.GetInstanceName(CardDiskIndex(disks)), out var number) ? number : -1;
 
+    // A disk in a few letters: its first drive letter, or without one its name.
+    private static string ShortDiskName(string instance) =>
+        DiskVolumes.GetDriveLetters(instance) is { Count: > 0 } letters ? letters[0] : DiskVolumes.GetDisplayName(instance);
+
+    // The card's other disk by its kind and letters, such as "HDD (D: E:)", so that it reads apart
+    // from the card's own; by its name until its kind is known, or if it has no letters.
+    private string OtherDiskName(string instance)
+    {
+        var letters = DiskVolumes.GetDriveLetters(instance);
+        return letters.Count > 0
+            && DiskVolumes.TryGetDiskNumber(instance, out var number)
+            && _diskDevices.TryGet(number, out var device)
+            && device.IsSolidState is { } solid
+                ? $"{(solid ? "SSD" : "HDD")} ({string.Join(' ', letters)})"
+                : DiskVolumes.GetDisplayName(instance);
+    }
+
     private void UpdateOverview(IReadOnlyList<TemperatureSensor> sensors)
     {
         if (_monitor.Cpu is { } cpu)
@@ -540,9 +557,26 @@ public sealed partial class MainWindow
 
                 // What kind of disk it is comes from the device, which is asked on a background thread.
                 var spec = windowsDisk >= 0 && _diskDevices.TryGet(windowsDisk, out var device) ? DeviceSpec.Disk(device) : DeviceSpec.None;
-                DiskCard.Title = name;
-                DiskCard.Show(CardContent.Percent(name + " active time", disks.GetUsage(disk).ActiveTime * 100, "Active time", disks.GetHistory(disk).ActiveTime.Snapshot())
-                    with { Spec = spec });
+                // A PC with another disk shows that one's activity too, under the card's own. The
+                // card is about both then, so its title names neither, and the first disk's
+                // letter stands before its model, beside its reading.
+                var other = disks.Count > 1 ? (disk == 0 ? 1 : 0) : -1;
+                DiskCard.Title = other < 0 ? name : "Disks";
+                if (other >= 0)
+                {
+                    var letter = ShortDiskName(instance);
+                    spec = spec with { Name = spec.Name.Length > 0 ? letter + " · " + spec.Name : letter };
+                }
+
+                var active = disks.GetUsage(disk).ActiveTime * 100;
+                var history = disks.GetHistory(disk).ActiveTime.Snapshot();
+                var content = other < 0
+                    ? CardContent.Percent(name + " active time", active, "Active time", history)
+                    : CardContent.Percents(
+                        name + " active time", ShortDiskName(instance), active, history,
+                        OtherDiskName(disks.GetInstanceName(other)), ShortDiskName(disks.GetInstanceName(other)),
+                        disks.GetUsage(other).ActiveTime * 100, disks.GetHistory(other).ActiveTime.Snapshot());
+                DiskCard.Show(content with { Spec = spec, SpecIsOfFirstSeries = other >= 0 });
             }
             else
             {

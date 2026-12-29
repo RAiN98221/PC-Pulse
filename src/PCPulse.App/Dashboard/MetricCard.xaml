@@ -36,7 +36,7 @@
                            Style="{StaticResource PulseCapsTextStyle}" FontSize="28" CharacterSpacing="40" Margin="0,0,0,6" />
 
                 <!-- The detail stands on a line 30 below the top of the row, digits and text alike.
-                     On a card with two series it is the second one's reading, behind an arrow. -->
+                     On a card with two series it is the second one's reading, in its colour. -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Viewbox x:Name="DetailArrow" Width="24" Height="24" Margin="0,0,6,0" VerticalAlignment="Center"
                              Visibility="Collapsed">
@@ -47,6 +47,10 @@
                     <local:Readout x:Name="Detail" VerticalAlignment="Bottom" Margin="0,0,0,11.6"
                                    AllCaps="True" DigitHeight="22" UnitSize="22" TextSize="26"
                                    Ink="{ThemeResource PulseTextSecondaryBrush}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    <local:Readout x:Name="SecondDetail" VerticalAlignment="Bottom" Margin="0,0,0,11.6" Visibility="Collapsed"
+                                   AllCaps="True" DigitHeight="22" UnitSize="22" TextSize="26"
+                                   Ink="{x:Bind SecondStroke, Mode=OneWay}"
                                    AutomationProperties.AccessibilityView="Raw" />
                 </StackPanel>
             </Grid>

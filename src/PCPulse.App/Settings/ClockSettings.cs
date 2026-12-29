@@ -27,7 +27,10 @@ public sealed record ClockSettings
     /// </summary>
     public bool AlarmWindow { get; init; } = true;
 
-    /// <summary>Gets whether Workday mode shows the whole day once the shift is over and on days off.</summary>
+    /// <summary>
+    /// Gets whether Workday mode shows the whole day whenever it is not work hours: before the
+    /// shift, once it is over, and on days off. The shift takes over by itself when it begins.
+    /// </summary>
     public bool AutoDay { get; init; }
 
     /// <summary>Gets the clocks for other time zones, shown beside the local time; at most four.</summary>

@@ -268,6 +268,15 @@ public class ProgressClockTests
         Assert.AreEqual("Shift done", ProgressClock.AutoDayTag(WorkdayState.Finished));
         Assert.AreEqual("Day off", ProgressClock.AutoDayTag(WorkdayState.Off));
 
+        // Before the shift the extension keeps the shift; PC Pulse's dashboard asks for the day then too.
+        var early = At(2026, 6, 17, 7, 0);
+        Assert.IsNull(NewYork.AutoDayReason(early, ClockMode.Workday, Office, autoDay: true));
+        Assert.AreEqual(WorkdayState.Before, NewYork.AutoDayReason(early, ClockMode.Workday, Office, autoDay: true, beforeWork: true));
+        Assert.IsNull(NewYork.AutoDayReason(early, ClockMode.Workday, Office, autoDay: false, beforeWork: true));
+        Assert.IsNull(NewYork.AutoDayReason(working, ClockMode.Workday, Office, autoDay: true, beforeWork: true));
+        Assert.AreEqual("Before work", ProgressClock.AutoDayTag(WorkdayState.Before));
+        Assert.AreEqual(29, NewYork.ProgressPercent(early, ClockMode.Workday, Office, autoDay: true, beforeWork: true));
+
         // The percent is the shift's, or the day's while the day is showing: 21:00 is 87.5% of the day.
         Assert.AreEqual(100, NewYork.ProgressPercent(evening, ClockMode.Workday, Office));
         Assert.AreEqual(88, NewYork.ProgressPercent(evening, ClockMode.Workday, Office, autoDay: true));

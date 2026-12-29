@@ -143,10 +143,10 @@
                                 </local:SettingRow>
                             </Grid>
 
-                            <local:SettingRow Glyph="&#xE706;" Label="Show the day after work"
-                                              Hint="After your shift and on days off, Workday mode shows today instead. Saved right away.">
+                            <local:SettingRow Glyph="&#xE706;" Label="Show the day outside work hours"
+                                              Hint="Before and after your shift and on days off, Workday mode shows today, and moves over to your shift when it begins. Saved right away.">
                                 <ToggleButton x:Name="AutoDaySwitch" Style="{StaticResource SettingsSwitchStyle}"
-                                              AutomationProperties.Name="Show the day after work" Click="OnAutoDaySwitched" />
+                                              AutomationProperties.Name="Show the day outside work hours" Click="OnAutoDaySwitched" />
                             </local:SettingRow>
 
                             <!-- What the day looks like with these hours, drawn as the Progressive Day timeline. -->

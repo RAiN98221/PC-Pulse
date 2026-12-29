@@ -150,6 +150,17 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   letter of their unit (`800K`, `2.4M`), since it changes with the traffic, and
   the peaks under the graphs are written with their units. The Network
   page's large graph still draws both on one scale.
+- **2026-12-29, the day outside work hours.** "Show the day after work" is now
+  "Show the day outside work hours": with it on, Workday mode also shows the day
+  before the shift begins (tagged Before work), which the extension does not. When
+  the shift begins or ends the timeline moves over to its new range by itself, with
+  the same zoom as a press of Day or Workday.
+- **2026-12-29, the other disk on the Disk card.** A PC with a second disk shows
+  that one's active time too: the card is titled Disks, and its graph is two halves, as on the Network
+  card, the card's own disk above in its colour and the other below in light
+  blue, with the other's kind, letters and reading at the top right and both
+  averages under the graphs. With more than two disks it is the first other one;
+  the rest are on the Disk page.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

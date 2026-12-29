@@ -42,7 +42,8 @@
                     <dashboard:MetricCard x:Name="GpuCard" Grid.Column="2" Glyph="&#xE7F4;" Title="GPU"
                                           Stroke="{ThemeResource PulseChartGpuBrush}" />
                     <dashboard:MetricCard x:Name="DiskCard" Grid.Row="1" Glyph="&#xEDA2;" Title="Disk"
-                                          Stroke="{ThemeResource PulseChartDiskBrush}" />
+                                          Stroke="{ThemeResource PulseChartDiskBrush}"
+                                          SecondStroke="{ThemeResource PulseChartLightBlueBrush}" />
                     <dashboard:MetricCard x:Name="NetworkCard" ReadingGap="12" Grid.Row="1" Grid.Column="1" Glyph="&#xE839;" Title="Network"
                                           Stroke="{ThemeResource PulseChartReceiveBrush}"
                                           SecondStroke="{ThemeResource PulseChartSendBrush}" />

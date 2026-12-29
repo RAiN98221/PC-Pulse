@@ -119,9 +119,10 @@ public class PanelContentTests
     }
 
     [TestMethod]
+    [DataRow(7, 17, "Before work")]
     [DataRow(18, 17, "Shift done")]
     [DataRow(10, 20, "Day off")]
-    public void AfterWorkTheDayCanTakeOver(int hour, int day, string tag)
+    public void OutsideWorkHoursTheDayCanTakeOver(int hour, int day, string tag)
     {
         var settings = new ClockSettings { Mode = ClockMode.Workday, AutoDay = true };
         var panel = PanelContent.From(Clock, At(hour, day: day), settings);

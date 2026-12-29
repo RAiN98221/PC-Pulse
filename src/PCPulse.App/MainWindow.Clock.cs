@@ -18,8 +18,11 @@ public sealed partial class MainWindow
     private ProgressClock _progressClock = new(TimeZoneInfo.Local);
     private long _clockOffset;
 
-    // Whether Workday was pressed to look at the finished shift while the day shows after work.
+    // Whether Workday was pressed to look at the shift while the day shows outside work hours.
     private bool _peekWorkday;
+
+    // Whether the overview's timeline last showed the day, and when that was.
+    private (bool IsDay, long At)? _shownScale;
 
     // When the alarm that is ringing was set for; it rings until it is dismissed or another takes its place.
     private long? _ringing;
@@ -125,7 +128,7 @@ public sealed partial class MainWindow
         var clock = _settings.Clock;
         AlarmRang?.Invoke(this, new AlarmNotice(
             AlarmContent.From(_progressClock, time, clock.Hour12),
-            _progressClock.Summary(ClockNow, clock.Mode, clock.EffectiveSchedule, clock.Hour12, clock.AutoDay)));
+            _progressClock.Summary(ClockNow, clock.Mode, clock.EffectiveSchedule, clock.Hour12, clock.AutoDay, beforeWork: true)));
     }
 
     /// <summary>Stops the ringing alarm's banner. Its sound has played by then.</summary>
@@ -157,14 +160,21 @@ public sealed partial class MainWindow
             return;
         }
 
-        // Looking at the finished shift ends when the next shift begins and the day no longer takes over.
-        if (_peekWorkday && _progressClock.AutoDayReason(now, settings.Mode, settings.EffectiveSchedule, settings.AutoDay) is null)
+        // Looking at the shift ends when a shift begins and the day no longer takes over.
+        if (_peekWorkday && _progressClock.AutoDayReason(now, settings.Mode, settings.EffectiveSchedule, settings.AutoDay, beforeWork: true) is null)
         {
             _peekWorkday = false;
         }
 
+        // When the timeline changes between the day and the shift by itself, as work begins or
+        // ends, it moves over as it does for a press of Day or Workday. Only from one second
+        // to the next: not after the dashboard was hidden or another view was open.
+        var content = PanelContent.From(_progressClock, now, settings, _peekWorkday);
+        var turned = _shownScale is { } shown && shown.IsDay != content.IsDay && Math.Abs(now - shown.At) < 3000;
+        _shownScale = (content.IsDay, now);
+
         var alarm = _ringing is { } rang ? AlarmContent.From(_progressClock, rang, settings.Hour12) : null;
-        ProgressDay.Show(PanelContent.From(_progressClock, now, settings, _peekWorkday), now, zoom, alarm);
+        ProgressDay.Show(content, now, zoom || turned, alarm);
     }
 
     private void ChooseClockMode(ClockMode mode)

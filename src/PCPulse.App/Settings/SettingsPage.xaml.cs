@@ -232,7 +232,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
     {
         var on = AutoDaySwitch.IsChecked == true;
         _dashboard.UpdateSettings(settings => settings with { Clock = settings.Clock with { AutoDay = on } });
-        ShowToast(on ? "Day after work turned on" : "Day after work turned off");
+        ShowToast(on ? "Day outside work hours turned on" : "Day outside work hours turned off");
     }
 
     private void OnSaveSchedule(object sender, RoutedEventArgs e)

@@ -205,7 +205,12 @@ public sealed class ProgressClock(TimeZoneInfo zone)
     /// working day. Returns <see cref="WorkdayState.Finished"/> or <see cref="WorkdayState.Off"/>
     /// while that applies, and otherwise nothing.
     /// </summary>
-    public WorkdayState? AutoDayReason(long now, ClockMode mode, WorkSchedule? schedule, bool autoDay)
+    /// <param name="beforeWork">
+    /// Whether the day also shows before today's shift begins, so that it shows whenever it is
+    /// not work hours; <see cref="WorkdayState.Before"/> is returned then. The extension leaves
+    /// this out; PC Pulse's dashboard asks for it.
+    /// </param>
+    public WorkdayState? AutoDayReason(long now, ClockMode mode, WorkSchedule? schedule, bool autoDay, bool beforeWork = false)
     {
         if (mode != ClockMode.Workday || !autoDay)
         {
@@ -213,7 +218,7 @@ public sealed class ProgressClock(TimeZoneInfo zone)
         }
 
         var state = WorkdayProgress(now, schedule).State;
-        return state is WorkdayState.Finished or WorkdayState.Off ? state : null;
+        return state is WorkdayState.Finished or WorkdayState.Off || (beforeWork && state == WorkdayState.Before) ? state : null;
     }
 
     /// <summary>The words shown beside the percent while <see cref="AutoDayReason"/> applies.</summary>
@@ -221,6 +226,7 @@ public sealed class ProgressClock(TimeZoneInfo zone)
     {
         WorkdayState.Finished => "Shift done",
         WorkdayState.Off => "Day off",
+        WorkdayState.Before => "Before work",
         _ => string.Empty,
     };
 
@@ -228,9 +234,9 @@ public sealed class ProgressClock(TimeZoneInfo zone)
     /// The whole percent shown for the saved mode, or for the day while <see cref="AutoDayReason"/>
     /// applies; every place that shows the percent rounds it this way, so they agree.
     /// </summary>
-    public int ProgressPercent(long now, ClockMode mode, WorkSchedule? schedule, bool autoDay = false)
+    public int ProgressPercent(long now, ClockMode mode, WorkSchedule? schedule, bool autoDay = false, bool beforeWork = false)
     {
-        var workday = mode == ClockMode.Workday && AutoDayReason(now, mode, schedule, autoDay) is null;
+        var workday = mode == ClockMode.Workday && AutoDayReason(now, mode, schedule, autoDay, beforeWork) is null;
         var percent = workday ? WorkdayProgress(now, schedule).Percent ?? 0 : DayProgress(now).Percent;
         return (int)RoundHalfUp(Math.Max(0, Math.Min(100, percent)));
     }
@@ -240,11 +246,11 @@ public sealed class ProgressClock(TimeZoneInfo zone)
     /// <c>60% of today · 9h 36m until midnight</c>, or after the shift with "show the day after
     /// work" on, <c>Shift done · 75% of today · 6h until midnight</c>. The wording is the extension's.
     /// </summary>
-    public string Summary(long now, ClockMode mode, WorkSchedule? schedule, bool hour12, bool autoDay = false)
+    public string Summary(long now, ClockMode mode, WorkSchedule? schedule, bool hour12, bool autoDay = false, bool beforeWork = false)
     {
         static string Whole(double percent) => RoundHalfUp(percent).ToString(CultureInfo.InvariantCulture);
 
-        var auto = AutoDayReason(now, mode, schedule, autoDay);
+        var auto = AutoDayReason(now, mode, schedule, autoDay, beforeWork);
         if (mode != ClockMode.Workday || auto is not null)
         {
             var day = DayProgress(now);
