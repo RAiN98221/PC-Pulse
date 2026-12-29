@@ -181,6 +181,10 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   workday's blocks. The panel is 236 px high with the workday and 258 px with
   the day (it was 280 px), and the cards' graphs take the room it gives up. The
   Progressive Day page keeps its 52 px blocks.
+- **2026-12-29, the Network card's warning.** The card blinked at 85% of the
+  adapter's link speed, which on a 1 Gbps link to the router is 850 Mbps and is
+  never reached on a line of 100 Mbps. It now measures against 100 Mbps, or the
+  link speed where that is lower.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

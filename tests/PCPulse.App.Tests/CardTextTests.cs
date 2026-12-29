@@ -260,6 +260,23 @@ public class CardContentTests
     }
 
     [TestMethod]
+    public void TheConnectionIsFullAt100MbpsWhateverTheAdaptersLinkIs()
+    {
+        // The adapter's link to the router is 1 Gbps, the line behind it 100 Mbps: 90 Mbps is nearly all of it.
+        Assert.AreEqual(UsageLevel.Warning, CardContent.Rates("Network", 11_000_000, 250_000, Held(11_000_000), Held(250_000), linkBitsPerSecond: 1e9).Level);
+
+        // 96 Mbps and more is the higher level, 80 Mbps is neither.
+        Assert.AreEqual(UsageLevel.Attention, CardContent.Rates("Network", 12_000_000, 0, Held(12_000_000), Held(0), linkBitsPerSecond: 1e9).Level);
+        Assert.AreEqual(UsageLevel.Normal, CardContent.Rates("Network", 10_000_000, 0, Held(10_000_000), Held(0), linkBitsPerSecond: 1e9).Level);
+
+        // The same for a link whose speed isn't known, as with all adapters together.
+        Assert.AreEqual(UsageLevel.Warning, CardContent.Rates("Network", 11_000_000, 0, Held(11_000_000), Held(0), linkBitsPerSecond: 0).Level);
+
+        // A link slower than the connection is full sooner: 9 Mbps of 10.
+        Assert.AreEqual(UsageLevel.Warning, CardContent.Rates("Network", 1_125_000, 0, Held(1_125_000), Held(0), linkBitsPerSecond: 10e6).Level);
+    }
+
+    [TestMethod]
     public void AShortBurstOnTheLinkDoesNotMakeTheCardBlink()
     {
         var received = Held(20_000);
@@ -267,9 +284,6 @@ public class CardContentTests
         var card = CardContent.Rates("Network", 12_500_000, 0, received, Held(0), linkBitsPerSecond: 100e6);
 
         Assert.AreEqual(UsageLevel.Normal, card.Level);
-
-        // A link whose speed isn't known is never called full.
-        Assert.AreEqual(UsageLevel.Normal, CardContent.Rates("Network", 11_000_000, 0, Held(11_000_000), Held(0), linkBitsPerSecond: 0).Level);
     }
 
     [TestMethod]

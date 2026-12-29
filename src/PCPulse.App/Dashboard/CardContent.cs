@@ -66,6 +66,13 @@ public sealed record CardContent(
     /// </summary>
     public const int ScaleSeconds = 20;
 
+    /// <summary>
+    /// The most the connection carries, in bits per second: 100 Mbps. An adapter gives the speed
+    /// of its link to the router, often 1 Gbps, which says nothing of the line behind the router;
+    /// measured against that, a line of 100 Mbps would never be called full.
+    /// </summary>
+    public const double ConnectionBitsPerSecond = 100e6;
+
     /// <summary>Shown where there is nothing to read, such as a PC without a GPU.</summary>
     public const string NoReading = "—";
 
@@ -121,12 +128,14 @@ public sealed record CardContent(
     /// A card for a pair of transfer rates in bytes per second, such as a network adapter's:
     /// receiving is the reading and the first graph, sending the detail and a second graph
     /// under it. Each direction has its own unit and scale, so that a small rate is not flattened
-    /// by a large one in the other direction. The scale is taken from the newest
+    /// by a large one in the other direction. The card blinks while the two together have used
+    /// most of what the connection carries, see <see cref="ConnectionBitsPerSecond"/>, or of the
+    /// adapter's link where that is slower. The scale is taken from the newest
     /// <see cref="ScaleSeconds"/> of the seconds that are drawn, see <see cref="StepSeconds.From"/>,
     /// and keeps close to the highest of them, see <see cref="ChartScale.Close"/>; the peaks in
     /// the statistics are the highest second of the whole minute.
     /// </summary>
-    /// <param name="linkBitsPerSecond">The link's speed, for the blink: the card blinks while the last few seconds used most of it. Zero if unknown.</param>
+    /// <param name="linkBitsPerSecond">The link's speed, for the blink where it is slower than the connection. Zero if unknown.</param>
     /// <param name="newestSamples">How many of the samples belong to the newest second, see <see cref="StepSeconds.NewestSamples"/>.</param>
     public static CardContent Rates(
         string name,
@@ -142,7 +151,8 @@ public sealed record CardContent(
         var up = Direction(sent, unit, newestSamples);
         var receivedText = MetricFormat.FormatRate((float)receivedPerSecond, unit);
         var sentText = MetricFormat.FormatRate((float)sentPerSecond, unit);
-        var level = linkBitsPerSecond > 0 ? UsageLevels.ForLastSeconds(LinkUse(received, sent, linkBitsPerSecond)) : UsageLevel.Normal;
+        var limit = linkBitsPerSecond > 0 ? Math.Min(linkBitsPerSecond, ConnectionBitsPerSecond) : ConnectionBitsPerSecond;
+        var level = UsageLevels.ForLastSeconds(LinkUse(received, sent, limit));
         return new CardContent(
             "↓ " + receivedText,
             "↑ " + sentText,
@@ -183,7 +193,7 @@ public sealed record CardContent(
     public static CardContent Unavailable(string name, string detail) =>
         new(NoReading, detail, Array.Empty<IReadOnlyList<float>>(), ChartScale.ForCard(0, percent: true), LastMinute, string.Empty, UsageLevel.Normal, name + ", " + detail);
 
-    // How much of the link each sample used, in percent, both directions together.
+    // How much of the limit each sample used, in percent, both directions together.
     private static float[] LinkUse(IReadOnlyList<float> received, IReadOnlyList<float> sent, double linkBitsPerSecond)
     {
         var use = new float[Math.Min(received.Count, sent.Count)];

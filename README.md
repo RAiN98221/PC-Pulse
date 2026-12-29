@@ -47,7 +47,10 @@ model, cores and threads; the memory installed, its kind, speed and slots; the
 graphics adapter and its memory; the disk's model, kind and size; the network
 adapter, its kind and link speed. A card's background blinks red (its edge stays as it is) while its
 reading has averaged 85% or more over the last five seconds, so a load that
-stays high sets it off and a half-second spike doesn't. The Disk card shows the disk Windows is on and the
+stays high sets it off and a half-second spike doesn't. For the Network card
+that is 85% of 100 Mbps, receiving and sending together, or of the adapter's
+link speed where that is lower: an adapter gives the speed of its link to the
+router, often 1 Gbps, which the line behind the router doesn't reach. The Disk card shows the disk Windows is on and the
 Network card all adapters together, unless the settings choose another. On a PC
 with a second disk the card is titled Disks and has two graphs of half the
 height, like the Network card: its own disk above, its letter before its model
