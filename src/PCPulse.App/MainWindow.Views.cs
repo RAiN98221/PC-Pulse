@@ -359,7 +359,7 @@ public sealed partial class MainWindow
                 UpdateNetworkPage();
                 break;
             case DashboardView.Temperatures:
-                _temperaturesPage?.Show(TemperaturePageContent.From(sensors, WindowsDiskNumber(), LightTheme));
+                _temperaturesPage?.Show(TemperaturePageContent.From(sensors, WindowsDiskNumber(), LightTheme, _settings.Temperatures));
                 break;
             case DashboardView.Clock:
             case DashboardView.Settings:
@@ -372,8 +372,12 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>Gets the temperature sensors as the dashboard shows them now, for the settings' Temperatures section.</summary>
+    public IReadOnlyList<TemperatureSensor> ShownSensors =>
+        _simulation.Apply(_monitor.Temperature?.Sensors ?? Array.Empty<TemperatureSensor>());
+
     private TemperatureReading? Read(TemperatureSensor? sensor) =>
-        sensor is null ? null : TemperatureReading.From(sensor, LightTheme);
+        sensor is null ? null : TemperatureReading.From(sensor, LightTheme, _settings.Temperatures);
 
     private void UpdateCpuPage(IReadOnlyList<TemperatureSensor> sensors)
     {
@@ -653,7 +657,7 @@ public sealed partial class MainWindow
         if (_monitor.Temperature is not null)
         {
             // The Disk card's disk comes before the other disks.
-            TemperaturesCard.Show(TemperatureList.From(sensors, windowsDisk, LightTheme));
+            TemperaturesCard.Show(TemperatureList.From(sensors, windowsDisk, LightTheme, _settings.Temperatures));
         }
     }
 

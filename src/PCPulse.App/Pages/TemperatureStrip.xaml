@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One sensor's last minute on the Temperatures page: its name and warning level, the ends
-     of its scale, and a step graph from 20 °C to the device's critical level in the status
-     colour of its reading, with a dashed line at the warning level. A sensor that can't be
-     read keeps its graph, empty. -->
+     of its scale, and a step graph from the device's start to its critical level in the status
+     colour of its reading, with a dashed line at the warning level. A range set by hand in
+     the settings says so under the warning level. A sensor that can't be read keeps its
+     graph, empty. -->
 <UserControl
     x:Class="PCPulse.Pages.TemperatureStrip"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -23,6 +24,12 @@
                                 Foreground="{ThemeResource PulseTextBrush}" />
             <!-- "Needs administrator" takes two lines here. -->
             <dashboard:TextLine x:Name="Note" FontSize="20" Line="24" Wraps="True" />
+            <StackPanel x:Name="Custom" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                <FontIcon Glyph="&#xE70F;" FontSize="18" VerticalAlignment="Center"
+                          Foreground="{ThemeResource PulseAccentBrush}" />
+                <dashboard:TextLine Text="Custom range" FontSize="20" Line="24"
+                                    Foreground="{ThemeResource PulseAccentBrush}" />
+            </StackPanel>
         </StackPanel>
 
         <!-- The ends of the scale, in °C. A screen reader gets the reading. -->

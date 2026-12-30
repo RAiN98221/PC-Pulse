@@ -47,7 +47,7 @@ public sealed partial class TemperatureRow : UserControl
         ToColumn.Width = new GridLength(ToWidth * size);
 
         SensorName.Text = ReadoutText.Caps(reading.Name);
-        BarFrom.Text = TemperatureReading.BarFloor.ToString(CultureInfo.InvariantCulture);
+        BarFrom.Text = reading.BarStart.ToString(CultureInfo.InvariantCulture);
         BarTo.Text = reading.BarLimit.ToString(CultureInfo.InvariantCulture);
         Bar.Show(reading.IsAvailable ? reading.Bar : null, reading.WarningMark);
 

@@ -233,6 +233,15 @@ public class TemperatureTests
 
         Assert.AreEqual(42, stats.Sensors[3].Celsius);
 
+        // Which disk is a hard drive, and whose limits are the device's own: the settings offer
+        // a range for each kind and say where its levels come from.
+        Assert.IsTrue(hardDisk.IsHardDisk);
+        Assert.IsFalse(stats.Sensors[3].IsHardDisk);
+        Assert.IsTrue(cpu.ReportsLimits);
+        Assert.IsTrue(stats.Sensors[1].ReportsLimits);
+        Assert.IsTrue(stats.Sensors[3].ReportsLimits);
+        Assert.IsFalse(hardDisk.ReportsLimits, "a hard drive read by the administrator part gives a temperature only");
+
         // Readable sensors keep a history.
         Assert.AreEqual(1, cpu.History.Snapshot().Length);
         Assert.AreEqual(1, hardDisk.History.Snapshot().Length);

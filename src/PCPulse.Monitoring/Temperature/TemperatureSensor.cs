@@ -38,14 +38,23 @@ public readonly record struct TemperatureLimits(float Usual, float Warning, floa
 
     /// <summary>A processor warns fifteen degrees below the temperature it throttles at; without one reported, <see cref="Cpu"/>.</summary>
     public static TemperatureLimits Processor(float limit) =>
-        limit is >= 50 and <= 130 ? new TemperatureLimits(60, limit - 15, limit) : Cpu;
+        IsProcessorLimit(limit) ? new TemperatureLimits(60, limit - 15, limit) : Cpu;
+
+    /// <summary>Whether what a processor gave as the temperature it throttles at can be one.</summary>
+    public static bool IsProcessorLimit(float limit) => limit is >= 50 and <= 130;
 
     /// <summary>A GPU warns ten degrees below its limit; without a reported limit, 93 °C is assumed.</summary>
     public static TemperatureLimits Gpu(float? critical = null)
     {
-        var limit = critical is > 50 and < 150 ? critical.Value : 93;
+        var limit = IsGpuLimit(critical) ? critical!.Value : 93;
         return new TemperatureLimits(60, limit - 10, limit);
     }
+
+    /// <summary>Whether what a GPU gave as its limit can be one.</summary>
+    public static bool IsGpuLimit(float? critical) => critical is > 50 and < 150;
+
+    /// <summary>Whether what a disk gave as its warning or its critical level can be one.</summary>
+    public static bool IsDiskLevel(float reported) => reported is > 30 and < 150;
 
     /// <summary>
     /// Limits for a disk from what it reports, where that is plausible; otherwise
@@ -53,8 +62,8 @@ public readonly record struct TemperatureLimits(float Usual, float Warning, floa
     /// </summary>
     public static TemperatureLimits Disk(float reportedWarning, float reportedCritical, TemperatureLimits fallback)
     {
-        var hasWarning = reportedWarning is > 30 and < 150;
-        var hasCritical = reportedCritical is > 30 and < 150;
+        var hasWarning = IsDiskLevel(reportedWarning);
+        var hasCritical = IsDiskLevel(reportedCritical);
         if (!hasWarning && !hasCritical)
         {
             return fallback;
@@ -90,6 +99,9 @@ public sealed class TemperatureSensor
     /// <summary>Gets the device's model where the sensor's source knows it, such as <c>NVIDIA GeForce RTX 3060</c>; otherwise empty.</summary>
     public string Device { get; init; } = string.Empty;
 
+    /// <summary>Gets whether a disk is a hard drive, which runs cooler than a solid-state drive and has lower limits.</summary>
+    public bool IsHardDisk { get; init; }
+
     public TemperatureAvailability Availability { get; internal set; }
 
     public bool IsAvailable => Availability == TemperatureAvailability.Available;
@@ -98,6 +110,12 @@ public sealed class TemperatureSensor
     public float Celsius { get; internal set; }
 
     public TemperatureLimits Limits { get; internal set; }
+
+    /// <summary>
+    /// Gets whether <see cref="Limits"/> come from the device itself. Otherwise they are the
+    /// typical values for its kind, as for a device that reports none or can't be read.
+    /// </summary>
+    public bool ReportsLimits { get; set; }
 
     /// <summary>Gets the readings of the last minute in °C, one per sample.</summary>
     public SampleHistory History { get; } = new();

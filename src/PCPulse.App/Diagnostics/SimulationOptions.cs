@@ -141,7 +141,12 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
 
     private TemperatureSensor Warmer(TemperatureSensor sensor)
     {
-        var warmer = new TemperatureSensor(sensor.Kind, sensor.Index, sensor.Name, sensor.Limits, sensor.Availability, sensor.Celsius + AddDegrees) { Device = sensor.Device };
+        var warmer = new TemperatureSensor(sensor.Kind, sensor.Index, sensor.Name, sensor.Limits, sensor.Availability, sensor.Celsius + AddDegrees)
+        {
+            Device = sensor.Device,
+            IsHardDisk = sensor.IsHardDisk,
+            ReportsLimits = sensor.ReportsLimits,
+        };
         foreach (var celsius in sensor.History.Snapshot())
         {
             warmer.History.Add(celsius + AddDegrees);

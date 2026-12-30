@@ -46,6 +46,8 @@
     <Compile Include="..\..\src\PCPulse.App\Settings\SchedulePreview.cs" Link="App\SchedulePreview.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\SettingChoice.cs" Link="App\SettingChoice.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\SettingsSection.cs" Link="App\SettingsSection.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\TemperatureRanges.cs" Link="App\TemperatureRanges.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Settings\TemperatureRangeView.cs" Link="App\TemperatureRangeView.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\WorldClock.cs" Link="App\WorldClock.cs" />
     <Compile Include="..\..\src\PCPulse.App\ProgressiveDay\WorldClockContent.cs" Link="App\WorldClockContent.cs" />
     <Compile Include="..\..\src\PCPulse.App\Settings\StartupRegistration.cs" Link="App\StartupRegistration.cs" />

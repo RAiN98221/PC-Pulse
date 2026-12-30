@@ -40,7 +40,7 @@ public sealed partial class SensorRowView : UserControl
     {
         var reading = row.Reading;
         SensorName.Text = reading.Name;
-        BarFrom.Text = TemperatureReading.BarFloor.ToString(CultureInfo.InvariantCulture);
+        BarFrom.Text = reading.BarStart.ToString(CultureInfo.InvariantCulture);
         BarTo.Text = reading.BarLimit.ToString(CultureInfo.InvariantCulture);
         Bar.Show(reading.IsAvailable ? reading.Bar : null, reading.WarningMark);
 
@@ -62,7 +62,8 @@ public sealed partial class SensorRowView : UserControl
         Limits.Text = row.Limits;
         Limits.Lower = row.Peak.Length > 0 ? LimitsDrop : -ReasonRise;
         Limits.CharacterSpacing = row.Peak.Length > 0 ? LimitsSpacing : ReasonSpacing;
-        AutomationProperties.SetName(this, $"{reading.Description}. {row.Peak} {row.Limits}".TrimEnd());
+        Custom.Visibility = row.IsCustom ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(this, $"{reading.Description}. {row.Peak} {row.Limits}".TrimEnd() + (row.IsCustom ? ", set by hand" : string.Empty));
     }
 
     /// <summary>Shows <paramref name="rows"/> in <paramref name="panel"/>, reusing the rows already there.</summary>

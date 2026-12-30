@@ -1,5 +1,6 @@
 using System.Globalization;
 using PCPulse.Monitoring;
+using PCPulse.Settings;
 
 namespace PCPulse.Dashboard;
 
@@ -8,7 +9,7 @@ namespace PCPulse.Dashboard;
 /// <param name="Text">The reading, such as <c>42 °C</c>, or a dash where it can't be read.</param>
 /// <param name="Color">The colour of the reading and its bar, which is its <paramref name="Level"/>'s; none where it can't be read.</param>
 /// <param name="Level">Whether the device is past its warning level or at its limit.</param>
-/// <param name="Bar">How far the reading is from <see cref="BarFloor"/> to the device's limit, 0 to 1.</param>
+/// <param name="Bar">How far the reading is from <see cref="BarStart"/> to <see cref="BarLimit"/>, 0 to 1.</param>
 /// <param name="WarningMark">Where the warning level is on that bar, 0 to 1.</param>
 /// <param name="Description">What a screen reader says, such as <c>GPU 42 degrees</c>.</param>
 public sealed record TemperatureReading(
@@ -20,16 +21,22 @@ public sealed record TemperatureReading(
     double WarningMark,
     string Description)
 {
-    /// <summary>
-    /// Where every bar starts, in °C. A PC is never colder than its room, so a bar from zero
-    /// would spend a fifth of its length on temperatures that don't happen.
-    /// </summary>
-    public const int BarFloor = 20;
-
     public bool IsAvailable => Color is not null;
 
-    /// <summary>Gets where the bar ends: the device's limit in whole °C.</summary>
+    /// <summary>
+    /// Gets the range the device is shown on: its own levels from 20 °C, or what was set for
+    /// its kind in the settings.
+    /// </summary>
+    public TemperatureScale Scale { get; init; }
+
+    /// <summary>Gets where the bar starts, in whole °C.</summary>
+    public int BarStart => Scale.Start;
+
+    /// <summary>Gets where the bar ends: the device's critical level in whole °C.</summary>
     public int BarLimit { get; init; }
+
+    /// <summary>Gets whether any of the range was set by hand, which the Temperatures page says.</summary>
+    public bool IsCustom => Scale.IsCustom;
 
     /// <summary>Gets whether the device is past its warning level; its bar and reading blink while it is.</summary>
     public bool IsHot => IsAvailable && Level != UsageLevel.Normal;
@@ -37,11 +44,12 @@ public sealed record TemperatureReading(
     /// <summary>Gets why there is no reading, such as <c>Needs administrator</c>; empty when there is one.</summary>
     public string Note { get; init; } = string.Empty;
 
-    public static TemperatureReading From(TemperatureSensor sensor, bool lightTheme)
+    /// <param name="ranges">The ranges set by hand; none for every device's own.</param>
+    public static TemperatureReading From(TemperatureSensor sensor, bool lightTheme, TemperatureSettings? ranges = null)
     {
-        var limits = sensor.Limits;
-        var range = limits.Critical - BarFloor;
-        double Share(double celsius) => range > 0 ? Math.Clamp((celsius - BarFloor) / range, 0, 1) : 0;
+        var limits = TemperatureRanges.For(sensor, ranges);
+        var range = limits.Critical - limits.Start;
+        double Share(double celsius) => range > 0 ? Math.Clamp((celsius - limits.Start) / range, 0, 1) : 0;
         var mark = range > 0 ? Share(limits.Warning) : 1;
         var limit = (int)Math.Round(limits.Critical, MidpointRounding.AwayFromZero);
         if (!sensor.IsAvailable || !float.IsFinite(sensor.Celsius))
@@ -61,6 +69,7 @@ public sealed record TemperatureReading(
                     _ => "No sensor",
                 },
                 BarLimit = limit,
+                Scale = limits,
             };
         }
 
@@ -79,6 +88,7 @@ public sealed record TemperatureReading(
             $"{sensor.Name} {number} degrees" + (level == UsageLevel.Normal ? string.Empty : ", hot"))
         {
             BarLimit = limit,
+            Scale = limits,
         };
     }
 }
@@ -103,11 +113,12 @@ public sealed record TemperatureList(
 
     /// <param name="sensors">Every sensor, as <see cref="TemperatureStats.Sensors"/> lists them.</param>
     /// <param name="windowsDisk">The number of the disk Windows is on, which is listed before the other disks; -1 if unknown.</param>
-    public static TemperatureList From(IReadOnlyList<TemperatureSensor> sensors, int windowsDisk, bool lightTheme)
+    /// <param name="ranges">The ranges set by hand; none for every device's own.</param>
+    public static TemperatureList From(IReadOnlyList<TemperatureSensor> sensors, int windowsDisk, bool lightTheme, TemperatureSettings? ranges = null)
     {
         var all = sensors
             .OrderBy(sensor => sensor.Kind == TemperatureSensorKind.Disk && sensor.Index != windowsDisk)
-            .Select(sensor => TemperatureReading.From(sensor, lightTheme))
+            .Select(sensor => TemperatureReading.From(sensor, lightTheme, ranges))
             .ToArray();
         var readable = all.Where(static reading => reading.IsAvailable).ToArray();
         var hot = readable.Where(static reading => reading.Level != UsageLevel.Normal).ToArray();

@@ -424,6 +424,12 @@
                                        UnlitBrush="{ThemeResource PulseUnlitBrush}" />
     </DataTemplate>
 
+    <!-- A temperature in a range's list, such as "Auto 85 °C": its number as digits. -->
+    <DataTemplate x:Key="SettingsReadingTemplate">
+        <dashboard:Readout Text="{Binding}" AllCaps="True" DigitHeight="24" UnitSize="22" TextSize="22" Spacing="60"
+                           VerticalAlignment="Center" Ink="{ThemeResource PulseTextBrush}" />
+    </DataTemplate>
+
     <!-- A box to type in. -->
     <Style x:Key="SettingsTextStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
         <Setter Property="Height" Value="56" />

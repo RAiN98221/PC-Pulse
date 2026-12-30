@@ -492,9 +492,10 @@ public class StartupRegistrationTests
             {
                 Registry.CurrentUser.DeleteSubKey(@"Software\PCPulse.Tests", throwOnMissingSubKey: false);
             }
-            catch (InvalidOperationException)
+            catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException)
             {
-                // Another test made its key in here in the meantime; that one tidies up.
+                // Another test made its key in here in the meantime; that one tidies up. Windows
+                // refuses the delete with "access denied" if the key came between the check and it.
             }
         }
     }

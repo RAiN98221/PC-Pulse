@@ -20,8 +20,9 @@ namespace PCPulse.Settings;
 /// <summary>
 /// The settings, opened from the dashboard's gear or the notification area, as pages of the
 /// dashboard: the work schedule, the daily alarms, the world clocks, the theme and time format,
-/// and where the dashboard runs and what its Disk and Network cards show. The schedule is
-/// saved with its button; everything else is saved as it is changed.
+/// where the dashboard runs and what its Disk and Network cards show, and the temperature
+/// range of each kind of device. The schedule is saved with its button; everything else is
+/// saved as it is changed.
 /// </summary>
 public sealed partial class SettingsPage : UserControl, IDetailPage
 {
@@ -58,6 +59,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
             (SettingsSection.Clocks, NavClocks, ClocksSection),
             (SettingsSection.Appearance, NavAppearance, AppearanceSection),
             (SettingsSection.Dashboard, NavDashboard, DashboardSection),
+            (SettingsSection.Temperatures, NavTemperatures, TemperaturesSection),
         ];
         NavSchedule.IsChecked = true;
 
@@ -71,7 +73,11 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
 
         AlarmSoundBox.ItemsSource = AlarmSounds.All.Select(static sound => sound.Name).ToArray();
         WorldZoneBox.ItemsSource = TimeZoneInfo.GetSystemTimeZones().Select(static zone => new SettingChoice(zone.Id, zone.DisplayName)).ToArray();
-        ActualThemeChanged += (_, _) => DrawPreview();
+        ActualThemeChanged += (_, _) =>
+        {
+            DrawPreview();
+            ShowTemperatures();
+        };
         Page.BackRequested += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
 
         _toastTimer = DispatcherQueue.CreateTimer();
@@ -80,9 +86,14 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
         _toastTimer.OnTick(HideToast);
 
         // The disks and networks are listed once they have been sampled, and displays come and go.
+        // The temperatures beside their ranges are the ones of that moment.
         _listsTimer = DispatcherQueue.CreateTimer();
         _listsTimer.Interval = TimeSpan.FromSeconds(1);
-        _listsTimer.OnTick(ShowLists);
+        _listsTimer.OnTick(() =>
+        {
+            ShowLists();
+            ShowTemperatures();
+        });
 
         // The page is kept between visits; it follows the settings only while it shows.
         Loaded += (_, _) =>
@@ -168,6 +179,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
         CheckFolder();
         _showing = false;
         ShowLists();
+        ShowTemperatures();
     }
 
     // ----- The list of sections -----
@@ -186,6 +198,7 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
         }
 
         Scroller.ChangeView(null, 0, null, disableAnimation: true);
+        ShowTemperatures();
     }
 
     // ----- Schedule -----
@@ -586,6 +599,73 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
             _dashboard.UpdateSettings(settings => settings with { NetworkAdapterId = id });
             ShowToast("Network tile saved");
         }
+    }
+
+    // ----- Temperatures -----
+
+    /// <summary>
+    /// Shows each kind of device this PC has a sensor for: its reading now and the range it is
+    /// shown on. Only the section that shows is kept up with the readings.
+    /// </summary>
+    private void ShowTemperatures()
+    {
+        if (TemperaturesSection.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        var ranges = _dashboard.Settings.Temperatures;
+        var views = TemperatureRangeView.All(_dashboard.ShownSensors, ranges, ActualTheme == ElementTheme.Light);
+        while (TemperatureRows.Children.Count > views.Count)
+        {
+            TemperatureRows.Children.RemoveAt(TemperatureRows.Children.Count - 1);
+        }
+
+        while (TemperatureRows.Children.Count < views.Count)
+        {
+            var row = new TemperatureRangeRow();
+            row.Chosen += OnTemperatureChosen;
+            TemperatureRows.Children.Add(row);
+        }
+
+        for (var i = 0; i < views.Count; i++)
+        {
+            ((TemperatureRangeRow)TemperatureRows.Children[i]).Show(views[i]);
+        }
+
+        var set = ranges.Count;
+        ResetTemperatures.IsEnabled = set > 0;
+        var note = set == 0 ? "Nothing is set by hand."
+            : string.Create(CultureInfo.InvariantCulture, $"{set} of {views.Count * 3} values set by hand.");
+        if (TemperaturesNote.Text != note)
+        {
+            TemperaturesNote.Text = note;
+        }
+    }
+
+    private void OnTemperatureChosen(TemperatureRangeView view, int list, int index)
+    {
+        var device = view.Device;
+        var before = _dashboard.Settings.Temperatures.For(device);
+        var after = view.Choose(before, list, index);
+        if (after == before)
+        {
+            return;
+        }
+
+        _dashboard.UpdateSettings(settings => settings with { Temperatures = settings.Temperatures.With(device, after) });
+        ShowToast(view.Name + (list switch
+        {
+            0 => ": start saved",
+            1 => ": warning level saved",
+            _ => ": critical level saved",
+        }));
+    }
+
+    private void OnResetTemperatures(object sender, RoutedEventArgs e)
+    {
+        _dashboard.UpdateSettings(static settings => settings with { Temperatures = new() });
+        ShowToast("Temperature ranges reset");
     }
 
     // ----- Messages -----

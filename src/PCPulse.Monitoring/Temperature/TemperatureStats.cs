@@ -71,8 +71,12 @@ public sealed class TemperatureStats : IDisposable
                 continue;
             }
 
-            var fallback = isSolidState(number) == false ? TemperatureLimits.HardDisk : TemperatureLimits.SolidStateDisk;
-            var disk = new TemperatureSensor(TemperatureSensorKind.Disk, number, DiskVolumes.GetDisplayName(instanceName), fallback, TemperatureAvailability.NotSupported);
+            var hardDisk = isSolidState(number) == false;
+            var fallback = hardDisk ? TemperatureLimits.HardDisk : TemperatureLimits.SolidStateDisk;
+            var disk = new TemperatureSensor(TemperatureSensorKind.Disk, number, DiskVolumes.GetDisplayName(instanceName), fallback, TemperatureAvailability.NotSupported)
+            {
+                IsHardDisk = hardDisk,
+            };
             _disks.Add((disk, fallback));
             sensors.Add(disk);
         }
@@ -100,6 +104,7 @@ public sealed class TemperatureStats : IDisposable
         {
             _cpu.Celsius = processor.Celsius;
             _cpu.Limits = TemperatureLimits.Processor(processor.Critical);
+            _cpu.ReportsLimits = TemperatureLimits.IsProcessorLimit(processor.Critical);
             _cpu.Availability = TemperatureAvailability.Available;
         }
         else
@@ -116,6 +121,7 @@ public sealed class TemperatureStats : IDisposable
             if (_gpuSource.Read(i) is { } reading)
             {
                 sensor.Limits = TemperatureLimits.Gpu(reading.Critical);
+                sensor.ReportsLimits = TemperatureLimits.IsGpuLimit(reading.Critical);
                 sensor.Celsius = reading.Celsius;
                 sensor.Availability = TemperatureAvailability.Available;
             }
@@ -140,6 +146,7 @@ public sealed class TemperatureStats : IDisposable
             {
                 sensor.Celsius = result.Temperature.Celsius;
                 sensor.Limits = TemperatureLimits.Disk(result.Temperature.Warning, result.Temperature.Critical, fallback);
+                sensor.ReportsLimits = TemperatureLimits.IsDiskLevel(result.Temperature.Warning) || TemperatureLimits.IsDiskLevel(result.Temperature.Critical);
                 sensor.Availability = TemperatureAvailability.Available;
             }
             else if (result.Availability == TemperatureAvailability.NeedsAdministrator && elevated is not null)
@@ -150,6 +157,7 @@ public sealed class TemperatureStats : IDisposable
                 {
                     sensor.Celsius = disk.Celsius;
                     sensor.Limits = fallback;
+                    sensor.ReportsLimits = false;
                     sensor.Availability = TemperatureAvailability.Available;
                 }
                 else

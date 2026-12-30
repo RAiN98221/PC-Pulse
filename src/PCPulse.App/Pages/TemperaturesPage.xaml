@@ -28,7 +28,7 @@
                             AutomationProperties.Name="Temperature of each device over the last 60 seconds">
                     <Grid Height="32">
                         <dashboard:TextLine Text="Temperature (°C)" HorizontalAlignment="Left" />
-                        <dashboard:TextLine Text="Each graph: 20 °C to the device's critical level" HorizontalAlignment="Right" />
+                        <dashboard:TextLine Text="Each graph: the device's start to its critical level" HorizontalAlignment="Right" />
                     </Grid>
 
                     <StackPanel x:Name="Strips" Spacing="16" />

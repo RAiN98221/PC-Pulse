@@ -124,7 +124,9 @@ and the pointer becomes a hand. A tap or click opens the card's
 ### The Temperatures card
 
 Each device has a bar that runs from 20 °C to its limit, with those two numbers
-at its ends and a mark at the warning level.
+at its ends and a mark at the warning level. Where a bar starts and where a
+device turns to warning and to critical can be changed for each kind of device
+in the [settings](#settings), on their Temperatures page.
 
 - The bar and the reading are blue while the device is normal, yellow from its
   warning level and red from its limit; the card's last line names the colours.
@@ -152,7 +154,7 @@ in Windows).
 | GPU | each engine and the adapter's memory |
 | Disk | read and write rates, the disk's kind, model and size and how full its volumes are; under those the same for the PC's other disks (up to two) with what each is doing now; buttons to step through the disks |
 | Network | receive and send rates in two halves of one graph, each with a unit and a scale of its own taken from the newest 20 seconds as on the card; the link speed; how much of the connection is in use (of 100 Mbps, or of the link where that is slower); the addresses; buttons to step through the adapters and to set the one showing as the Network card's |
-| Temperatures | every sensor's reading, peak and limits, and a graph of the last minute for each one that can be read |
+| Temperatures | every sensor's reading, peak and limits, and a graph of the last minute for each one that can be read, from the device's start to its critical level; a device whose range was changed in the settings is marked "Custom range" |
 
 ### The tray icon
 
@@ -262,7 +264,7 @@ The choice is kept, so PC Pulse starts the way it was left.
 
 The gear in the Progressive Day panel's header, or **Settings** in the tray
 menu, opens the settings in the dashboard's own window, in place of the
-dashboard: five pages with a list of them at the left. The back arrow, Escape
+dashboard: six pages with a list of them at the left. The back arrow, Escape
 or a mouse's Back button returns to the dashboard. They follow the settings
 page of the Progressive Day extension.
 
@@ -273,6 +275,7 @@ page of the Progressive Day extension.
 | World clocks | up to four clocks for other time zones, each with a short name (14 characters at most) and one of Windows' time zones, in the order you drag them into |
 | Appearance | the theme (Windows' own, light or dark) and the 12- or 24-hour clock |
 | Dashboard | which display the dashboard fills, whether PC Pulse starts with Windows, whether all temperature sensors are read, and which disk and which network adapter their cards show |
+| Temperatures | for the CPU, the GPU, SSDs and hard drives: where the temperature bar and graph start, and from which temperature the device is shown as warning and as critical |
 
 Everything but the schedule is saved as it is changed, and the dashboard
 follows at once.
@@ -286,6 +289,18 @@ follows at once.
   the six dots at its left to move it, or put the keyboard on the dots and
   press Alt+Up or Alt+Down. Dragging a clock on the dashboard or on the
   Progressive Day page changes the same order.
+- **Temperatures** has a row for each kind of device this PC has a sensor
+  for, with the reading now and three lists. Until something is chosen a bar
+  starts at 20 °C and the levels are the device's own (**Auto**): the limit it
+  reports, or the usual one for its kind where it reports none. A start goes
+  from 0 to 40 °C in steps of five. A level can be set lower than the device's
+  own limit, not higher, because at that limit the device slows down or
+  switches off whatever PC Pulse shows; hard drives report no limit, so theirs
+  can go up to 70 °C. A warning level left on Auto stays as far below the
+  critical level as it was, and is always at least 5 °C above the start. What
+  was chosen by hand has the accent colour, **Reset all** goes back to every
+  device's own values, and with several drives of a kind the row shows the
+  hottest one.
 - **Start with Windows** adds PC Pulse to your own account's startup programs
   (the `Run` key of the current user), which needs no administrator rights.
   Turning PC Pulse off under Startup apps in Windows' settings or Task Manager
@@ -362,6 +377,12 @@ The file can be edited by hand, with PC Pulse closed (Quit in the tray menu):
   "window": { "x": 312, "y": 184, "width": 1296, "height": 759 },  // where that window was left, in pixels; may be left out
   "diskNumber": 1,                // the Disk card's disk; leave out for the disk Windows is on
   "networkAdapterId": null,       // the Network card's adapter; null for all together
+  "temperatures": {               // ranges set by hand, in whole °C; leave out what is the device's own
+    "cpu": { "start": 40, "warning": 80 },                  // "start": where the bar and graph begin, 0 to 40 (20 if left out)
+    "gpu": {},                                              // "warning", "critical": never above the device's own limit
+    "ssd": {},
+    "hardDrive": { "start": 30, "warning": 45, "critical": 55 }  // a hard drive's critical level may go up to 70
+  },
   "clock": {
     "mode": "Workday",            // or "Day"
     "hour12": true,               // false for a 24-hour clock
@@ -398,7 +419,7 @@ PCPulse.exe --windowed           # an ordinary window for this run (1280×720 un
 PCPulse.exe --theme light        # light or dark, whatever the settings say
 PCPulse.exe --page cpu           # open on a page: cpu, memory, gpu, disk, network, temperatures or clock
 PCPulse.exe --open-settings      # open the settings at the start
-PCPulse.exe --open-settings --settings-section alarms   # on one of their pages: schedule, alarms, clocks, appearance or dashboard
+PCPulse.exe --open-settings --settings-section alarms   # on one of their pages: schedule, alarms, clocks, appearance, dashboard or temperatures
 ```
 
 ### Trying things without changing your own

@@ -8,6 +8,7 @@ public enum SettingsSection
     Clocks,
     Appearance,
     Dashboard,
+    Temperatures,
 }
 
 public static class SettingsSections

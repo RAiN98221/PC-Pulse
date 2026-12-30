@@ -49,6 +49,12 @@ public sealed record AppSettings
     /// </summary>
     public bool AllTemperatureSensors { get; init; }
 
+    /// <summary>
+    /// Gets the temperature ranges set by hand for each kind of device: where its bar starts and
+    /// from where it is shown as warm and as at its limit. What isn't set is the device's own.
+    /// </summary>
+    public TemperatureSettings Temperatures { get; init; } = new();
+
     /// <summary>Gets what the Progressive Day clock remembers.</summary>
     public ClockSettings Clock { get; init; } = new();
 
@@ -56,6 +62,7 @@ public sealed record AppSettings
     public AppSettings Normalized() => this with
     {
         Clock = (Clock ?? new()).Normalized(),
+        Temperatures = (Temperatures ?? new()).Normalized(),
         Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,
         DisplayId = string.IsNullOrWhiteSpace(DisplayId) ? null : DisplayId.Trim(),
         Window = Window is { IsUsable: true } ? Window : null,

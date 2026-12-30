@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -23,8 +24,9 @@ public sealed partial class TemperatureStrip : UserControl
         var reading = row.Reading;
         SensorName.Text = reading.Name;
         Note.Text = row.GraphNote;
+        Custom.Visibility = row.IsCustom ? Visibility.Visible : Visibility.Collapsed;
         ScaleTop.Text = reading.BarLimit.ToString(CultureInfo.InvariantCulture);
-        ScaleBottom.Text = TemperatureReading.BarFloor.ToString(CultureInfo.InvariantCulture);
+        ScaleBottom.Text = reading.BarStart.ToString(CultureInfo.InvariantCulture);
         if (reading.Color is { } color)
         {
             _brush.Color = color.ToColor();
@@ -34,7 +36,7 @@ public sealed partial class TemperatureStrip : UserControl
         Graph.Mark = reading.WarningMark;
         Graph.Show(reading.IsAvailable ? new[] { row.Levels } : Array.Empty<IReadOnlyList<float>>(), ChartScale.Percent);
         AutomationProperties.SetName(Graph, reading.IsAvailable
-            ? $"{reading.Name} over the last 60 seconds, {TemperatureReading.BarFloor} to {reading.BarLimit} degrees"
+            ? $"{reading.Name} over the last 60 seconds, {reading.BarStart} to {reading.BarLimit} degrees" + (row.IsCustom ? ", a range set by hand" : string.Empty)
             : reading.Description);
     }
 }

@@ -209,6 +209,14 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   The smoke test now waits until a copy it stopped has let go of its
   "only one copy" lock, which outlives the process by some 60 ms: a copy started
   in that moment exited at once, and two runs in four had stopped there.
+- **2026-12-30, temperature ranges in the settings.** The settings have a sixth
+  page, Temperatures: for the CPU, the GPU, SSDs and hard drives it sets where
+  the temperature bar and graph start (20 °C until changed, 0 to 40 in steps of
+  five) and from which temperature the device is shown as warning and as
+  critical. Left on Auto, the levels are the device's own, as before. A level
+  can be lowered, not raised past the limit the device reports (hard drives,
+  which report none, up to 70 °C). The Temperatures page marks a device whose
+  range was changed. Not in a release yet.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The settings, as pages of the dashboard: a list of five sections at the left and the one
+<!-- The settings, as pages of the dashboard: a list of six sections at the left and the one
      chosen in a card beside it. The schedule is saved with its button; everything else is
      saved as it is changed. -->
 <UserControl
@@ -51,6 +51,8 @@
                                  AutomationProperties.Name="Appearance" Checked="OnNav" />
                     <RadioButton x:Name="NavDashboard" Content="Dashboard" Tag="&#xE7F4;" Style="{StaticResource SettingsNavStyle}"
                                  AutomationProperties.Name="Dashboard" Checked="OnNav" />
+                    <RadioButton x:Name="NavTemperatures" Content="Temperatures" Tag="&#xE9CA;" Style="{StaticResource SettingsNavStyle}"
+                                 AutomationProperties.Name="Temperatures" Checked="OnNav" />
                 </StackPanel>
 
                 <!-- Says that a change was saved, then goes away by itself. -->
@@ -358,6 +360,61 @@
                                                     Foreground="{ThemeResource PulseTextBrush}"
                                                     Text="This copy of PC Pulse is in a folder that programs without administrator rights can change, so it never asks Windows for those rights: the CPU and hard drive temperatures stay hidden here, and Start with Windows would start this copy. Install PC Pulse with Install-PCPulse.ps1 and start the copy in Program Files." />
                             </Grid>
+                        </StackPanel>
+
+                        <!-- Temperatures -->
+                        <StackPanel x:Name="TemperaturesSection" Visibility="Collapsed" AutomationProperties.Name="Temperatures">
+                            <StackPanel Margin="0,0,0,12">
+                                <dashboard:TextLine Text="Temperatures" FontSize="34" Line="44" CharacterSpacing="40"
+                                                    Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
+                                <dashboard:TextLine Text="Each device’s temperature range: where its bar and graph start, and when it turns to warning and to critical. Changes save right away."
+                                                    Caps="False" Wraps="True" FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
+                            </StackPanel>
+
+                            <!-- What the columns of the rows are; the lists have their names for a screen reader. -->
+                            <Grid Height="36" ColumnSpacing="20" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}"
+                                  AutomationProperties.AccessibilityView="Raw">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="304" />
+                                    <ColumnDefinition Width="168" />
+                                    <ColumnDefinition Width="232" />
+                                    <ColumnDefinition Width="232" />
+                                </Grid.ColumnDefinitions>
+                                <dashboard:TextLine Text="Device" FontSize="20" Line="28" VerticalAlignment="Center" />
+                                <dashboard:TextLine Grid.Column="1" Text="Now" FontSize="20" Line="28" VerticalAlignment="Center" />
+                                <dashboard:TextLine Grid.Column="2" Text="Starts at" FontSize="20" Line="28" VerticalAlignment="Center" />
+                                <dashboard:TextLine Grid.Column="3" Text="Warning from" FontSize="20" Line="28" VerticalAlignment="Center" />
+                                <dashboard:TextLine Grid.Column="4" Text="Critical from" FontSize="20" Line="28" VerticalAlignment="Center" />
+                            </Grid>
+
+                            <StackPanel x:Name="TemperatureRows" AutomationProperties.Name="Temperature ranges" />
+
+                            <Grid Padding="0,14,0,16" ColumnSpacing="16" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE946;" FontSize="28" VerticalAlignment="Top" Margin="0,2,0,0"
+                                          Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+                                <dashboard:TextLine Grid.Column="1" Caps="False" Wraps="True" FontWeight="SemiBold" FontSize="22" Line="28" CharacterSpacing="20"
+                                                    Text="A level can be set lower than the limit a device reports, not higher: at its own limit the device slows down or switches off whatever is set here. A device’s bar and graph run from its start to its critical level, with a mark at the warning level, which is always at least 5 °C above the start. A start is 20 °C unless you change it." />
+                            </Grid>
+
+                            <Border Padding="0,16,0,0" BorderThickness="0,2,0,0" BorderBrush="{ThemeResource PulseDividerBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <Button x:Name="ResetTemperatures" Style="{StaticResource SettingsButtonStyle}"
+                                            AutomationProperties.Name="Reset all" Click="OnResetTemperatures">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <FontIcon Glyph="&#xE72C;" FontSize="24" />
+                                            <dashboard:TextLine Text="Reset all" FontSize="24" Foreground="{ThemeResource PulseTextBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <dashboard:TextLine x:Name="TemperaturesNote" Caps="False" FontWeight="SemiBold" FontSize="22" Line="28"
+                                                        CharacterSpacing="20" VerticalAlignment="Center"
+                                                        AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>

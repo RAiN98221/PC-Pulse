@@ -1,6 +1,7 @@
 using System.Globalization;
 using PCPulse.Dashboard;
 using PCPulse.Monitoring;
+using PCPulse.Settings;
 
 namespace PCPulse.Pages;
 
@@ -11,8 +12,8 @@ namespace PCPulse.Pages;
 /// <param name="GraphNote">The line under its name beside its graph: its warning level, or in short why it can't be read.</param>
 /// <param name="History">Its last minute in °C, oldest sample first; empty if it can't be read.</param>
 /// <param name="Levels">
-/// The same minute on the scale of its graph, which runs from <see cref="TemperatureReading.BarFloor"/>
-/// to the device's critical level: 0 to 100.
+/// The same minute on the scale of its graph, which runs from the device's start
+/// (<see cref="TemperatureReading.BarStart"/>) to its critical level: 0 to 100.
 /// </param>
 public sealed record SensorRow(
     TemperatureReading Reading,
@@ -20,7 +21,14 @@ public sealed record SensorRow(
     string Limits,
     string GraphNote,
     IReadOnlyList<float> History,
-    IReadOnlyList<float> Levels);
+    IReadOnlyList<float> Levels)
+{
+    /// <summary>
+    /// Gets whether the page marks the sensor's range as set by hand, so that a level chosen in
+    /// the settings never passes for the device's own.
+    /// </summary>
+    public bool IsCustom => Reading.IsAvailable && Reading.IsCustom;
+}
 
 /// <summary>Everything the Temperatures page shows for one sample.</summary>
 /// <param name="Sensors">Every sensor, in the order of the dashboard's card.</param>
@@ -37,19 +45,20 @@ public sealed record TemperaturePageContent(
 
     /// <param name="sensors">Every sensor, as <see cref="TemperatureStats.Sensors"/> lists them.</param>
     /// <param name="windowsDisk">The number of the disk Windows is on, which is listed before the other disks; -1 if unknown.</param>
-    public static TemperaturePageContent From(IReadOnlyList<TemperatureSensor> sensors, int windowsDisk, bool lightTheme)
+    /// <param name="ranges">The ranges set by hand; none for every device's own.</param>
+    public static TemperaturePageContent From(IReadOnlyList<TemperatureSensor> sensors, int windowsDisk, bool lightTheme, TemperatureSettings? ranges = null)
     {
         var ordered = sensors.OrderBy(sensor => sensor.Kind == TemperatureSensorKind.Disk && sensor.Index != windowsDisk).ToArray();
         var rows = new SensorRow[ordered.Length];
         for (var i = 0; i < rows.Length; i++)
         {
             var sensor = ordered[i];
-            var reading = TemperatureReading.From(sensor, lightTheme);
+            var reading = TemperatureReading.From(sensor, lightTheme, ranges);
             rows[i] = reading.IsAvailable ? Readable(sensor, reading) : Unreadable(sensor, reading);
         }
 
         var needAdministrator = ordered.Where(static sensor => sensor.Availability == TemperatureAvailability.NeedsAdministrator).Select(static sensor => sensor.Name).ToArray();
-        var list = TemperatureList.From(sensors, windowsDisk, lightTheme);
+        var list = TemperatureList.From(sensors, windowsDisk, lightTheme, ranges);
         return new(
             rows,
             list.Summary,
@@ -60,12 +69,12 @@ public sealed record TemperaturePageContent(
     private static SensorRow Readable(TemperatureSensor sensor, TemperatureReading reading)
     {
         var history = sensor.History.Snapshot();
-        var limits = sensor.Limits;
-        var range = limits.Critical - TemperatureReading.BarFloor;
+        var limits = reading.Scale;
+        var range = limits.Critical - limits.Start;
         var levels = new float[history.Length];
         for (var i = 0; i < levels.Length; i++)
         {
-            levels[i] = range > 0 ? Math.Clamp((history[i] - TemperatureReading.BarFloor) / range, 0, 1) * 100 : 0;
+            levels[i] = range > 0 ? Math.Clamp((history[i] - limits.Start) / range, 0, 1) * 100 : 0;
         }
 
         var peak = history.Length > 0 ? Math.Max(history.Max(), sensor.Celsius) : sensor.Celsius;

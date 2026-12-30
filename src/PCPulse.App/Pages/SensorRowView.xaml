@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One sensor on the Temperatures page: its name, a level bar from 20 °C to the device's
+<!-- One sensor on the Temperatures page: its name, a level bar from the device's start to its
      limit with a tick at its warning level, the reading as digits, and under them the
-     minute's peak and the device's levels, or why it can't be read. The bar and the reading
+     minute's peak and the device's levels, or why it can't be read; levels or a start set
+     by hand are marked as custom. The bar and the reading
      blink while the device is past its warning level; at its limit the row also gets a tint
      of that red behind it. -->
 <UserControl
@@ -56,6 +57,9 @@
                                    Ink="{ThemeResource PulseTextSecondaryBrush}"
                                    AutomationProperties.AccessibilityView="Raw" />
                 <dashboard:TextLine x:Name="Limits" AutomationProperties.AccessibilityView="Raw" />
+                <dashboard:TextLine x:Name="Custom" Text="· custom" Lower="1.7" Margin="5,0,0,0" Visibility="Collapsed"
+                                    Foreground="{ThemeResource PulseAccentBrush}"
+                                    AutomationProperties.AccessibilityView="Raw" />
             </StackPanel>
         </StackPanel>
     </Grid>
