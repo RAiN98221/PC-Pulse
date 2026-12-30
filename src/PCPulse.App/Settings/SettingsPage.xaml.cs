@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using PCPulse.Clock;
+using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
 using PCPulse.Kiosk;
 using PCPulse.Monitoring;
@@ -39,6 +40,9 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
     private WorkSchedule? _savedSchedule;
     private bool _scheduleShown;
 
+    // The saved world clocks are dragged by their handles into another order.
+    private readonly ReorderDrag _worldDrag;
+
     /// <param name="mute">Whether Test sound stays silent, as alarms do with <c>--mute</c>.</param>
     public SettingsPage(MainWindow dashboard, SystemMonitor monitor, StartupRegistration startup, bool mute)
     {
@@ -56,6 +60,11 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
             (SettingsSection.Dashboard, NavDashboard, DashboardSection),
         ];
         NavSchedule.IsChecked = true;
+
+        // The dashed frame stands where the row's own box does: 14 past its ends, inside its line and padding.
+        // Sideways the row follows the pointer only as far as the card has room for it.
+        _worldDrag = new(WorldRows, WorldSlot, horizontal: false, spacing: 0, slotReach: new Thickness(14, -10, 14, -8), acrossLimit: 16);
+        _worldDrag.Moved += (from, to) => MoveWorldClock(from, to, byKeyboard: false);
 
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = version is null ? "PC Pulse" : $"PC Pulse · version {version.ToString(3)}";
@@ -319,13 +328,17 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
 
     private void ShowWorldClocks()
     {
+        // The rows are made again, so one that was held is let go of where it was.
+        _worldDrag.Cancel();
         WorldRows.Children.Clear();
         for (var index = 0; index < Clock.WorldClocks.Count; index++)
         {
             var clock = Clock.WorldClocks[index];
             var row = new SavedRow();
-            row.ShowClock(clock.Name, WorldClockList.Describe(clock, _dashboard.ClockZone, _dashboard.ClockNow));
+            row.ShowClock(clock.Name, WorldClockList.Describe(clock, _dashboard.ClockZone, _dashboard.ClockNow), canMove: Clock.WorldClocks.Count > 1);
             var at = index;
+            _worldDrag.Attach(row.Grip, row);
+            row.MoveRequested += (_, by) => MoveWorldClock(at, at + by, byKeyboard: true);
             row.RemoveRequested += (_, _) =>
             {
                 ShowError(WorldError, string.Empty);
@@ -338,6 +351,38 @@ public sealed partial class SettingsPage : UserControl, IDetailPage
             };
             WorldRows.Children.Add(row);
         }
+    }
+
+    /// <summary>Puts the clock in one place into another, which the dashboard shows at once.</summary>
+    /// <param name="byKeyboard">Whether the handle was used with the keyboard, which then stays on it.</param>
+    private void MoveWorldClock(int from, int to, bool byKeyboard)
+    {
+        var count = Clock.WorldClocks.Count;
+        if (from == to || from < 0 || to < 0 || from >= count || to >= count)
+        {
+            return;
+        }
+
+        ShowError(WorldError, string.Empty);
+        var name = Clock.WorldClocks[from].Name;
+        _dashboard.UpdateSettings(settings => settings with
+        {
+            Clock = settings.Clock with { WorldClocks = WorldClockList.Move(settings.Clock.WorldClocks, from, to) },
+        });
+        ShowToast(string.Create(CultureInfo.InvariantCulture, $"{name} moved to place {to + 1} of {count}"));
+
+        // The rows were made again for the new order.
+        if (byKeyboard && to < WorldRows.Children.Count)
+        {
+            ((SavedRow)WorldRows.Children[to]).FocusHandle();
+        }
+    }
+
+    /// <summary>Drags the saved world clock in one place to another, as a hand would (<c>--drag-clock</c>).</summary>
+    public void RehearseClockDrag(int from, int to)
+    {
+        Show(SettingsSection.Clocks);
+        _worldDrag.Rehearse(from, to, new Windows.Foundation.Point(16, -18));
     }
 
     private void OnAddWorldClock(object sender, RoutedEventArgs e)

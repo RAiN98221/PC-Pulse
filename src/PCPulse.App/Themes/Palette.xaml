@@ -50,6 +50,11 @@
             <!-- Laid over what the mouse is on, where a filled face would hide a chosen colour under it. -->
             <SolidColorBrush x:Key="PulseHoverTintBrush" Color="#1FFFFFFF" />
             <SolidColorBrush x:Key="PulsePanelHoverBrush" Color="#26D6DEE8" />
+            <!-- A world clock that can be dragged: with the mouse on it (the ink at 9%), and picked up
+                 (the accent at 18% on the panel). A settings row picked up (the accent at 16% on the card). -->
+            <SolidColorBrush x:Key="PulsePanelClockHoverBrush" Color="#17D6DEE8" />
+            <SolidColorBrush x:Key="PulsePanelLiftBrush" Color="#163040" />
+            <SolidColorBrush x:Key="PulseRowLiftBrush" Color="#254256" />
             <SolidColorBrush x:Key="PulsePrimaryHoverBrush" Color="#47FFFFFF" />
             <SolidColorBrush x:Key="PulseAccentHoverBrush" Color="#8EDCFF" />
             <SolidColorBrush x:Key="PulseButtonStrokeBrush" Color="#18FFFFFF" />
@@ -112,6 +117,9 @@
             <SolidColorBrush x:Key="PulseButtonHoverBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="PulseHoverTintBrush" Color="#14000000" />
             <SolidColorBrush x:Key="PulsePanelHoverBrush" Color="#1A102138" />
+            <SolidColorBrush x:Key="PulsePanelClockHoverBrush" Color="#17102138" />
+            <SolidColorBrush x:Key="PulsePanelLiftBrush" Color="#C8DBEC" />
+            <SolidColorBrush x:Key="PulseRowLiftBrush" Color="#D6E5F4" />
             <SolidColorBrush x:Key="PulsePrimaryHoverBrush" Color="#24FFFFFF" />
             <SolidColorBrush x:Key="PulseAccentHoverBrush" Color="#2478C6" />
             <SolidColorBrush x:Key="PulseButtonStrokeBrush" Color="#0F000000" />

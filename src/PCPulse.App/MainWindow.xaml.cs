@@ -104,6 +104,25 @@ public sealed partial class MainWindow : Window
             _mouseOnWait.Start();
         }
 
+        if (_simulation.FocusOn is { } focused)
+        {
+            _focusWait = DispatcherQueue.CreateTimer();
+            _focusWait.Interval = TimeSpan.FromSeconds(1.5);
+            _focusWait.IsRepeating = false;
+            _focusWait.OnTick(() => FindControl(focused)?.Focus(FocusState.Keyboard));
+            _focusWait.Start();
+        }
+
+        if (_simulation.DragClock is { } drag)
+        {
+            // Once the clocks have been drawn and measured.
+            _dragWait = DispatcherQueue.CreateTimer();
+            _dragWait.Interval = TimeSpan.FromSeconds(1.5);
+            _dragWait.IsRepeating = false;
+            _dragWait.OnTick(() => RehearseClockDrag(drag.From, drag.To));
+            _dragWait.Start();
+        }
+
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PCPulse.ico"));
 
         // No button on the taskbar: the icon in the notification area opens the dashboard.
@@ -269,11 +288,53 @@ public sealed partial class MainWindow : Window
     /// </summary>
     public Task SaveSnapshotAsync(string path) => Picture.SaveAsync(Content, path, 1920, 1080);
 
-    // Kept, so the timer lives until it has run.
+    // Kept, so the timers live until they have run.
     private DispatcherQueueTimer? _mouseOnWait;
+    private DispatcherQueueTimer? _dragWait;
+    private DispatcherQueueTimer? _focusWait;
+
+    /// <summary>Drags a world clock to another place on whatever is showing that has them (<c>--drag-clock</c>).</summary>
+    private void RehearseClockDrag(int from, int to)
+    {
+        switch (_view)
+        {
+            case DashboardView.Overview:
+                ProgressDay.RehearseClockDrag(from, to);
+                break;
+            case DashboardView.Clock:
+                _clockPage?.RehearseClockDrag(from, to);
+                break;
+            case DashboardView.Settings:
+                _settingsPage?.RehearseClockDrag(from, to);
+                break;
+        }
+    }
 
     /// <summary>Shows the button with that name as it looks with the mouse on it (<c>--mouse-on</c>).</summary>
     private void ShowMouseOn(string name)
+    {
+        // A world clock is no button; it is asked for as "<its name> clock".
+        const string Clock = " clock";
+        if (name.EndsWith(Clock, StringComparison.Ordinal))
+        {
+            var clock = name[..^Clock.Length];
+            if (_view == DashboardView.Overview ? ProgressDay.ShowMouseOnClock(clock) : _view == DashboardView.Clock && _clockPage?.ShowMouseOnClock(clock) == true)
+            {
+                return;
+            }
+        }
+
+        if (FindControl(name) is { } control)
+        {
+            // A switch that is on has a look of its own; Day / Workday and the like keep theirs apart.
+            var on = control is ToggleButton { IsChecked: true } and not RadioButton ? "CheckedPointerOver" : "PointerOver";
+            VisualStateManager.GoToState(control, on, useTransitions: false);
+            ProgressDay.ShowMouseOn(control);
+        }
+    }
+
+    /// <summary>The button, list or text box that shows under a name: the one a screen reader says, or the words on it.</summary>
+    private Control? FindControl(string name)
     {
         var waiting = new Queue<DependencyObject>();
         waiting.Enqueue(Content);
@@ -283,11 +344,7 @@ public sealed partial class MainWindow : Window
                 && (AutomationProperties.GetName(control) == name || control is ContentControl { Content: string words } && words == name)
                 && control.Visibility == Visibility.Visible)
             {
-                // A switch that is on has a look of its own; Day / Workday and the like keep theirs apart.
-                var on = control is ToggleButton { IsChecked: true } and not RadioButton ? "CheckedPointerOver" : "PointerOver";
-                VisualStateManager.GoToState(control, on, useTransitions: false);
-                ProgressDay.ShowMouseOn(control);
-                return;
+                return control;
             }
 
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
@@ -295,6 +352,8 @@ public sealed partial class MainWindow : Window
                 waiting.Enqueue(VisualTreeHelper.GetChild(element, i));
             }
         }
+
+        return null;
     }
 
     public void CloseForQuit()

@@ -9,8 +9,12 @@ namespace PCPulse.Diagnostics;
 /// without heating one, <c>--add-mbps &lt;n&gt;</c> adds n Mbps to what the network receives,
 /// for a full connection without filling one, <c>--clock-time &lt;yyyy-MM-ddTHH:mm:ss&gt;</c> starts the Progressive
 /// Day clock at that local time, for any part of a day or a shift, <c>--mute</c> lets alarms
-/// ring without their sound, and <c>--mouse-on &lt;name&gt;</c> shows the button with that name
-/// as it looks with the mouse on it, for a picture of it.
+/// ring without their sound, <c>--mouse-on &lt;name&gt;</c> shows the button with that name
+/// as it looks with the mouse on it, for a picture of it, and <c>--drag-clock &lt;from&gt;-&lt;to&gt;</c>
+/// drags the world clock in one place to another without a hand on the mouse: it is picked up,
+/// held over its new place for three seconds and let go. The same place twice, as in <c>2-2</c>,
+/// presses that clock and lets it go where it is. <c>--focus-on &lt;name&gt;</c> moves the keyboard to
+/// the button with that name, for a key sent to the window.
 /// </summary>
 /// <param name="AddDegrees">The degrees added to every temperature.</param>
 /// <param name="ClockTime">The local time the clock starts at, from where it runs on; none for the real time.</param>
@@ -27,6 +31,12 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
     /// <summary>Gets the megabits per second added to what the network receives; 0 for none.</summary>
     public float AddMbps { get; init; }
 
+    /// <summary>Gets the world clock that is dragged and the place it is dragged to, both counted from 0; none for none.</summary>
+    public (int From, int To)? DragClock { get; init; }
+
+    /// <summary>Gets the name of the button the keyboard is moved to; none for none.</summary>
+    public string? FocusOn { get; init; }
+
     public static readonly SimulationOptions None = new(0);
 
     private static readonly string[] ClockTimeFormats = ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm"];
@@ -37,8 +47,20 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
         DateTime? clockTime = null;
         string? mouseOn = null;
         float? addMbps = null;
+        (int From, int To)? dragClock = null;
+        string? focusOn = null;
         for (var i = 0; i < args.Count - 1; i++)
         {
+            if (focusOn is null && args[i].Equals("--focus-on", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(args[i + 1]))
+            {
+                focusOn = args[i + 1].Trim();
+            }
+
+            if (dragClock is null && args[i].Equals("--drag-clock", StringComparison.OrdinalIgnoreCase))
+            {
+                dragClock = ParseDrag(args[i + 1]);
+            }
+
             if (addMbps is null
                 && args[i].Equals("--add-mbps", StringComparison.OrdinalIgnoreCase)
                 && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out var mbps)
@@ -69,9 +91,22 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
         }
 
         var mute = args.Any(static arg => arg.Equals("--mute", StringComparison.OrdinalIgnoreCase));
-        return addDegrees is null && clockTime is null && !mute && mouseOn is null && (addMbps ?? 0) == 0
+        return addDegrees is null && clockTime is null && !mute && mouseOn is null && (addMbps ?? 0) == 0 && dragClock is null && focusOn is null
             ? None
-            : new(addDegrees ?? 0, clockTime, mute, mouseOn) { AddMbps = addMbps ?? 0 };
+            : new(addDegrees ?? 0, clockTime, mute, mouseOn) { AddMbps = addMbps ?? 0, DragClock = dragClock, FocusOn = focusOn };
+    }
+
+    // Two places as they are counted on screen, from 1: "3-1" is the third clock to the first place.
+    // The same place twice is a press that goes nowhere.
+    private static (int From, int To)? ParseDrag(string text)
+    {
+        var places = text.Split('-');
+        return places.Length == 2
+            && int.TryParse(places[0], NumberStyles.None, CultureInfo.InvariantCulture, out var from)
+            && int.TryParse(places[1], NumberStyles.None, CultureInfo.InvariantCulture, out var to)
+            && from is >= 1 and <= 4 && to is >= 1 and <= 4
+                ? (from - 1, to - 1)
+                : null;
     }
 
     /// <summary>

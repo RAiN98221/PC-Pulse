@@ -12,7 +12,11 @@ namespace PCPulse.ProgressiveDay;
 /// <c>Tomorrow</c> or <c>Yesterday</c> when the date there isn't the date here; empty when it is.
 /// </param>
 /// <param name="Text">What a screen reader says for the clock, such as <c>Tokyo: 4:37 AM, tomorrow</c>.</param>
-public sealed record WorldClockContent(string Name, string Digits, bool Hour12, bool IsAfternoon, string DayTag, string Text)
+/// <param name="Index">
+/// The clock's place in the settings' list, which is not its place among the clocks that show
+/// when one before it is left out.
+/// </param>
+public sealed record WorldClockContent(string Name, string Digits, bool Hour12, bool IsAfternoon, string DayTag, string Text, int Index = 0)
 {
     /// <summary>
     /// The world clocks as they show at one moment. A clock whose time zone Windows doesn't
@@ -30,8 +34,9 @@ public sealed record WorldClockContent(string Name, string Digits, bool Hour12, 
         var moment = DateTimeOffset.FromUnixTimeMilliseconds(now);
         var here = TimeZoneInfo.ConvertTime(moment, local).Date;
         var shown = new List<WorldClockContent>(clocks.Count);
-        foreach (var clock in clocks.Take(WorldClockList.Limit))
+        for (var index = 0; index < clocks.Count && index < WorldClockList.Limit; index++)
         {
+            var clock = clocks[index];
             if (clock is null || string.IsNullOrWhiteSpace(clock.TimeZoneId) || WorldClockList.FindZone(clock.TimeZoneId) is not { } zone)
             {
                 continue;
@@ -46,7 +51,8 @@ public sealed record WorldClockContent(string Name, string Digits, bool Hour12, 
                 hour12,
                 there.Hour >= 12,
                 tag,
-                $"{clock.Name}: {time}" + (tag.Length > 0 ? ", " + tag.ToLowerInvariant() : string.Empty)));
+                $"{clock.Name}: {time}" + (tag.Length > 0 ? ", " + tag.ToLowerInvariant() : string.Empty),
+                index));
         }
 
         return shown.ToArray();
@@ -65,3 +71,6 @@ public sealed record WorldClockContent(string Name, string Digits, bool Hour12, 
         _ => string.Create(CultureInfo.InvariantCulture, $"−{-days} days"),
     };
 }
+
+/// <summary>A world clock dragged to another place: both as places in the settings' list.</summary>
+public readonly record struct WorldClockMove(int From, int To);

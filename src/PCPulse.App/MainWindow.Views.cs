@@ -55,7 +55,7 @@ public sealed partial class MainWindow
             DashboardView.Disk => _diskPage ??= CreateDiskPage(),
             DashboardView.Network => _networkPage ??= CreateNetworkPage(),
             DashboardView.Temperatures => _temperaturesPage ??= Created(new TemperaturesPage()),
-            DashboardView.Clock => _clockPage ??= Created(new ClockPage()),
+            DashboardView.Clock => _clockPage ??= CreateClockPage(),
             DashboardView.Settings => _settingsPage ??= Created(new SettingsPage(this, _monitor, _startup, _simulation.Mute)),
             _ => null,
         };
@@ -150,6 +150,13 @@ public sealed partial class MainWindow
         where T : IDetailPage
     {
         page.BackRequested += (_, _) => GoBack();
+        return page;
+    }
+
+    private ClockPage CreateClockPage()
+    {
+        var page = Created(new ClockPage());
+        page.WorldClockMoved += (_, move) => MoveWorldClock(move);
         return page;
     }
 

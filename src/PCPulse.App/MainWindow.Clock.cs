@@ -4,6 +4,7 @@ using PCPulse.Clock;
 using PCPulse.Dashboard;
 using PCPulse.Diagnostics;
 using PCPulse.ProgressiveDay;
+using PCPulse.Settings;
 
 namespace PCPulse;
 
@@ -63,6 +64,7 @@ public sealed partial class MainWindow
 
         ProgressDay.ModeRequested += (_, mode) => ChooseClockMode(mode);
         ProgressDay.DetailsRequested += (_, _) => Open(DashboardView.Clock);
+        ProgressDay.WorldClockMoved += (_, move) => MoveWorldClock(move);
         ProgressDay.AlarmDismissed += (_, _) => DismissAlarm();
         ProgressDay.SettingsRequested += (_, _) => Open(DashboardView.Settings);
         ProgressDay.FullScreenRequested += (_, on) => SetFullScreen(on);
@@ -167,6 +169,12 @@ public sealed partial class MainWindow
         var alarm = _ringing is { } rang ? AlarmContent.From(_progressClock, rang, settings.Hour12) : null;
         ProgressDay.Show(content, now, zoom || turned, alarm);
     }
+
+    /// <summary>Keeps the world clocks in the order one of them was dragged into, and shows them so.</summary>
+    private void MoveWorldClock(WorldClockMove move) => UpdateSettings(settings => settings with
+    {
+        Clock = settings.Clock with { WorldClocks = WorldClockList.Move(settings.Clock.WorldClocks, move.From, move.To) },
+    });
 
     private void ChooseClockMode(ClockMode mode)
     {

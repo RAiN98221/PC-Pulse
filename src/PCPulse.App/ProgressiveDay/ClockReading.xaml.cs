@@ -40,9 +40,22 @@ public sealed partial class ClockReading : UserControl
     // The backlight breathes: down to dim and back every 2.4 seconds, slow, fast, slow each way.
     private readonly Pulse _breathing = new(new PulseCurve(2400, 1, 0.15));
 
+    // The world clocks are dragged sideways into another order.
+    private readonly ReorderDrag _worldDrag;
+    private IReadOnlyList<WorldClockContent> _worldClocks = Array.Empty<WorldClockContent>();
+
     public ClockReading()
     {
         InitializeComponent();
+        _worldDrag = new(WorldList, WorldSlot, horizontal: true, spacing: WorldList.Spacing, slotReach: new Thickness(12, 8, 12, 8), acrossLimit: 18);
+        _worldDrag.Pressed += () => WorldClockPressed?.Invoke(this, EventArgs.Empty);
+        _worldDrag.Moved += (from, to) =>
+        {
+            if (from < _worldClocks.Count && to < _worldClocks.Count)
+            {
+                WorldClockMoved?.Invoke(this, new(_worldClocks[from].Index, _worldClocks[to].Index));
+            }
+        };
         ActualThemeChanged += (_, _) => Redraw();
         ClockGroup.SizeChanged += (_, _) => LayOutBacklight();
         Unloaded += (_, _) =>
@@ -79,6 +92,29 @@ public sealed partial class ClockReading : UserControl
         get => Timeline.Slim;
         set => Timeline.Slim = value;
     }
+
+    /// <summary>
+    /// Raised when a world clock was dragged to another place. The clocks show in the new order
+    /// once the settings hold it.
+    /// </summary>
+    public event EventHandler<WorldClockMove>? WorldClockMoved;
+
+    /// <summary>
+    /// Raised when a world clock was pressed and not dragged. The clock takes the press, so
+    /// whatever the reading stands on has to be told of it.
+    /// </summary>
+    public event EventHandler? WorldClockPressed;
+
+    /// <summary>Shows the world clock with that name as with the mouse on it; for a picture.</summary>
+    public bool ShowMouseOnClock(string name)
+    {
+        var clock = WorldList.Children.OfType<WorldClockView>().FirstOrDefault(view => view.ClockName == name);
+        clock?.ShowMouseOn();
+        return clock is not null;
+    }
+
+    /// <summary>Drags the world clock in one place to another, as a hand would (<c>--drag-clock</c>).</summary>
+    public void RehearseClockDrag(int from, int to) => _worldDrag.Rehearse(from, to, new Point(14, -14));
 
     /// <summary>Gets whether there is a timeline to show; without work hours, Workday mode has none.</summary>
     public bool HasTimeline => _content?.Range is not null;
@@ -142,6 +178,12 @@ public sealed partial class ClockReading : UserControl
     private void ShowWorldClocks(IReadOnlyList<WorldClockContent> clocks)
     {
         WorldGroup.Visibility = clocks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (WorldList.Children.Count != clocks.Count)
+        {
+            // A clock was added or removed while one was held: there is no telling where it would land.
+            _worldDrag.Cancel();
+        }
+
         while (WorldList.Children.Count > clocks.Count)
         {
             WorldList.Children.RemoveAt(WorldList.Children.Count - 1);
@@ -149,12 +191,17 @@ public sealed partial class ClockReading : UserControl
 
         while (WorldList.Children.Count < clocks.Count)
         {
-            WorldList.Children.Add(new WorldClockView());
+            var view = new WorldClockView();
+            _worldDrag.Attach(view, view);
+            WorldList.Children.Add(view);
         }
 
+        _worldClocks = clocks;
         for (var i = 0; i < clocks.Count; i++)
         {
-            ((WorldClockView)WorldList.Children[i]).Show(clocks[i]);
+            var view = (WorldClockView)WorldList.Children[i];
+            view.CanMove = clocks.Count > 1;
+            view.Show(clocks[i]);
         }
     }
 

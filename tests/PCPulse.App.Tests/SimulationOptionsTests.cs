@@ -19,6 +19,36 @@ public class SimulationOptionsTests
     }
 
     [TestMethod]
+    public void AWorldClockIsDraggedFromOnePlaceToAnother()
+    {
+        // The places are given as they are counted on screen, from 1.
+        Assert.AreEqual((2, 0), SimulationOptions.Parse(["--drag-clock", "3-1"]).DragClock);
+        Assert.AreEqual((0, 3), SimulationOptions.Parse(["--mute", "--DRAG-CLOCK", "1-4"]).DragClock);
+        Assert.IsNull(SimulationOptions.Parse(["--mute"]).DragClock);
+
+        // The same place twice is a press that goes nowhere.
+        Assert.AreEqual((1, 1), SimulationOptions.Parse(["--drag-clock", "2-2"]).DragClock);
+
+        // Nothing is dragged to a place there can't be, or without two places.
+        foreach (var places in new[] { "0-1", "1-5", "3", "a-b", "1-2-3", "-1-2", " " })
+        {
+            Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--drag-clock", places]), places);
+        }
+
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--drag-clock"]));
+    }
+
+    [TestMethod]
+    public void TheKeyboardIsMovedToTheButtonThatIsNamed()
+    {
+        Assert.AreEqual("Move the Tokyo clock", SimulationOptions.Parse(["--focus-on", " Move the Tokyo clock "]).FocusOn);
+        Assert.AreEqual("Add clock", SimulationOptions.Parse(["--mute", "--FOCUS-ON", "Add clock", "--drag-clock", "2-1"]).FocusOn);
+        Assert.IsNull(SimulationOptions.Parse(["--mute"]).FocusOn);
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--focus-on", " "]));
+        Assert.AreEqual(SimulationOptions.None, SimulationOptions.Parse(["--focus-on"]));
+    }
+
+    [TestMethod]
     public void TheClockCanStartAtAGivenLocalTime()
     {
         Assert.AreEqual(new DateTime(2026, 6, 17, 14, 37, 5), SimulationOptions.Parse(["--clock-time", "2026-06-17T14:37:05"]).ClockTime);

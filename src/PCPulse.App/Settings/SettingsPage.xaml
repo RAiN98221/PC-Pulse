@@ -247,11 +247,19 @@
                             <StackPanel Margin="0,0,0,12">
                                 <dashboard:TextLine Text="World clocks" FontSize="34" Line="44" CharacterSpacing="40"
                                                     Foreground="{ThemeResource PulseTextBrush}" Style="{StaticResource HeadStyle}" />
-                                <dashboard:TextLine Text="Other time zones, shown beside your local time on the dashboard. You can add up to 4."
+                                <dashboard:TextLine Text="Other time zones, shown beside your local time in this order. Drag a clock by its handle to move it. You can add up to 4."
                                                     Caps="False" Wraps="True" FontWeight="SemiBold" FontSize="24" CharacterSpacing="20" />
                             </StackPanel>
 
-                            <StackPanel x:Name="WorldRows" AutomationProperties.Name="Saved world clocks" />
+                            <!-- A row that is dragged is drawn over what stands above and below the rows. -->
+                            <Grid Canvas.ZIndex="1">
+                                <!-- Where a dragged row will land. -->
+                                <Canvas IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+                                    <Rectangle x:Name="WorldSlot" Visibility="Collapsed" RadiusX="12" RadiusY="12" Opacity="0.6"
+                                               Stroke="{ThemeResource PulseAccentBrush}" StrokeThickness="2" StrokeDashArray="3,2.5" />
+                                </Canvas>
+                                <StackPanel x:Name="WorldRows" AutomationProperties.Name="Saved world clocks" />
+                            </Grid>
 
                             <local:SettingRow Glyph="&#xE8D2;" Label="Name" Hint="Shown above the time. Short names fit best.">
                                 <TextBox x:Name="WorldName" Width="520" MaxLength="14" PlaceholderText="Sydney"

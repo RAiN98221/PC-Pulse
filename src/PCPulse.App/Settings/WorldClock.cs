@@ -51,6 +51,23 @@ public static class WorldClockList
         clocks.Where((_, at) => at != index).ToArray();
 
     /// <summary>
+    /// The list with the clock at <paramref name="from"/> in the place <paramref name="to"/>, and
+    /// the clocks between them one place over. A place there isn't leaves the list as it is.
+    /// </summary>
+    public static IReadOnlyList<WorldClock> Move(IReadOnlyList<WorldClock> clocks, int from, int to)
+    {
+        if (from == to || from < 0 || to < 0 || from >= clocks.Count || to >= clocks.Count)
+        {
+            return clocks;
+        }
+
+        var moved = clocks.ToList();
+        moved.RemoveAt(from);
+        moved.Insert(to, clocks[from]);
+        return moved.ToArray();
+    }
+
+    /// <summary>
     /// The list as it may be kept: no more than <see cref="Limit"/> clocks, each with a name of
     /// no more than <see cref="NameLength"/> characters and a time zone. A hand-edited file can
     /// hold anything.

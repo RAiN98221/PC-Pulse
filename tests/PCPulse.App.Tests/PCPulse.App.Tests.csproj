@@ -23,6 +23,7 @@
     <Compile Include="..\..\src\PCPulse.App\Charts\StepGraphLayout.cs" Link="App\StepGraphLayout.cs" />
     <Compile Include="..\..\src\PCPulse.App\Charts\PathText.cs" Link="App\PathText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\PulseCurve.cs" Link="App\PulseCurve.cs" />
+    <Compile Include="..\..\src\PCPulse.App\Dashboard\ReorderLayout.cs" Link="App\ReorderLayout.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\ReadoutText.cs" Link="App\ReadoutText.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\UsageLevel.cs" Link="App\UsageLevel.cs" />
     <Compile Include="..\..\src\PCPulse.App\Dashboard\CardText.cs" Link="App\CardText.cs" />

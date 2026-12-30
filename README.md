@@ -51,7 +51,8 @@ capitals. Whatever can be pressed lights up under the mouse.
 - **?** opens a key to the timeline's marks.
 - **World clocks**: up to four, added in the settings, sit between the reading
   and the local time. Each has its name, the time in its zone, and **Tomorrow**
-  or **Yesterday** when its date isn't today's here.
+  or **Yesterday** when its date isn't today's here. Drag a clock sideways to
+  put it in another place among them; the order is saved when you let go.
 - **The Progressive Day page**: a tap or click on the reading or the timeline
   opens it. It shows the workday and the day one above the other, and today's
   figures: time worked, the shift, the break, the next alarm, the next shift.
@@ -269,7 +270,7 @@ page of the Progressive Day extension.
 | --- | --- |
 | Schedule | the workdays, the shift's start and end, an optional break, and whether Workday mode shows the whole day outside work hours (on until it is switched off) |
 | Daily alarms | add and remove alarms, choose one of four sounds and try it, and turn the alarm's small window on or off |
-| World clocks | up to four clocks for other time zones, each with a short name (14 characters at most) and one of Windows' time zones |
+| World clocks | up to four clocks for other time zones, each with a short name (14 characters at most) and one of Windows' time zones, in the order you drag them into |
 | Appearance | the theme (Windows' own, light or dark) and the 12- or 24-hour clock |
 | Dashboard | which display the dashboard fills, whether PC Pulse starts with Windows, whether all temperature sensors are read, and which disk and which network adapter their cards show |
 
@@ -281,7 +282,10 @@ follows at once.
   outside the shift) are refused with the reason.
 - **World clocks** follow the 12- or 24-hour clock and each zone's daylight
   saving time. Under each saved clock is how far its zone is from this PC's
-  right now.
+  right now. The dashboard shows them in the order of the list: drag a clock by
+  the six dots at its left to move it, or put the keyboard on the dots and
+  press Alt+Up or Alt+Down. Dragging a clock on the dashboard or on the
+  Progressive Day page changes the same order.
 - **Start with Windows** adds PC Pulse to your own account's startup programs
   (the `Run` key of the current user), which needs no administrator rights.
   Turning PC Pulse off under Startup apps in Windows' settings or Task Manager
@@ -423,6 +427,20 @@ a screen reader would:
 ```powershell
 PCPulse.exe --mouse-on "Open settings" --snapshot C:\Temp\pulse.png
 PCPulse.exe --page settings --mouse-on "Save schedule" --snapshot C:\Temp\pulse.png
+PCPulse.exe --mouse-on "Tokyo clock" --snapshot C:\Temp\pulse.png    # a world clock, by its name
+```
+
+To see a world clock dragged to another place without a hand on the mouse:
+`--drag-clock` picks it up a second and a half after starting, holds it over
+its new place for three seconds and lets it go, which saves the order. It works
+on the dashboard, on the Progressive Day page and on the settings' World clocks
+page, whichever is showing. `--focus-on` puts the keyboard on a button.
+
+```powershell
+PCPulse.exe --drag-clock 3-1 --snapshot C:\Temp\pulse.png --snapshot-after 3    # the third clock on its way to the first place
+PCPulse.exe --open-settings --settings-section clocks --drag-clock 1-2             # the same in the settings
+PCPulse.exe --drag-clock 2-2                                                      # pressed and let go where it is: the page opens
+PCPulse.exe --open-settings --settings-section clocks --focus-on "Move the Tokyo clock"
 ```
 
 ### Simulated readings

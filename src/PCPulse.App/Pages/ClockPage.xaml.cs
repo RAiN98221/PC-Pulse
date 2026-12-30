@@ -15,9 +15,19 @@ public sealed partial class ClockPage : UserControl, IDetailPage
     public ClockPage()
     {
         InitializeComponent();
+        Work.WorldClockMoved += (_, move) => WorldClockMoved?.Invoke(this, move);
     }
 
     public event EventHandler? BackRequested;
+
+    /// <summary>Raised when a world clock was dragged to another place among the clocks.</summary>
+    public event EventHandler<WorldClockMove>? WorldClockMoved;
+
+    /// <summary>Shows the world clock with that name as with the mouse on it; for a picture.</summary>
+    public bool ShowMouseOnClock(string name) => Work.ShowMouseOnClock(name);
+
+    /// <summary>Drags the world clock in one place to another, as a hand would (<c>--drag-clock</c>).</summary>
+    public void RehearseClockDrag(int from, int to) => Work.RehearseClockDrag(from, to);
 
     public void FocusBack() => Back.Focus(FocusState.Programmatic);
 

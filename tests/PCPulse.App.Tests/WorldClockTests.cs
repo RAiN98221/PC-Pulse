@@ -156,6 +156,19 @@ public class WorldClockContentTests
     }
 
     [TestMethod]
+    public void AClockKnowsItsPlaceInTheSettingsWhenOneBeforeItIsLeftOut()
+    {
+        var clocks = WorldClockContent.From(
+            [Tokyo, new("Nowhere", "No Such Standard Time"), London, LosAngeles],
+            Utc(2026, 12, 23, 19, 37),
+            NewYork,
+            hour12: true);
+
+        // Three clocks show; dragging the third to the first place moves the settings' fourth to their first.
+        CollectionAssert.AreEqual(new[] { 0, 2, 3 }, clocks.Select(static clock => clock.Index).ToArray());
+    }
+
+    [TestMethod]
     public void NoMoreThanFourClocksShow()
     {
         var six = Enumerable.Range(1, 6).Select(static n => new WorldClock($"Clock {n}", TokyoZone)).ToArray();
@@ -253,6 +266,41 @@ public class WorldClockListTests
 
         CollectionAssert.AreEqual(new[] { "A", "C" }, WorldClockList.Remove(clocks, 1).Select(static clock => clock.Name).ToArray());
         Assert.AreEqual(3, WorldClockList.Remove(clocks, 7).Count);
+    }
+
+    [TestMethod]
+    public void AClockIsMovedToAnotherPlace()
+    {
+        IReadOnlyList<WorldClock> clocks = [new("A", TokyoZone), new("B", TokyoZone), new("C", TokyoZone), new("D", TokyoZone)];
+        static string Names(IReadOnlyList<WorldClock> list) => string.Concat(list.Select(static clock => clock.Name));
+
+        Assert.AreEqual("DABC", Names(WorldClockList.Move(clocks, 3, 0)), "the last to the first place");
+        Assert.AreEqual("BCDA", Names(WorldClockList.Move(clocks, 0, 3)), "the first to the last place");
+        Assert.AreEqual("ACBD", Names(WorldClockList.Move(clocks, 1, 2)), "one place down");
+        Assert.AreEqual("ACBD", Names(WorldClockList.Move(clocks, 2, 1)), "one place up");
+        Assert.AreEqual("ABCD", Names(clocks), "the list given is left as it was");
+    }
+
+    [TestMethod]
+    public void AMoveToOrFromAPlaceThereIsntChangesNothing()
+    {
+        IReadOnlyList<WorldClock> clocks = [new("A", TokyoZone), new("B", TokyoZone)];
+
+        Assert.AreSame(clocks, WorldClockList.Move(clocks, 1, 1));
+        Assert.AreSame(clocks, WorldClockList.Move(clocks, -1, 0));
+        Assert.AreSame(clocks, WorldClockList.Move(clocks, 0, 2));
+        Assert.AreSame(clocks, WorldClockList.Move(clocks, 2, 0));
+        Assert.AreSame(clocks, WorldClockList.Move(clocks, 0, -1));
+    }
+
+    [TestMethod]
+    public void AMovedListIsKeptAsAnotherSetting()
+    {
+        var before = new ClockSettings { WorldClocks = [new("A", TokyoZone), new("B", TokyoZone)] };
+        var after = before with { WorldClocks = WorldClockList.Move(before.WorldClocks, 0, 1) };
+
+        Assert.AreNotEqual(before, after, "so the new order is saved");
+        Assert.AreEqual("B", after.Normalized().WorldClocks[0].Name);
     }
 
     [TestMethod]

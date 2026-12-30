@@ -30,7 +30,29 @@ public sealed partial class ProgressDayPanel : UserControl
         // The reading has no face of its own to light, so the panel shows when the mouse is on it.
         DetailsButton.RegisterPropertyChangedCallback(ButtonBase.IsPointerOverProperty, (_, _) => LightPanel());
         DetailsButton.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, (_, _) => LightPanel());
+
+        // A world clock takes its own presses, to be dragged. One that isn't dragged opens the page, as the reading does.
+        Reading.WorldClockPressed += (_, _) => OnDetails(this, new RoutedEventArgs());
+        Reading.WorldClockMoved += (_, move) => WorldClockMoved?.Invoke(this, move);
     }
+
+    /// <summary>Raised when a world clock was dragged to another place among the clocks.</summary>
+    public event EventHandler<WorldClockMove>? WorldClockMoved;
+
+    /// <summary>Shows the world clock with that name as with the mouse on it, and the panel with it; for a picture.</summary>
+    public bool ShowMouseOnClock(string name)
+    {
+        if (!Reading.ShowMouseOnClock(name))
+        {
+            return false;
+        }
+
+        VisualStateManager.GoToState(this, "PanelLit", useTransitions: false);
+        return true;
+    }
+
+    /// <summary>Drags the world clock in one place to another, as a hand would (<c>--drag-clock</c>).</summary>
+    public void RehearseClockDrag(int from, int to) => Reading.RehearseClockDrag(from, to);
 
     /// <summary>Shows the panel as with the mouse on the reading, if that is the button given; for a picture.</summary>
     public void ShowMouseOn(Control button)
