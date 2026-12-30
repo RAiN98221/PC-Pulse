@@ -30,8 +30,9 @@ public sealed record ClockSettings
     /// <summary>
     /// Gets whether Workday mode shows the whole day whenever it is not work hours: before the
     /// shift, once it is over, and on days off. The shift takes over by itself when it begins.
+    /// On until it is switched off.
     /// </summary>
-    public bool AutoDay { get; init; }
+    public bool AutoDay { get; init; } = true;
 
     /// <summary>Gets the clocks for other time zones, shown beside the local time; at most four.</summary>
     public IReadOnlyList<WorldClock> WorldClocks { get; init; } = Array.Empty<WorldClock>();

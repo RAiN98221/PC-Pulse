@@ -177,8 +177,10 @@ Check 'its bar reads the same percent' ($null -ne $reading -and $percent -ge 0 -
 $workday = Find-Element $radioType 'Workday'
 if ($workday) { $workday.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
 $shift = Find-Text '*% of shift'
-if (-not $shift) { $shift = 'Before work', 'Shift complete', 'Day off' | ForEach-Object { Find-Text $_ } | Select-Object -First 1 }
-Check "Workday shows the shift ('$($shift.Current.Name)') and is saved" ($null -ne $shift -and $null -ne (Find-Element $barType 'Workday progress') -and (Get-ClockMode) -eq 'Workday')
+# Outside work hours Workday shows the day, with a tag that says why.
+$scale = if ($shift) { 'Workday progress' } else { 'Day progress' }
+if (-not $shift) { $shift = 'Before work', 'Shift done', 'Day off' | ForEach-Object { Find-Text $_ } | Select-Object -First 1 }
+Check "Workday shows the shift, or the day outside work hours ('$($shift.Current.Name)'), and is saved" ($null -ne $shift -and $null -ne (Find-Element $barType $scale) -and (Get-ClockMode) -eq 'Workday')
 $key = Find-Element ([Windows.Automation.ControlType]::Button) 'Show the key'
 if ($key) { $key.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 500 }
 Check 'the key opens' ($null -ne $key -and $null -ne (Find-Text 'Key') -and $null -ne (Find-Text 'Time worked'))

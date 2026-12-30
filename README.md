@@ -221,7 +221,7 @@ settings page of the Progressive Day extension:
 - **Schedule**: the workdays, the shift's start and end, an optional break, and
   whether Workday mode shows the whole day outside work hours (before and after
   the shift and on days off; the timeline moves over to the shift by itself when
-  it begins, and back to the day when it ends). A
+  it begins, and back to the day when it ends; on until it is switched off). A
   preview draws the day as the dashboard's timeline will. **Save schedule**
   saves it; hours that can't be (no workdays, a break outside the shift) are
   refused with the reason.
@@ -310,7 +310,7 @@ The file can also be edited by hand, with PC Pulse closed (Quit in the tray menu
   "clock": {
     "mode": "Workday",            // or "Day"
     "hour12": true,               // false for a 24-hour clock
-    "autoDay": false,             // true: Workday shows the whole day outside work hours (before and after the shift, days off)
+    "autoDay": true,              // Workday shows the whole day outside work hours (before and after the shift, days off); false keeps the shift
     "schedule": {
       "days": [1, 2, 3, 4, 5],    // 0 is Sunday
       "start": "09:00",

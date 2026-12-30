@@ -93,12 +93,26 @@ public class PanelContentTests
     }
 
     [TestMethod]
+    public void TheDayShowsOutsideWorkHoursUntilThatIsSwitchedOff()
+    {
+        Assert.IsTrue(new ClockSettings().AutoDay);
+
+        var after = PanelContent.From(Clock, At(18), new ClockSettings { Mode = ClockMode.Workday });
+        Assert.IsTrue(after.IsDay);
+        Assert.AreEqual("Shift done", after.Tag);
+
+        var working = PanelContent.From(Clock, At(13), new ClockSettings { Mode = ClockMode.Workday });
+        Assert.IsFalse(working.IsDay);
+    }
+
+    [TestMethod]
     [DataRow(7, 17, "Before work", 17)]
     [DataRow(18, 17, "Shift complete", 17)]
     [DataRow(10, 20, "Day off", 22)] // Saturday: the timeline shows Monday's shift
     public void OutsideTheShiftTheStateReplacesThePercent(int hour, int day, string state, int shiftDay)
     {
-        var panel = PanelContent.From(Clock, At(hour, day: day), new ClockSettings { Mode = ClockMode.Workday });
+        // With "Show the day outside work hours" switched off, the shift stays.
+        var panel = PanelContent.From(Clock, At(hour, day: day), new ClockSettings { Mode = ClockMode.Workday, AutoDay = false });
 
         Assert.IsFalse(panel.IsDay);
         Assert.IsFalse(panel.ShowPercent);

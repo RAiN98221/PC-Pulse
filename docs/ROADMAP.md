@@ -155,6 +155,8 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   before the shift begins (tagged Before work), which the extension does not. When
   the shift begins or ends the timeline moves over to its new range by itself, with
   the same zoom as a press of Day or Workday.
+  Since 2026-12-30 the switch is on unless it is switched off: it was off in new
+  settings, so the shift's scale stayed after work.
 - **2026-12-29, the other disk on the Disk card.** A PC with a second disk shows
   that one's active time too: the card is titled Disks, and its graph is two halves, as on the Network
   card, the card's own disk above in its colour and the other below in light
