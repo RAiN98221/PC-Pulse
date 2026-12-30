@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One dashboard card, in the Progressive Day type: icon, name and a detail at the top, the
      reading as seven-segment digits in the colour of the graph with what the device is beside
-     it, a step graph of the last minute with its scale, and the minute's statistics. A card
+     it (or two readings side by side, where the card has two that count alike), a step graph of the last minute with its scale, and the minute's statistics. A card
      with two series that each have a scale has two graphs, one in each half of the room.
      Sizes are the mockup's, for a 1920×1080 layout. -->
 <UserControl
@@ -37,7 +37,8 @@
                            Style="{StaticResource PulseCapsTextStyle}" FontSize="28" CharacterSpacing="40" Margin="0,0,0,6" />
 
                 <!-- The detail stands on a line 30 below the top of the row, digits and text alike.
-                     On a card with two series it is the second one's reading, in its colour. -->
+                     On a card with two series it is the second one's reading, in its colour,
+                     unless that reading stands beside the first one's: then there is none. -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Viewbox x:Name="DetailArrow" Width="24" Height="24" Margin="0,0,6,0" VerticalAlignment="Center"
                              Visibility="Collapsed">
@@ -92,6 +93,60 @@
                                    HorizontalAlignment="Right" TextAlignment="Right" />
                     </Grid>
                 </StackPanel>
+            </Grid>
+
+            <!-- Two readings that count alike, such as two disks' active time: side by side on one
+                 level, each in its graph's colour with what its device is beside it, the name
+                 in that colour too. Each has half the card; the words give way. -->
+            <Grid x:Name="PairRow" Grid.Row="1" ColumnSpacing="12" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <local:Readout x:Name="FirstReading" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                   DigitHeight="60" UnitSize="34" TextSize="60" Places="3"
+                                   Ink="{x:Bind Stroke, Mode=OneWay}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                        <Grid Height="30">
+                            <TextBlock x:Name="FirstName" Style="{StaticResource PulseCapsTextStyle}"
+                                       FontSize="24" CharacterSpacing="40" Margin="0,0,0,5"
+                                       Foreground="{x:Bind Stroke, Mode=OneWay}" />
+                        </Grid>
+                        <Grid Height="28">
+                            <TextBlock x:Name="FirstDetail" Style="{StaticResource PulseCapsTextStyle}"
+                                       FontSize="20" Margin="0,0,0,3" Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Column="1" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <local:Readout x:Name="SecondReading" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                   DigitHeight="60" UnitSize="34" TextSize="60" Places="3"
+                                   Ink="{x:Bind SecondStroke, Mode=OneWay}"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                        <Grid Height="30">
+                            <TextBlock x:Name="SecondName" Style="{StaticResource PulseCapsTextStyle}"
+                                       FontSize="24" CharacterSpacing="40" Margin="0,0,0,5"
+                                       Foreground="{x:Bind SecondStroke, Mode=OneWay}" />
+                        </Grid>
+                        <Grid Height="28">
+                            <TextBlock x:Name="SecondSpecDetail" Style="{StaticResource PulseCapsTextStyle}"
+                                       FontSize="20" Margin="0,0,0,3" Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
             </Grid>
 
             <!-- One graph, or for two series that each have a scale two of half the height: each

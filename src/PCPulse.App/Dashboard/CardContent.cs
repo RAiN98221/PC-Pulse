@@ -27,10 +27,18 @@ public sealed record CardContent(
     public DeviceSpec Spec { get; init; } = DeviceSpec.None;
 
     /// <summary>
-    /// Gets whether <see cref="Spec"/> is the first series' device only, as on a card for two
-    /// disks; its name is written in that series' colour then, as the second's is in its own.
+    /// Gets the second series' reading where the card has two that count alike, such as the
+    /// active time of two disks: both are then shown large, side by side on one level, each
+    /// with what its device is beside it, <see cref="Spec"/> and <see cref="SecondSpec"/>.
+    /// Empty on a card with one reading.
     /// </summary>
-    public bool SpecIsOfFirstSeries { get; init; }
+    public string SecondReading { get; init; } = string.Empty;
+
+    /// <summary>Gets what the second reading's device is, see <see cref="SecondReading"/>.</summary>
+    public DeviceSpec SecondSpec { get; init; } = DeviceSpec.None;
+
+    /// <summary>Gets whether the card has two readings on one level, see <see cref="SecondReading"/>.</summary>
+    public bool HasTwoReadings => SecondReading.Length > 0;
 
     /// <summary>
     /// Gets whether <see cref="Detail"/> is a name, such as a graphics adapter's, and not a
@@ -92,12 +100,12 @@ public sealed record CardContent(
     }
 
     /// <summary>
-    /// A card for two percentages of the same kind, such as the active time of two disks: the
-    /// first is the reading and the upper graph, the second the detail and the lower graph,
+    /// A card for two percentages of the same kind, such as the active time of two disks: both
+    /// are readings on one level, the first with the upper graph and the second with the lower,
     /// both from 0 to 100. The card blinks while either has been high for the last few seconds.
     /// </summary>
     /// <param name="shortName">A few letters for the first in the statistics, such as <c>C:</c>.</param>
-    /// <param name="secondName">What the second is, written before its reading, such as <c>Disk 0 (D: E:)</c>.</param>
+    /// <param name="secondName">What the second is, for a screen reader, such as <c>Disk 0 (D: E:)</c>.</param>
     /// <param name="secondShortName">A few letters for the second in the statistics, such as <c>D:</c>.</param>
     public static CardContent Percents(
         string name,
@@ -112,7 +120,7 @@ public sealed record CardContent(
         var level = (UsageLevel)Math.Max((int)UsageLevels.ForLastSeconds(history), (int)UsageLevels.ForLastSeconds(secondHistory));
         return new CardContent(
             CardText.Percent(percent),
-            secondName + " " + CardText.Percent(secondPercent),
+            string.Empty,
             new[] { history, secondHistory },
             ChartScale.Percent,
             LastMinute,
@@ -120,6 +128,7 @@ public sealed record CardContent(
             level,
             CardText.PercentDescription(name, percent, UsageLevel.Normal) + ", " + CardText.PercentDescription(secondName, secondPercent, level))
         {
+            SecondReading = CardText.Percent(secondPercent),
             SecondAxis = ChartScale.Percent,
         };
     }

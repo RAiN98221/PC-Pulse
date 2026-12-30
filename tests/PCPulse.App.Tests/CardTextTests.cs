@@ -132,12 +132,15 @@ public class CardContentTests
     private static float[] Held(float percent) => Enumerable.Repeat(percent, UsageLevels.HeldSamples).ToArray();
 
     [TestMethod]
-    public void ACardForTwoDisksShowsBothOnTheirOwnGraphs()
+    public void ACardForTwoDisksShowsBothOnOneLevelAndOnTheirOwnGraphs()
     {
         var card = CardContent.Percents("Disk 1 (C:) active time", "C:", 3.4, new float[] { 2, 4, 3 }, "Disk 0 (D: E:)", "D:", 41.6, new float[] { 20, 60, 40 });
 
         Assert.AreEqual("3%", card.Reading);
-        Assert.AreEqual("Disk 0 (D: E:) 42%", card.Detail);
+        Assert.AreEqual("42%", card.SecondReading);
+        Assert.IsTrue(card.HasTwoReadings);
+        Assert.AreEqual(string.Empty, card.Detail);
+        Assert.IsFalse(CardContent.Percent("CPU", 27, "4.41 GHz", new float[] { 27 }).HasTwoReadings);
         Assert.AreEqual("Avg C: 3% · D: 40%", card.Stats);
         Assert.AreEqual(2, card.Series.Count);
         Assert.AreEqual(PCPulse.Charts.ChartScale.Percent, card.Axis);

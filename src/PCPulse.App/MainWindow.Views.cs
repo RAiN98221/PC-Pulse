@@ -541,6 +541,12 @@ public sealed partial class MainWindow
     private static string ShortDiskName(string instance) =>
         DiskVolumes.GetDriveLetters(instance) is { Count: > 0 } letters ? letters[0] : DiskVolumes.GetDisplayName(instance);
 
+    // A disk on the card for two: its drive letters, or its name where it has none, and its kind
+    // and size once Windows has said what it is.
+    private DeviceSpec DriveSpec(string instance) => DeviceSpec.Drive(
+        DiskVolumes.GetDriveLetters(instance) is { Count: > 0 } letters ? string.Join(' ', letters) : DiskVolumes.GetDisplayName(instance),
+        DiskVolumes.TryGetDiskNumber(instance, out var number) && _diskDevices.TryGet(number, out var device) ? device : null);
+
     // The card's other disk by its kind and letters, such as "HDD (D: E:)", so that it reads apart
     // from the card's own; by its name until its kind is known, or if it has no letters.
     private string OtherDiskName(string instance)
@@ -601,15 +607,14 @@ public sealed partial class MainWindow
 
                 // What kind of disk it is comes from the device, which is asked on a background thread.
                 var spec = windowsDisk >= 0 && _diskDevices.TryGet(windowsDisk, out var device) ? DeviceSpec.Disk(device) : DeviceSpec.None;
-                // A PC with another disk shows that one's activity too, under the card's own. The
-                // card is about both then, so its title names neither, and the first disk's
-                // letter stands before its model, beside its reading.
+                // A PC with another disk shows that one's activity too, on the same level as the
+                // card's own: the two readings side by side, each with its disk's volumes and kind
+                // beside it. The card is about both then, so its title names neither.
                 var other = disks.Count > 1 ? (disk == 0 ? 1 : 0) : -1;
                 DiskCard.Title = other < 0 ? name : "Disks";
                 if (other >= 0)
                 {
-                    var letter = ShortDiskName(instance);
-                    spec = spec with { Name = spec.Name.Length > 0 ? letter + " · " + spec.Name : letter };
+                    spec = DriveSpec(instance);
                 }
 
                 var active = disks.GetUsage(disk).ActiveTime * 100;
@@ -620,7 +625,7 @@ public sealed partial class MainWindow
                         name + " active time", ShortDiskName(instance), active, history,
                         OtherDiskName(disks.GetInstanceName(other)), ShortDiskName(disks.GetInstanceName(other)),
                         disks.GetUsage(other).ActiveTime * 100, disks.GetHistory(other).ActiveTime.Snapshot());
-                DiskCard.Show(content with { Spec = spec, SpecIsOfFirstSeries = other >= 0 });
+                DiskCard.Show(content with { Spec = spec, SecondSpec = other >= 0 ? DriveSpec(disks.GetInstanceName(other)) : DeviceSpec.None });
             }
             else
             {

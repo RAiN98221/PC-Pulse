@@ -226,6 +226,11 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   Lenovo's own interface on Lenovo desktop PCs; other PCs show no CPU fan.
   `--cpu-fan` and `--gpu-fan` set a fan's speed for a picture. Not in a
   release yet.
+- **2026-12-30, both disks on one level.** On the Disks card of a PC with two
+  disks the other disk's reading was a small one at the top right. Both are now
+  large digits side by side, each in its graph's colour with the disk's drive
+  letters, kind and size beside it; the model is on the Disk page only. Not in
+  a release yet.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

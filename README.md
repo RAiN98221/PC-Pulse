@@ -98,14 +98,18 @@ still in view is drawn cut off at the top). Its numbers carry the letter of
 their unit (`800K`, `2.4M`).
 
 **The Disk card** shows the disk Windows is on, unless the settings choose
-another. On a PC with a second disk the card is titled Disks and has two graphs
-of half the height, like the Network card:
+another. On a PC with a second disk the card is titled Disks and gives both
+disks the same weight:
 
-- its own disk above, with its letter before its model beside the reading in
-  the graph's colour (`C: · NVME 512GB`);
-- the other below, named by its kind and drive letters at the top right
-  (`HDD (D: E:) 12%`);
-- the minute's average of each under the graphs.
+- the two readings stand side by side on one level, each in its graph's colour,
+  with the disk's drive letters and under them its kind and size beside it
+  (`C:` over `SSD 477 GB`, `D: E:` over `HDD 1.82 TB`);
+- there are two graphs of half the height, like the Network card: the card's
+  own disk above, the other below;
+- the minute's average of each is under the graphs.
+
+With more than two disks the card has the first other one; the rest are on the
+Disk page, where a disk's model is as well.
 
 **A busy device**: a card's background blinks red (its edge stays as it is)
 while its reading has averaged 85% or more over the last five seconds, so a

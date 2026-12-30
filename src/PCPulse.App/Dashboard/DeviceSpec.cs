@@ -59,6 +59,18 @@ public readonly partial record struct DeviceSpec(string Name, string Detail)
         return new(device.Model ?? string.Empty, Join(JoinWords(device.BusName, kind), device.SizeBytes > 0 ? Size(device.SizeBytes) : null));
     }
 
+    /// <summary>
+    /// A disk on a card for two, where each has half the width: its volumes, such as <c>D: E:</c>,
+    /// then its kind and size without the bus, such as <c>HDD 1.82 TB</c>.
+    /// </summary>
+    /// <param name="volumes">The disk's drive letters, or its name where it has none.</param>
+    /// <param name="device">The device, or null until Windows has said what it is.</param>
+    public static DeviceSpec Drive(string volumes, DiskDeviceInfo? device)
+    {
+        var kind = device?.IsSolidState switch { true => "SSD", false => "HDD", null => null };
+        return new(volumes, JoinWords(kind, device is { SizeBytes: > 0 } sized ? Size(sized.SizeBytes) : null));
+    }
+
     /// <summary>A disk in one line, for where its kind is said beside it: its model and its size, such as <c>WDC WD20EZAZ · 1.82 TB</c>.</summary>
     public static string DiskModel(DiskDeviceInfo device) =>
         Join(device.Model, device.SizeBytes > 0 ? Size(device.SizeBytes) : null);

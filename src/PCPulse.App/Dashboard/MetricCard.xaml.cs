@@ -109,20 +109,31 @@ public sealed partial class MetricCard : UserControl
         Stats.Text = content.Stats;
         ShowGraphs(content);
         Card.Level = content.Level;
+
+        // Two readings that count alike stand side by side in place of the one with its device.
+        var pair = content.HasTwoReadings;
+        ReadingRow.Visibility = pair ? Visibility.Collapsed : Visibility.Visible;
+        PairRow.Visibility = pair ? Visibility.Visible : Visibility.Collapsed;
+        if (pair)
+        {
+            ShowPaired(FirstReading, FirstName, FirstDetail, content.Reading, content.Spec);
+            ShowPaired(SecondReading, SecondName, SecondSpecDetail, content.SecondReading, content.SecondSpec);
+            Card.Description = content.Description;
+            return;
+        }
+
         SpecName.Text = content.Spec.Name;
-
-        // Set at every sample, so that it follows the theme; cleared, the name has its style's colour.
-        if (content.SpecIsOfFirstSeries && Stroke is { } stroke)
-        {
-            SpecName.Foreground = stroke;
-        }
-        else
-        {
-            SpecName.ClearValue(TextBlock.ForegroundProperty);
-        }
-
         SpecDetail.Text = ReadoutText.Caps(content.Spec.Detail);
         Card.Description = content.Spec.Name.Length > 0 ? content.Description + ", " + content.Spec.Name : content.Description;
+    }
+
+    // One of two readings on a level: a percentage in three places, and its device beside it.
+    private static void ShowPaired(Readout reading, TextBlock name, TextBlock detail, string text, DeviceSpec spec)
+    {
+        reading.UnitFontFamily = Plain;
+        reading.Text = text;
+        name.Text = ReadoutText.Caps(spec.Name);
+        detail.Text = ReadoutText.Caps(spec.Detail);
     }
 
     // A second series with a scale of its own is drawn in the lower half, the first in the upper.

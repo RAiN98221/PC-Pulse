@@ -81,6 +81,21 @@ public class DeviceSpecTests
     }
 
     [TestMethod]
+    public void ADiskOnACardForTwoShowsItsVolumesKindAndSize()
+    {
+        Assert.AreEqual(
+            new DeviceSpec("C:", "SSD 477 GB"),
+            DeviceSpec.Drive("C:", new DiskDeviceInfo(true, "NVMe") { Model = "NVME 512GB", SizeBytes = 512_110_190_592 }));
+        Assert.AreEqual(
+            new DeviceSpec("D: E: F:", "HDD 1.82 TB"),
+            DeviceSpec.Drive("D: E: F:", new DiskDeviceInfo(false, "SATA") { Model = "ST2000DM001-1ER164", SizeBytes = 2_000_398_934_016 }));
+
+        // Until Windows has said what the disk is, and for one whose kind it doesn't know.
+        Assert.AreEqual(new DeviceSpec("Disk 2", string.Empty), DeviceSpec.Drive("Disk 2", null));
+        Assert.AreEqual(new DeviceSpec("G:", "932 GB"), DeviceSpec.Drive("G:", new DiskDeviceInfo(null, "USB") { SizeBytes = 1_000_204_886_016 }));
+    }
+
+    [TestMethod]
     [DataRow("Realtek PCIe GbE Family Controller", "Realtek PCIe GbE")]
     [DataRow("Realtek PCIe GbE Family Controller #2", "Realtek PCIe GbE #2")]
     [DataRow("Intel(R) Wi-Fi 6 AX201 160MHz", "Intel Wi-Fi 6 AX201 160MHz")]
