@@ -11,7 +11,9 @@ dashboard (where a changed schedule, time format, theme, alarm and world clock r
 dashboard and the settings file, and Start with Windows registers the program), closing hides
 the window, and a second launch exits and shows the first copy. Then PC Pulse is started once more with
 its clock set just before an alarm: the alarm rings (without its sound) over an open
-page, opens its small window, shows on the Progressive Day page, and is dismissed.
+page, opens its small window, shows on the Progressive Day page, and is dismissed. And once more
+with two world clocks saved and told to drag the second to the first place: the new order is
+saved and reaches the dashboard.
 
 .DESCRIPTION
 Only the app's own window is captured (PrintWindow), never the desktop; that
@@ -452,14 +454,17 @@ Stop-Process -Id $id
 # A stopped copy's "only one copy" lock outlives it by a moment (some 60 ms when measured). A copy
 # started in that moment takes the stopped one for a running one and exits at once, so wait it out.
 $lockName = 'Local\PCPulse.SingleInstance' + $(if ($Instance) { '.' + (($Instance -replace '[^A-Za-z0-9]', '') -replace '^(.{32}).*$', '$1') })
-$clock = [Diagnostics.Stopwatch]::StartNew()
-do {
-    $lock = $null
-    $locked = [Threading.Mutex]::TryOpenExisting($lockName, [ref]$lock)
-    if ($lock) { $lock.Dispose() }
-    if ($locked) { Start-Sleep -Milliseconds 50 }
-} while ($locked -and $clock.Elapsed.TotalSeconds -lt 10)
-Check 'the stopped copy lets go of its lock' (-not $locked)
+function Wait-Unlocked {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $lock = $null
+        $locked = [Threading.Mutex]::TryOpenExisting($lockName, [ref]$lock)
+        if ($lock) { $lock.Dispose() }
+        if ($locked) { Start-Sleep -Milliseconds 50 }
+    } while ($locked -and $clock.Elapsed.TotalSeconds -lt 10)
+    -not $locked
+}
+Check 'the stopped copy lets go of its lock' (Wait-Unlocked)
 
 # An alarm: PC Pulse is started with its clock a few seconds before one, and without its sound.
 '{ "clock": { "alarmTimes": ["15:00"] } }' | Set-Content $settingsFile
@@ -501,6 +506,40 @@ if ($again) {
     Check 'Dismiss puts the header back' ($null -ne $dismiss -and $null -eq (Find-Button 'Dismiss') -and $null -eq (Find-Text 'Alarm · *') -and $null -ne (Find-Element $radioType 'Workday'))
     Check 'and closes the alarm''s window' ($null -eq (Find-Window 'PC Pulse alarm'))
     Check 'still running after the alarm' (-not $main.HasExited)
+}
+if (-not $main.HasExited) { Stop-Process -Id $id; $main.WaitForExit(5000) | Out-Null }
+[void](Wait-Unlocked)
+
+# The world clocks in another order: PC Pulse is started with two clocks saved and drags the second
+# to the first place itself (--drag-clock), on the settings' World clocks page. No mouse is used.
+'{ "clock": { "worldClocks": [ { "name": "Tokyo", "timeZoneId": "Tokyo Standard Time" }, { "name": "London", "timeZoneId": "GMT Standard Time" } ] } }' | Set-Content $settingsFile
+$dragArgs = $named + @('--mute', '--open-settings', '--settings-section', 'clocks', '--drag-clock', '2-1', '--settings', ('"{0}"' -f $settingsFile), '--startup-key', $startupKey)
+if ($Windowed) { $dragArgs += '--windowed' }
+if ($Display) { $dragArgs += '--display', $Display }
+$main = Start-Process $Exe -ArgumentList $dragArgs -PassThru
+$id = [uint]$main.Id
+$clock = [Diagnostics.Stopwatch]::StartNew()
+do {
+    Start-Sleep -Milliseconds 250
+    $win = [W]::Find($id, 'WinUIDesktopWin32WindowClass')
+} until (($win -ne [IntPtr]::Zero -and [W]::IsWindowVisible($win)) -or $clock.Elapsed.TotalSeconds -gt 15 -or $main.HasExited)
+$again = $win -ne [IntPtr]::Zero -and [W]::IsWindowVisible($win) -and -not $main.HasExited
+Check 'starts again with two world clocks' $again
+if ($again) {
+    $handles = $null -ne (Wait-Button 'Move the London clock') -and $null -ne (Find-Button 'Move the Tokyo clock')
+    Check 'each saved world clock has a handle to drag it by' $handles
+    # The clock is picked up a second and a half after starting, held for three seconds and let go.
+    $waited = [Diagnostics.Stopwatch]::StartNew()
+    do { Start-Sleep -Milliseconds 500; $order = @((Get-Saved).clock.worldClocks | ForEach-Object { $_.name }) -join ', ' } until ($order -eq 'London, Tokyo' -or $waited.Elapsed.TotalSeconds -gt 15 -or $main.HasExited)
+    Check "a world clock dragged to another place is saved there ('$order')" ($order -eq 'London, Tokyo')
+    $first = Find-Button 'Move the *'
+    Check "and the settings list the clocks in that order ('$($first.Current.Name)' first)" ($null -ne $first -and $first.Current.Name -eq 'Move the London clock')
+    $back = Find-Button 'Back to dashboard'
+    if ($back) { Press $back }
+    [void](Test-Gone 'Back to dashboard')
+    $london = Find-Text 'London: *'; $tokyo = Find-Text 'Tokyo: *'
+    Check 'the dashboard shows them in that order' ($null -ne $london -and $null -ne $tokyo -and $london.Current.BoundingRectangle.Left -lt $tokyo.Current.BoundingRectangle.Left)
+    Check 'still running after the drag' (-not $main.HasExited)
 }
 Remove-Item $settingsFile -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\$startupKey" -Recurse -ErrorAction SilentlyContinue
