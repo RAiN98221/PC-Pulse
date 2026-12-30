@@ -3,7 +3,8 @@ using System.Diagnostics;
 namespace PCPulse.Monitoring;
 
 /// <summary>
-/// The temperature sensors of this PC: the CPU, each GPU and each disk. Memory modules are
+/// The temperature sensors of this PC: the CPU, each GPU and each disk, and with the CPU and
+/// the GPUs the speed of the fan that cools them. Memory modules are
 /// not listed: PC Pulse has no way to read them, and many have no sensor. Without
 /// administrator rights only NVIDIA GPUs and NVMe drives can be read; the others are listed
 /// as unavailable, with the reason, until the part of PC Pulse that runs as administrator
@@ -23,6 +24,7 @@ public sealed class TemperatureStats : IDisposable
     private readonly Dictionary<TemperatureSensor, TimeSpan> _nextDiskRead = [];
     private readonly Dictionary<TemperatureSensor, DiskTemperatureResult> _diskResults = [];
     private readonly Func<bool> _driverInstalled;
+    private readonly Lazy<bool> _cpuFanNeedsAdministrator;
     private readonly TemperatureSensor _cpu;
     private IElevatedReadings? _elevated;
 
@@ -37,9 +39,13 @@ public sealed class TemperatureStats : IDisposable
         IReadOnlyList<string> diskInstanceNames,
         Func<int, bool?> isSolidState,
         Func<TimeSpan>? clock,
-        Func<bool>? driverInstalled = null)
+        Func<bool>? driverInstalled = null,
+        Func<bool>? cpuFanNeedsAdministrator = null)
     {
         _driverInstalled = driverInstalled ?? (static () => PawnIoDevice.InstalledVersion is not null);
+
+        // Asked once: whether this PC has a way to its CPU fan that only an administrator may use.
+        _cpuFanNeedsAdministrator = new(cpuFanNeedsAdministrator ?? (static () => LenovoFans.IsPresent));
         _gpuSource = gpuSource;
         _diskSource = diskSource;
         var started = Stopwatch.GetTimestamp();
@@ -115,9 +121,15 @@ public sealed class TemperatureStats : IDisposable
                 : TemperatureAvailability.NeedsDriver;
         }
 
+        // The CPU's fan comes from the administrator part, where the PC has a way to it at all.
+        _cpu.Fan = elevated is not null
+            ? elevated.TryGetFan(0, out var rpm) ? FanReading.Of(rpm) : FanReading.None
+            : _cpuFanNeedsAdministrator.Value ? FanReading.NeedsAdministrator : FanReading.None;
+
         for (var i = 0; i < _gpus.Count; i++)
         {
             var sensor = _gpus[i];
+            sensor.Fan = _gpuSource.ReadFan(i) is { } fan ? FanReading.Of(fan.Rpm, fan.Percent) : FanReading.None;
             if (_gpuSource.Read(i) is { } reading)
             {
                 sensor.Limits = TemperatureLimits.Gpu(reading.Critical);

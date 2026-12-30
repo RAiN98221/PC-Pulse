@@ -4,6 +4,48 @@ using PCPulse.Settings;
 
 namespace PCPulse.Dashboard;
 
+/// <summary>
+/// The fan that cools a device, as the dashboard shows it beside the device's temperature.
+/// </summary>
+/// <param name="Rpm">Its revolutions per minute as a number, such as <c>1853</c>; empty where it can't be read.</param>
+/// <param name="Share">What its label adds: its share of full speed, such as <c> · 54%</c>; empty where that isn't known.</param>
+/// <param name="Note">Why it can't be read, such as <c>Needs administrator</c>; empty when it can.</param>
+/// <param name="Description">What a screen reader says, such as <c>fan 1853 RPM</c>.</param>
+public sealed record FanView(string Rpm, string Share, string Note, string Description)
+{
+    /// <summary>The unit, as it stands after the digits.</summary>
+    public const string Unit = " RPM";
+
+    /// <summary>How many digit places a fan's reading keeps on a page.</summary>
+    public const int Places = 4;
+
+    public bool IsAvailable => Rpm.Length > 0;
+
+    /// <summary>Gets the reading with its unit, such as <c>1853 RPM</c>.</summary>
+    public string Text => Rpm + Unit;
+
+    /// <summary>The fan of a sensor's device; none for a device without a fan PC Pulse can read.</summary>
+    public static FanView? From(TemperatureSensor sensor)
+    {
+        var fan = sensor.Fan;
+        switch (fan.Availability)
+        {
+            case FanAvailability.Available:
+                var rpm = fan.Rpm.ToString(CultureInfo.InvariantCulture);
+                var percent = fan.Percent?.ToString(CultureInfo.InvariantCulture);
+                return new(
+                    rpm,
+                    percent is null ? string.Empty : $" · {percent}%",
+                    string.Empty,
+                    $"fan {rpm} RPM" + (percent is null ? string.Empty : $", {percent} percent of full speed"));
+            case FanAvailability.NeedsAdministrator:
+                return new(string.Empty, string.Empty, "Needs administrator", "fan speed needs administrator");
+            default:
+                return null;
+        }
+    }
+}
+
 /// <summary>One temperature as the dashboard shows it.</summary>
 /// <param name="Name">The device, such as <c>GPU</c>.</param>
 /// <param name="Text">The reading, such as <c>42 °C</c>, or a dash where it can't be read.</param>
@@ -44,6 +86,15 @@ public sealed record TemperatureReading(
     /// <summary>Gets why there is no reading, such as <c>Needs administrator</c>; empty when there is one.</summary>
     public string Note { get; init; } = string.Empty;
 
+    /// <summary>Gets the fan that cools the device; none for a device without one PC Pulse can read, as every disk.</summary>
+    public FanView? Fan { get; init; }
+
+    /// <summary>
+    /// Gets the colour of the fan's speed: the temperature's, so that the two read as one
+    /// device's; the colour of a normal temperature where the temperature can't be read.
+    /// </summary>
+    public Rgb FanColor { get; init; }
+
     /// <param name="ranges">The ranges set by hand; none for every device's own.</param>
     public static TemperatureReading From(TemperatureSensor sensor, bool lightTheme, TemperatureSettings? ranges = null)
     {
@@ -52,6 +103,8 @@ public sealed record TemperatureReading(
         double Share(double celsius) => range > 0 ? Math.Clamp((celsius - limits.Start) / range, 0, 1) : 0;
         var mark = range > 0 ? Share(limits.Warning) : 1;
         var limit = (int)Math.Round(limits.Critical, MidpointRounding.AwayFromZero);
+        var fan = FanView.From(sensor);
+        var fanWords = fan is { IsAvailable: true } ? ", " + fan.Description : string.Empty;
         if (!sensor.IsAvailable || !float.IsFinite(sensor.Celsius))
         {
             var reason = sensor.Availability switch
@@ -70,6 +123,8 @@ public sealed record TemperatureReading(
                 },
                 BarLimit = limit,
                 Scale = limits,
+                Fan = fan,
+                FanColor = TemperatureColor.For(UsageLevel.Normal, lightTheme),
             };
         }
 
@@ -85,10 +140,12 @@ public sealed record TemperatureReading(
             level,
             Share(degrees),
             mark,
-            $"{sensor.Name} {number} degrees" + (level == UsageLevel.Normal ? string.Empty : ", hot"))
+            $"{sensor.Name} {number} degrees" + (level == UsageLevel.Normal ? string.Empty : ", hot") + fanWords)
         {
             BarLimit = limit,
             Scale = limits,
+            Fan = fan,
+            FanColor = TemperatureColor.For(level, lightTheme),
         };
     }
 }

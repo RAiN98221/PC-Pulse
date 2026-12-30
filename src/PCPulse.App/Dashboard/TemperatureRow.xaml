@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One sensor on the Temperatures card: its name, a level bar from 20 °C to the device's
+<!-- One sensor on the Temperatures card: its name, after it the speed of the device's fan
+     where it has one that can be read, a level bar from 20 °C to the device's
      limit with those two numbers at its ends and a tick at its warning level, and the reading
      as digits. The bar and the reading blink while the device is past its warning level, and
      at its limit the row also gets a tint of that red behind it. A sensor that can't be read
@@ -17,14 +18,49 @@
     <Border x:Name="Tint" Margin="-10,0" CornerRadius="10" Visibility="Collapsed" />
     <Grid ColumnSpacing="15.6">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="34*" />
-            <ColumnDefinition Width="46*" />
+            <!-- The name's column has room for a name and a fan's speed of four digits. -->
+            <ColumnDefinition Width="38*" />
+            <ColumnDefinition Width="42*" />
             <ColumnDefinition Width="20*" />
         </Grid.ColumnDefinitions>
 
         <!-- Centred text and digits are raised a little, to where the mockup's browser put them. -->
-        <TextBlock x:Name="SensorName" Style="{StaticResource PulseCapsTextStyle}" FontSize="22" Margin="0,0,0,4"
-                   Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+        <Grid x:Name="NameCell">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NameColumn" Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock x:Name="SensorName" Style="{StaticResource PulseCapsTextStyle}" FontSize="22" Margin="0,0,0,4"
+                       Foreground="{ThemeResource PulseTextSecondaryBrush}" />
+
+            <!-- The fan that cools the device: three blades round a hub, its revolutions per minute
+                 as digits, and the unit, in the colour of the device's temperature. A screen reader
+                 gets it with the card's reading. -->
+            <StackPanel x:Name="Fan" Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                        Margin="0,0,0,4" Visibility="Collapsed">
+                <Viewbox x:Name="FanIcon" Width="24" Height="24" VerticalAlignment="Center">
+                    <Canvas Width="24" Height="24">
+                        <Path x:Name="Blade1" Data="M12,10.6 C7.6,9.8 6.6,4.6 10.8,1.8 C15.7,2.7 16.7,7.7 12,10.6 Z" />
+                        <Path x:Name="Blade2" Data="M12,10.6 C7.6,9.8 6.6,4.6 10.8,1.8 C15.7,2.7 16.7,7.7 12,10.6 Z">
+                            <Path.RenderTransform>
+                                <RotateTransform Angle="120" CenterX="12" CenterY="12" />
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path x:Name="Blade3" Data="M12,10.6 C7.6,9.8 6.6,4.6 10.8,1.8 C15.7,2.7 16.7,7.7 12,10.6 Z">
+                            <Path.RenderTransform>
+                                <RotateTransform Angle="240" CenterX="12" CenterY="12" />
+                            </Path.RenderTransform>
+                        </Path>
+                        <Ellipse x:Name="Hub" Canvas.Left="9.6" Canvas.Top="9.6" Width="4.8" Height="4.8" />
+                    </Canvas>
+                </Viewbox>
+                <local:Readout x:Name="FanSpeed" VerticalAlignment="Center" DigitHeight="26"
+                               AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock x:Name="FanUnit" Text="RPM" Style="{StaticResource PulseCapsTextStyle}" FontSize="20"
+                           AutomationProperties.AccessibilityView="Raw" />
+            </StackPanel>
+        </Grid>
 
         <Grid Grid.Column="1" VerticalAlignment="Center" ColumnSpacing="8">
             <Grid.ColumnDefinitions>

@@ -217,6 +217,15 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   can be lowered, not raised past the limit the device reports (hard drives,
   which report none, up to 70 °C). The Temperatures page marks a device whose
   range was changed. Not in a release yet.
+- **2026-12-30, fan speeds.** The CPU's and the GPU's rows of the Temperatures
+  card say how fast the device's fan turns, and the CPU, GPU and Temperatures
+  pages have it as a reading beside the temperature, in the temperature's
+  colour. An NVIDIA GPU's fans are
+  read from the driver without administrator rights (the fastest of them, with
+  its share of full speed). The CPU's fan is read by the sensor reader from
+  Lenovo's own interface on Lenovo desktop PCs; other PCs show no CPU fan.
+  `--cpu-fan` and `--gpu-fan` set a fan's speed for a picture. Not in a
+  release yet.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full

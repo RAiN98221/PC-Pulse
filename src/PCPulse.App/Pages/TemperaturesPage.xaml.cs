@@ -11,8 +11,9 @@ namespace PCPulse.Pages;
 /// <summary>The detail page for every temperature sensor.</summary>
 public sealed partial class TemperaturesPage : UserControl, IDetailPage
 {
-    // As many readings as fit across the page; the Sensors box lists every sensor.
-    private const int MaxFigures = 6;
+    // As many readings as fit across the page; the Sensors box lists every sensor. Fans take
+    // room at the right of them: two of them the room of one temperature and its name.
+    private const int MaxFigures = 6, MaxFans = 3;
 
     // The room under the readings, and what the graphs' captions and a reading's note take of it.
     private const double BodyHeight = 808, NoteHeight = 32, CaptionsHeight = 80, StripSpacing = 16;
@@ -47,7 +48,28 @@ public sealed partial class TemperaturesPage : UserControl, IDetailPage
     /// <summary>Shows a new sample.</summary>
     public void Show(TemperaturePageContent content)
     {
-        var figures = Math.Min(content.Sensors.Count, MaxFigures);
+        var fans = content.Fans;
+        var fanCount = Math.Min(fans.Count, MaxFans);
+        while (Fans.Children.Count > fanCount)
+        {
+            Fans.Children.RemoveAt(Fans.Children.Count - 1);
+        }
+
+        while (Fans.Children.Count < fanCount)
+        {
+            Fans.Children.Add(new FanFigure());
+        }
+
+        var anyNote = false;
+        for (var i = 0; i < fanCount; i++)
+        {
+            var figure = (FanFigure)Fans.Children[i];
+            figure.Label = fans[i].Label;
+            figure.Show(fans[i].Fan, fans[i].Color);
+            anyNote |= figure.HasNote;
+        }
+
+        var figures = Math.Min(content.Sensors.Count, MaxFigures - ((fanCount + 1) / 2));
         while (Figures.Children.Count > figures)
         {
             Figures.Children.RemoveAt(Figures.Children.Count - 1);
@@ -58,7 +80,6 @@ public sealed partial class TemperaturesPage : UserControl, IDetailPage
             Figures.Children.Add(new TemperatureFigure { IsLeftAligned = true });
         }
 
-        var anyNote = false;
         for (var i = 0; i < figures; i++)
         {
             var figure = (TemperatureFigure)Figures.Children[i];

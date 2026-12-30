@@ -23,10 +23,12 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <local:Figure x:Name="Utilization" Label="Utilization" Places="3" Ink="{ThemeResource PulseChartCpuBrush}" />
                 <local:Figure x:Name="Speed" Grid.Column="1" Label="Speed" />
-                <local:TemperatureFigure x:Name="Temperature" Grid.Column="3" />
+                <local:FanFigure x:Name="Fan" Grid.Column="3" />
+                <local:TemperatureFigure x:Name="Temperature" Grid.Column="4" />
             </Grid>
 
             <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">

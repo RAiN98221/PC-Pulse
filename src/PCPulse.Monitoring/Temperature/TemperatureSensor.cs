@@ -117,6 +117,12 @@ public sealed class TemperatureSensor
     /// </summary>
     public bool ReportsLimits { get; set; }
 
+    /// <summary>
+    /// Gets or sets the fan that cools the device: the CPU's cooler, a graphics card's own fans.
+    /// A device without one PC Pulse can read, as every disk, has <see cref="FanReading.None"/>.
+    /// </summary>
+    public FanReading Fan { get; set; }
+
     /// <summary>Gets the readings of the last minute in °C, one per sample.</summary>
     public SampleHistory History { get; } = new();
 }

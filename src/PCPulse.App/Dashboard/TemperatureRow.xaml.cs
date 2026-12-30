@@ -16,8 +16,12 @@ public sealed partial class TemperatureRow : UserControl
 
     private const double NameSize = 22, DigitHeight = 30, UnitSize = 22, EndSize = 16, FromWidth = 22, ToWidth = 30;
 
+    // The fan after the name: how far from the name it stands, and the sizes of its icon, digits and unit.
+    private const double FanGap = 12, FanIconSize = 24, FanDigitHeight = 26, FanUnitSize = 20;
+
     private readonly SolidColorBrush _brush = new();
     private readonly SolidColorBrush _tint = new();
+    private readonly SolidColorBrush _fanBrush = new();
     private readonly Blinker _barBlink;
     private readonly Blinker _valueBlink;
 
@@ -27,6 +31,8 @@ public sealed partial class TemperatureRow : UserControl
         Bar.Fill = _brush;
         Value.Ink = _brush;
         Tint.Background = _tint;
+        FanSpeed.Ink = _fanBrush;
+        FanUnit.Foreground = Blade1.Fill = Blade2.Fill = Blade3.Fill = Hub.Fill = _fanBrush;
 
         // A hot device's bar and reading blink. With animations turned off in Windows they stay
         // lit: their colour already says how hot it is.
@@ -47,6 +53,20 @@ public sealed partial class TemperatureRow : UserControl
         ToColumn.Width = new GridLength(ToWidth * size);
 
         SensorName.Text = ReadoutText.Caps(reading.Name);
+
+        // A fan that can be read stands right after the name; without one the name has the cell.
+        var fan = reading.Fan is { IsAvailable: true } read ? read : null;
+        Fan.Visibility = fan is null ? Visibility.Collapsed : Visibility.Visible;
+        NameColumn.Width = fan is null ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        NameCell.ColumnSpacing = fan is null ? 0 : FanGap * size;
+        if (fan is not null)
+        {
+            FanIcon.Width = FanIcon.Height = FanIconSize * size;
+            FanSpeed.DigitHeight = FanDigitHeight * size;
+            FanSpeed.Text = fan.Rpm;
+            _fanBrush.Color = reading.FanColor.ToColor();
+            FanUnit.FontSize = FanUnitSize * size;
+        }
         BarFrom.Text = reading.BarStart.ToString(CultureInfo.InvariantCulture);
         BarTo.Text = reading.BarLimit.ToString(CultureInfo.InvariantCulture);
         Bar.Show(reading.IsAvailable ? reading.Bar : null, reading.WarningMark);

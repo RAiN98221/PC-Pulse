@@ -47,6 +47,12 @@ public sealed class ElevatedSensorFeed : IElevatedReadings, IDisposable
         return _connected && _table.TryGet(kind, index, out reading);
     }
 
+    public bool TryGetFan(int index, out int rpm)
+    {
+        rpm = 0;
+        return _connected && _table.TryGetFan(index, out rpm);
+    }
+
     public void Dispose()
     {
         _closing = true;

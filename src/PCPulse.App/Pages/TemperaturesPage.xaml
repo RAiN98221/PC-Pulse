@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Temperatures page: every sensor's reading, each sensor's last minute as a graph of
-     its own, and each sensor's level, peak and limits. -->
+<!-- The Temperatures page: every sensor's reading and at their right the fans' speeds, each
+     sensor's last minute as a graph of its own, and each sensor's level, peak and limits. -->
 <UserControl
     x:Class="PCPulse.Pages.TemperaturesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -16,7 +16,14 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <StackPanel x:Name="Figures" Orientation="Horizontal" Spacing="48" />
+            <Grid ColumnSpacing="48">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="Figures" Orientation="Horizontal" Spacing="48" />
+                <StackPanel x:Name="Fans" Grid.Column="1" Orientation="Horizontal" Spacing="48" />
+            </Grid>
 
             <Grid Grid.Row="1" ColumnSpacing="32" VerticalAlignment="Top">
                 <Grid.ColumnDefinitions>

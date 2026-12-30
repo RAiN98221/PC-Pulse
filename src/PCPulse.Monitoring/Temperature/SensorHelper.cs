@@ -7,8 +7,9 @@ namespace PCPulse.Monitoring;
 
 /// <summary>
 /// What the sensor reader does. The reader is a program of its own, the only part of PC Pulse
-/// that runs as administrator. It reads the processor's temperature through PawnIO and the hard
-/// drives' from their SMART data, writes them to the dashboard's pipe once a second, and ends
+/// that runs as administrator. It reads the processor's temperature through PawnIO, the hard
+/// drives' from their SMART data and, on a Lenovo desktop, the CPU fan's speed from the PC's
+/// firmware; it writes them to the dashboard's pipe once a second, and ends
 /// when the dashboard does or the pipe closes. It takes no input: nothing is read from the pipe,
 /// from a file other than the PawnIO module, or from a window.
 /// </summary>
@@ -25,6 +26,9 @@ public static class SensorHelper
 
     private const int MostDisks = 16;
     private static readonly TimeSpan DiskInterval = TimeSpan.FromSeconds(60);
+
+    // A fan is asked from the firmware, which is better not asked every second.
+    private static readonly TimeSpan FanInterval = TimeSpan.FromSeconds(2);
 
     /// <summary>The arguments to start the reader with, or null if <paramref name="pipeName"/> isn't one of the dashboard's.</summary>
     public static string? Arguments(string pipeName, int dashboardProcessId) =>
@@ -79,6 +83,8 @@ public static class SensorHelper
             }
 
             using var cpu = IntelCpuTemperature.Open(Path.Combine(programFolder, ModulePath));
+            using var fans = LenovoFans.Open();
+            var nextFanRead = TimeSpan.Zero;
             var disks = new DiskTemperatures();
             var diskReadings = new List<ElevatedReading>();
             var nextDiskRead = TimeSpan.Zero;
@@ -94,8 +100,17 @@ public static class SensorHelper
                         text.Append(SensorWire.Format(new(TemperatureSensorKind.Cpu, 0, processor.Celsius, processor.Limit))).Append('\n');
                     }
 
-                    // Hard drives change slowly and are better left alone: once a minute.
                     var now = Stopwatch.GetElapsedTime(started);
+                    if (fans is not null && now >= nextFanRead)
+                    {
+                        nextFanRead = now + FanInterval;
+                        if (fans.ReadCpuFan() is { } rpm)
+                        {
+                            text.Append(SensorWire.FormatFan(0, rpm)).Append('\n');
+                        }
+                    }
+
+                    // Hard drives change slowly and are better left alone: once a minute.
                     if (now >= nextDiskRead)
                     {
                         nextDiskRead = now + DiskInterval;

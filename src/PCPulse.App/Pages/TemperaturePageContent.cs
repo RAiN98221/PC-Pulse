@@ -30,6 +30,11 @@ public sealed record SensorRow(
     public bool IsCustom => Reading.IsAvailable && Reading.IsCustom;
 }
 
+/// <summary>A fan among the readings of the Temperatures page.</summary>
+/// <param name="Label">Whose it is, such as <c>CPU fan</c>.</param>
+/// <param name="Color">The colour of its speed, which is its device's temperature's.</param>
+public sealed record FanFigureContent(string Label, FanView Fan, Rgb Color);
+
 /// <summary>Everything the Temperatures page shows for one sample.</summary>
 /// <param name="Sensors">Every sensor, in the order of the dashboard's card.</param>
 /// <param name="Summary">How many there are, such as <c>4 sensors</c> or <c>2 of 4 sensors</c>.</param>
@@ -42,6 +47,10 @@ public sealed record TemperaturePageContent(
 {
     /// <summary>The name of the setting the notice points to, which the page letters more heavily.</summary>
     public const string SettingName = "All temperature sensors";
+
+    /// <summary>Gets the fans of the devices that have one, in the order of their sensors.</summary>
+    public IReadOnlyList<FanFigureContent> Fans =>
+        Sensors.Where(static row => row.Reading.Fan is not null).Select(static row => new FanFigureContent(row.Reading.Name + " fan", row.Reading.Fan!, row.Reading.FanColor)).ToArray();
 
     /// <param name="sensors">Every sensor, as <see cref="TemperatureStats.Sensors"/> lists them.</param>
     /// <param name="windowsDisk">The number of the disk Windows is on, which is listed before the other disks; -1 if unknown.</param>

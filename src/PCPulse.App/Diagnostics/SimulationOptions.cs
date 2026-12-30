@@ -14,7 +14,9 @@ namespace PCPulse.Diagnostics;
 /// drags the world clock in one place to another without a hand on the mouse: it is picked up,
 /// held over its new place for three seconds and let go. The same place twice, as in <c>2-2</c>,
 /// presses that clock and lets it go where it is. <c>--focus-on &lt;name&gt;</c> moves the keyboard to
-/// the button with that name, for a key sent to the window.
+/// the button with that name, for a key sent to the window. <c>--cpu-fan &lt;rpm&gt;</c> and
+/// <c>--gpu-fan &lt;rpm&gt;[,&lt;percent&gt;]</c> show a fan at that speed, for a fan that can't be read
+/// without administrator rights or a speed that is hard to arrange.
 /// </summary>
 /// <param name="AddDegrees">The degrees added to every temperature.</param>
 /// <param name="ClockTime">The local time the clock starts at, from where it runs on; none for the real time.</param>
@@ -37,6 +39,12 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
     /// <summary>Gets the name of the button the keyboard is moved to; none for none.</summary>
     public string? FocusOn { get; init; }
 
+    /// <summary>Gets the speed the CPU's fan is shown at; none for the one that is read.</summary>
+    public FanReading? CpuFan { get; init; }
+
+    /// <summary>Gets the speed every GPU's fan is shown at; none for the one that is read.</summary>
+    public FanReading? GpuFan { get; init; }
+
     public static readonly SimulationOptions None = new(0);
 
     private static readonly string[] ClockTimeFormats = ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm"];
@@ -49,8 +57,19 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
         float? addMbps = null;
         (int From, int To)? dragClock = null;
         string? focusOn = null;
+        FanReading? cpuFan = null, gpuFan = null;
         for (var i = 0; i < args.Count - 1; i++)
         {
+            if (cpuFan is null && args[i].Equals("--cpu-fan", StringComparison.OrdinalIgnoreCase))
+            {
+                cpuFan = ParseFan(args[i + 1]);
+            }
+
+            if (gpuFan is null && args[i].Equals("--gpu-fan", StringComparison.OrdinalIgnoreCase))
+            {
+                gpuFan = ParseFan(args[i + 1]);
+            }
+
             if (focusOn is null && args[i].Equals("--focus-on", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(args[i + 1]))
             {
                 focusOn = args[i + 1].Trim();
@@ -91,9 +110,30 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
         }
 
         var mute = args.Any(static arg => arg.Equals("--mute", StringComparison.OrdinalIgnoreCase));
-        return addDegrees is null && clockTime is null && !mute && mouseOn is null && (addMbps ?? 0) == 0 && dragClock is null && focusOn is null
+        return addDegrees is null && clockTime is null && !mute && mouseOn is null && (addMbps ?? 0) == 0 && dragClock is null && focusOn is null && cpuFan is null && gpuFan is null
             ? None
-            : new(addDegrees ?? 0, clockTime, mute, mouseOn) { AddMbps = addMbps ?? 0, DragClock = dragClock, FocusOn = focusOn };
+            : new(addDegrees ?? 0, clockTime, mute, mouseOn) { AddMbps = addMbps ?? 0, DragClock = dragClock, FocusOn = focusOn, CpuFan = cpuFan, GpuFan = gpuFan };
+    }
+
+    // Revolutions per minute, and after a comma the share of full speed in percent: "2950,92".
+    private static FanReading? ParseFan(string text)
+    {
+        var parts = text.Split(',');
+        if (parts.Length is < 1 or > 2
+            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var rpm)
+            || rpm > FanReading.MaximumRpm)
+        {
+            return null;
+        }
+
+        if (parts.Length == 1)
+        {
+            return FanReading.Of(rpm);
+        }
+
+        return int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var percent) && percent <= 100
+            ? FanReading.Of(rpm, percent)
+            : null;
     }
 
     // Two places as they are counted on screen, from 1: "3-1" is the third clock to the first place.
@@ -137,7 +177,7 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
 
     /// <summary>Returns the sensors as the dashboard is to show them.</summary>
     public IReadOnlyList<TemperatureSensor> Apply(IReadOnlyList<TemperatureSensor> sensors) =>
-        AddDegrees == 0 ? sensors : sensors.Select(Warmer).ToArray();
+        AddDegrees == 0 && CpuFan is null && GpuFan is null ? sensors : sensors.Select(Warmer).ToArray();
 
     private TemperatureSensor Warmer(TemperatureSensor sensor)
     {
@@ -146,6 +186,12 @@ public sealed record SimulationOptions(float AddDegrees, DateTime? ClockTime = n
             Device = sensor.Device,
             IsHardDisk = sensor.IsHardDisk,
             ReportsLimits = sensor.ReportsLimits,
+            Fan = sensor.Kind switch
+            {
+                TemperatureSensorKind.Cpu => CpuFan ?? sensor.Fan,
+                TemperatureSensorKind.Gpu => GpuFan ?? sensor.Fan,
+                _ => sensor.Fan,
+            },
         };
         foreach (var celsius in sensor.History.Snapshot())
         {

@@ -298,6 +298,68 @@ public class TemperatureTests
         Assert.AreEqual(TemperatureAvailability.NeedsAdministrator, stats.Sensors[0].Availability);
     }
 
+    [TestMethod]
+    public void TheCpusFanComesFromTheAdministratorPart()
+    {
+        using var stats = new TemperatureStats(new FakeGpus(42), new FakeDisks(), [], static _ => false, null, static () => true, static () => true);
+        var elevated = new FakeElevated { Connected = true };
+        elevated.Fans[0] = 1120;
+        stats.Elevated = elevated;
+
+        stats.GetData();
+        Assert.AreEqual(FanReading.Of(1120), stats.Sensors[0].Fan);
+
+        // Connected, and no speed arrives: there is no fan to show.
+        elevated.Fans.Clear();
+        stats.GetData();
+        Assert.AreEqual(FanReading.None, stats.Sensors[0].Fan);
+
+        // Without the part, the PC's way to the fan is one only an administrator may use.
+        elevated.Connected = false;
+        stats.GetData();
+        Assert.AreEqual(FanReading.NeedsAdministrator, stats.Sensors[0].Fan);
+
+        stats.Elevated = null;
+        stats.GetData();
+        Assert.AreEqual(FanReading.NeedsAdministrator, stats.Sensors[0].Fan);
+    }
+
+    [TestMethod]
+    public void APcWithoutAWayToItsCpuFanShowsNone()
+    {
+        var asked = 0;
+        using var stats = new TemperatureStats(new FakeGpus(42), new FakeDisks(), [], static _ => false, null, static () => true, () =>
+        {
+            asked++;
+            return false;
+        });
+
+        stats.GetData();
+        stats.GetData();
+
+        Assert.AreEqual(FanReading.None, stats.Sensors[0].Fan);
+        Assert.AreEqual(1, asked, "asked once, not every second");
+    }
+
+    [TestMethod]
+    public void AGpusFanIsReadWithItsTemperature()
+    {
+        var gpus = new FakeGpus(42, 50);
+        gpus.Fans[0] = new GpuFan(1853, 54);
+        using var stats = new TemperatureStats(gpus, new FakeDisks(), ["0 C:"], static _ => true, null, static () => true, static () => false);
+
+        stats.GetData();
+
+        Assert.AreEqual(FanReading.Of(1853, 54), stats.Sensors[1].Fan);
+        Assert.AreEqual(FanReading.None, stats.Sensors[2].Fan, "a card without fans that can be read");
+        Assert.AreEqual(FanReading.None, stats.Sensors[3].Fan, "a disk has none");
+
+        // The fan stops while the card is cool: that is a reading too.
+        gpus.Fans[0] = new GpuFan(0, 0);
+        stats.GetData();
+        Assert.AreEqual(FanReading.Of(0, 0), stats.Sensors[1].Fan);
+    }
+
     private sealed class FakeElevated : IElevatedReadings
     {
         public Dictionary<(TemperatureSensorKind Kind, int Index), ElevatedReading> Readings { get; } = [];
@@ -306,7 +368,11 @@ public class TemperatureTests
 
         public bool IsConnected => Connected;
 
+        public Dictionary<int, int> Fans { get; } = [];
+
         public bool TryGet(TemperatureSensorKind kind, int index, out ElevatedReading reading) => Readings.TryGetValue((kind, index), out reading);
+
+        public bool TryGetFan(int index, out int rpm) => Fans.TryGetValue(index, out rpm);
     }
 
     [TestMethod]
@@ -438,6 +504,10 @@ public class TemperatureTests
         public GpuTemperature? Read(int index) => Temperatures[index] is { } celsius ? new GpuTemperature(celsius, 93) : null;
 
         public string GetName(int index) => $"NVIDIA Test GPU {index}";
+
+        public Dictionary<int, GpuFan> Fans { get; } = [];
+
+        public GpuFan? ReadFan(int index) => Fans.TryGetValue(index, out var fan) ? fan : null;
 
         public void Dispose()
         {

@@ -7,8 +7,8 @@ namespace PCPulse.Pages;
 /// <summary>The CPU's detail page.</summary>
 public sealed partial class CpuPage : UserControl, IDetailPage
 {
-    // The graph gives up a line's height when the temperature needs a line to say why it
-    // can't be read, so that the page keeps its bottom margin.
+    // The graph gives up a line's height when the temperature or the fan needs a line to say
+    // why it can't be read, so that the page keeps its bottom margin.
     private const double GraphHeight = 420, NoteHeight = 32;
 
     public CpuPage()
@@ -28,7 +28,8 @@ public sealed partial class CpuPage : UserControl, IDetailPage
         Utilization.Value = content.Utilization;
         Speed.Value = content.Speed;
         Temperature.Show(content.Temperature);
-        Graph.GraphHeight = GraphHeight - (Temperature.HasNote ? NoteHeight : 0);
+        Fan.Show(content.Temperature?.Fan, content.Temperature?.FanColor ?? default);
+        Graph.GraphHeight = GraphHeight - (Temperature.HasNote || Fan.HasNote ? NoteHeight : 0);
         Graph.Show(new[] { content.History }, ChartScale.Percent, content.Stats);
         Cores.Show(content.Cores);
         AutomationProperties.SetName(Cores, $"Utilization of each of {content.Cores.Count} logical processors");

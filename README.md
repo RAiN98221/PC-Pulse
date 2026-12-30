@@ -140,6 +140,17 @@ in the [settings](#settings), on their Temperatures page.
 | The CPU, SATA drives | only with [All temperature sensors](#all-temperature-sensors) turned on; a dash until then |
 | Memory | not at all, so it has no row: PC Pulse can't read memory modules, and many have no sensor |
 
+**Fan speeds.** The CPU's and the GPU's rows say, after the name, how fast the
+fan that cools the device turns, in revolutions per minute, in the colour of
+the device's temperature: a fan that turns fast beside a red temperature is
+red as well. A row whose fan can't be read has none; disks have no fan of
+their own.
+
+| Fan | Read |
+| --- | --- |
+| An NVIDIA GPU's | without administrator rights, from the NVIDIA driver, with its share of full speed. Of a card's fans the fastest is shown; a card that stops its fans while it is cool reads 0 |
+| The CPU's | only on Lenovo desktop PCs that have Lenovo's own fan interface, and only with [All temperature sensors](#all-temperature-sensors) turned on. On other PCs no CPU fan is shown |
+
 ### The cards' pages
 
 Each page has the last minute on a large step graph. The back arrow, Escape or
@@ -149,12 +160,12 @@ in Windows).
 
 | Page | What it adds |
 | --- | --- |
-| CPU | each logical processor, the system's counts and the busiest processes |
+| CPU | each logical processor, the system's counts and the busiest processes; the CPU fan's speed beside its temperature |
 | Memory | what the memory is made up of, the commit and pool sizes, and each memory slot with the module in it (its size, speed, maker and part number, as the firmware gives them) |
-| GPU | each engine and the adapter's memory |
+| GPU | each engine and the adapter's memory; the fan's speed and its share of full speed beside the temperature |
 | Disk | read and write rates, the disk's kind, model and size and how full its volumes are; under those the same for the PC's other disks (up to two) with what each is doing now; buttons to step through the disks |
 | Network | receive and send rates in two halves of one graph, each with a unit and a scale of its own taken from the newest 20 seconds as on the card; the link speed; how much of the connection is in use (of 100 Mbps, or of the link where that is slower); the addresses; buttons to step through the adapters and to set the one showing as the Network card's |
-| Temperatures | every sensor's reading, peak and limits, and a graph of the last minute for each one that can be read, from the device's start to its critical level; a device whose range was changed in the settings is marked "Custom range" |
+| Temperatures | every sensor's reading, peak and limits, and a graph of the last minute for each one that can be read, from the device's start to its critical level; a device whose range was changed in the settings is marked "Custom range"; the fans' speeds at the right of the readings |
 
 ### The tray icon
 
@@ -344,6 +355,13 @@ variables of your account, for one) mean nothing to it.
   its `PawnIO` folder with a notice, to read two registers: the package
   temperature and the temperature the processor throttles at. Intel processors
   only, for now. Without the driver the CPU row says so.
+- **The CPU's fan**, on a Lenovo desktop PC, is asked from the PC's firmware
+  every other second, through the interface Lenovo puts in Windows for its own
+  programs (the WMI class `LENOVO_GAMEZONE_DATA`), which Windows lets only
+  administrators use. It needs no driver. Of that interface's methods the
+  reader calls two, and both only read: the list of fans and one fan's speed.
+  Until the reader runs, the CPU and Temperatures pages show the fan's digits
+  unlit with "Needs administrator".
 - **Memory** modules are not read and have no row; many have no sensor.
 
 ### Why only from Program Files
@@ -470,6 +488,10 @@ PCPulse.exe --open-settings --settings-section clocks --focus-on "Move the Tokyo
 # A hot PC without heating one: degrees added to every temperature that is read
 PCPulse.exe --add-degrees 50
 
+# A fan at a speed of your choosing, in revolutions per minute; the GPU's also
+# with its share of full speed in percent
+PCPulse.exe --cpu-fan 2350 --gpu-fan 2950,92
+
 # A busy connection without filling yours: megabits per second added to what is
 # received; from 85 the Network card blinks
 PCPulse.exe --add-mbps 90
@@ -570,6 +592,9 @@ not from PowerToys. GPUs are read through the NVIDIA driver (`nvml.dll`) and
 disks with Windows' storage temperature query, which answers for NVMe drives;
 both work without administrator rights. A sensor that can't be read says why:
 it needs administrator rights, or the device has no sensor PC Pulse can read.
+The CPU's and each GPU's sensor also carry the speed of the fan that cools the
+device (`sensor.Fan`): revolutions per minute, the share of full speed where
+the source knows it, or that reading it needs administrator rights.
 
 ### Clock logic
 

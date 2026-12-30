@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The speed of a device's fan at the top of a detail page, beside the temperature it answers
+     to: four digit places and the unit, in the colour of that temperature; where it can't be
+     read, its places unlit and the reason. -->
+<UserControl
+    x:Class="PCPulse.Pages.FanFigure"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PCPulse.Pages"
+    IsTabStop="False">
+
+    <local:Figure x:Name="Reading" Label="Fan" IsRightAligned="True" />
+</UserControl>
