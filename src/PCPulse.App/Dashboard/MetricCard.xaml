@@ -38,8 +38,8 @@
 
                 <!-- The detail stands on a line 30 below the top of the row, digits and text alike.
                      On a card with two series it is the second one's reading, in its colour,
-                     unless that reading stands beside the first one's: then there is none. -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                     unless that reading stands beside the first one's. -->
+                <StackPanel x:Name="Details" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Viewbox x:Name="DetailArrow" Width="24" Height="24" Margin="0,0,6,0" VerticalAlignment="Center"
                              Visibility="Collapsed">
                         <Path Width="24" Height="24" Data="M12,20 V4 M5,11 L12,4 L19,11"
@@ -55,6 +55,12 @@
                                    Ink="{x:Bind SecondStroke, Mode=OneWay}"
                                    AutomationProperties.AccessibilityView="Raw" />
                 </StackPanel>
+
+                <!-- With two readings on one level: what the two share, such as the adapter's name. -->
+                <TextBlock x:Name="SharedDetail" Grid.Column="2" Visibility="Collapsed"
+                           Style="{StaticResource PulseCapsTextStyle}" FontSize="20" Margin="0,0,0,6"
+                           Foreground="{ThemeResource PulseTextSecondaryBrush}"
+                           HorizontalAlignment="Right" TextAlignment="Right" />
             </Grid>
 
             <Grid x:Name="ReadingRow" Grid.Row="1" ColumnSpacing="20.8">
@@ -95,9 +101,10 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Two readings that count alike, such as two disks' active time: side by side on one
-                 level, each in its graph's colour with what its device is beside it, the name
-                 in that colour too. Each has half the card; the words give way. -->
+            <!-- Two readings that count alike, such as two disks' active time or what a connection
+                 receives and sends: side by side on one level, each in its graph's colour, a rate
+                 with the arrow of its direction, a disk with what it is beside it, the name in
+                 that colour too. Each has half the card; the words give way. -->
             <Grid x:Name="PairRow" Grid.Row="1" ColumnSpacing="12" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -109,10 +116,18 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <local:Readout x:Name="FirstReading" VerticalAlignment="Bottom" Margin="0,0,0,10"
-                                   DigitHeight="60" UnitSize="34" TextSize="60" Places="3"
-                                   Ink="{x:Bind Stroke, Mode=OneWay}"
-                                   AutomationProperties.AccessibilityView="Raw" />
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox x:Name="FirstArrow" Width="40" Height="40" Margin="0,0,6,0" VerticalAlignment="Center"
+                                 Visibility="Collapsed">
+                            <Path Width="24" Height="24" Data="M12,4 V20 M5,13 L12,20 L19,13"
+                                  Stroke="{x:Bind Stroke, Mode=OneWay}" StrokeThickness="3"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Viewbox>
+                        <local:Readout x:Name="FirstReading" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                       DigitHeight="60" UnitSize="34" TextSize="60" Places="3"
+                                       Ink="{x:Bind Stroke, Mode=OneWay}"
+                                       AutomationProperties.AccessibilityView="Raw" />
+                    </StackPanel>
                     <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
                         <Grid Height="30">
                             <TextBlock x:Name="FirstName" Style="{StaticResource PulseCapsTextStyle}"
@@ -131,10 +146,18 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <local:Readout x:Name="SecondReading" VerticalAlignment="Bottom" Margin="0,0,0,10"
-                                   DigitHeight="60" UnitSize="34" TextSize="60" Places="3"
-                                   Ink="{x:Bind SecondStroke, Mode=OneWay}"
-                                   AutomationProperties.AccessibilityView="Raw" />
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox x:Name="SecondArrow" Width="40" Height="40" Margin="0,0,6,0" VerticalAlignment="Center"
+                                 Visibility="Collapsed">
+                            <Path Width="24" Height="24" Data="M12,20 V4 M5,11 L12,4 L19,11"
+                                  Stroke="{x:Bind SecondStroke, Mode=OneWay}" StrokeThickness="3"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Viewbox>
+                        <local:Readout x:Name="SecondReading" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                       DigitHeight="60" UnitSize="34" TextSize="60" Places="3"
+                                       Ink="{x:Bind SecondStroke, Mode=OneWay}"
+                                       AutomationProperties.AccessibilityView="Raw" />
+                    </StackPanel>
                     <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
                         <Grid Height="30">
                             <TextBlock x:Name="SecondName" Style="{StaticResource PulseCapsTextStyle}"

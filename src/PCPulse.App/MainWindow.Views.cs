@@ -641,22 +641,17 @@ public sealed partial class MainWindow
             var history = network.GetHistory(index);
             var name = "Network";
 
-            // The adapter beside the reading: the card's own, or with all adapters together
-            // the first that is connected.
+            // The adapter the card names at the top right, with its link speed: the card's own,
+            // or with all adapters together the first that is connected.
             var adapter = index > 0 ? index : ConnectedAdapterIndex(network);
-            var type = (string?)null;
-            if (adapter > 0 && _networkDetails.TryGet(network.GetNetworkId(adapter), out var details) && details is not null)
+            if (index > 0 && _networkDetails.TryGet(network.GetNetworkId(index), out var details) && details is { ConnectionName.Length: > 0 })
             {
-                type = details.TypeName;
-                if (index > 0 && details.ConnectionName.Length > 0)
-                {
-                    name = details.ConnectionName;
-                }
+                name = details.ConnectionName;
             }
 
             NetworkCard.Title = name;
             NetworkCard.Show(CardContent.Rates(name, _simulation.Faster(usage.Received), usage.Sent, _simulation.Faster(history.Received.Snapshot()), history.Sent.Snapshot(), network.GetLinkSpeed(index), newestSamples: StepGraph.NewestSamples)
-                with { Spec = adapter > 0 ? DeviceSpec.Network(network.GetNetworkName(adapter), type, network.GetLinkSpeed(adapter)) : DeviceSpec.None });
+                with { Detail = adapter > 0 ? DeviceSpec.Network(network.GetNetworkName(adapter), network.GetLinkSpeed(adapter)) : string.Empty, DetailIsName = true });
         }
 
         if (_monitor.Temperature is not null)

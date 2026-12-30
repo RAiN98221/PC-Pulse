@@ -109,14 +109,11 @@ public class DeviceSpecTests
     }
 
     [TestMethod]
-    public void ANetworkAdapterShowsItsKindAndLinkSpeed()
+    public void ANetworkAdapterShowsItsNameAndLinkSpeed()
     {
-        Assert.AreEqual(
-            new DeviceSpec("Realtek PCIe GbE", "Ethernet · 100 Mbps"),
-            DeviceSpec.Network("Realtek PCIe GbE Family Controller", "Ethernet", 100_000_000));
-        Assert.AreEqual("Wi-Fi · 866.7 Mbps", DeviceSpec.Network("x", "Wi-Fi", 866_700_000).Detail);
-        Assert.AreEqual("Ethernet", DeviceSpec.Network("x", "Ethernet", 0).Detail, "Not connected.");
-        Assert.AreEqual("1 Gbps", DeviceSpec.Network("x", null, 1_000_000_000).Detail, "The kind hasn't been read yet.");
+        Assert.AreEqual("Realtek PCIe GbE · 100 Mbps", DeviceSpec.Network("Realtek PCIe GbE Family Controller", 100_000_000));
+        Assert.AreEqual("Intel Wi-Fi 6 AX200 160MHz · 866.7 Mbps", DeviceSpec.Network("Intel(R) Wi-Fi 6 AX200 160MHz", 866_700_000));
+        Assert.AreEqual("Realtek PCIe GbE", DeviceSpec.Network("Realtek PCIe GbE Family Controller", 0), "Not connected.");
     }
 
     [TestMethod]

@@ -86,11 +86,15 @@ The CPU, Memory, GPU, Disk and Network cards each show:
 | CPU | the processor's model, cores and threads |
 | Memory | the memory installed, its kind, speed and slots |
 | GPU | the graphics adapter and its memory |
-| Disk | the disk's model, kind and size |
-| Network | the network adapter, its kind and link speed |
+| Disk | the disk's model, kind and size (with two disks, see below) |
+| Network | nothing: its two readings share the row, and the adapter and its link speed are at the top right |
 
 **The Network card** shows all adapters together, unless the settings choose
-one. It has two graphs of half the height, receiving above sending, each with
+one. Receiving and sending are readings of the same weight, side by side on one
+level, each behind the arrow of its direction and in its graph's colour. The
+adapter's name and its link speed (`Realtek PCIe GbE · 1 Gbps`) are at the top
+right; the kind of connection is on the Network page. It has two graphs of half
+the height, receiving above sending, each with
 its own unit and scale, so a small upload is not flattened by a large download.
 The scale ends just above the highest second of the last 20, so the trace uses
 most of its half and the scale comes down soon after a burst (an older burst

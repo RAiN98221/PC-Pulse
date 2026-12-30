@@ -163,7 +163,8 @@ public class CardContentTests
         var card = CardContent.Rates("Network", 26_500, 7_425, new float[] { 66_625, 66_625, 26_500 }, new float[] { 13_375, 13_375, 7_425 }, linkBitsPerSecond: 1e9, newestSamples: 1);
 
         Assert.AreEqual("↓ 212 Kbps", card.Reading);
-        Assert.AreEqual("↑ 59.4 Kbps", card.Detail);
+        Assert.AreEqual("↑ 59.4 Kbps", card.SecondReading);
+        Assert.AreEqual(string.Empty, card.Detail);
         Assert.AreEqual("Last 60 s", card.Span);
         Assert.AreEqual("Peak ↓ 533 Kbps · ↑ 107 Kbps", card.Stats);
         Assert.AreEqual(new PCPulse.Charts.ChartAxis(600, 300), card.Axis);
@@ -184,7 +185,7 @@ public class CardContentTests
         var card = CardContent.Rates("Network", 25_000_000, 12_500, new float[] { 0, 25_000_000 }, new float[] { 0, 12_500 }, linkBitsPerSecond: 1e9);
 
         Assert.AreEqual("↓ 200 Mbps", card.Reading);
-        Assert.AreEqual("↑ 100 Kbps", card.Detail);
+        Assert.AreEqual("↑ 100 Kbps", card.SecondReading);
         Assert.AreEqual("Last 60 s", card.Span);
         Assert.AreEqual("Peak ↓ 200 Mbps · ↑ 100 Kbps", card.Stats);
         Assert.AreEqual(new PCPulse.Charts.ChartAxis(200, 100), card.Axis);

@@ -28,9 +28,11 @@ public sealed record CardContent(
 
     /// <summary>
     /// Gets the second series' reading where the card has two that count alike, such as the
-    /// active time of two disks: both are then shown large, side by side on one level, each
-    /// with what its device is beside it, <see cref="Spec"/> and <see cref="SecondSpec"/>.
-    /// Empty on a card with one reading.
+    /// active time of two disks or what a connection receives and sends: both are then shown
+    /// large, side by side on one level, each with what its device is beside it where it has
+    /// one of its own, <see cref="Spec"/> and <see cref="SecondSpec"/>. <see cref="Detail"/>
+    /// is then what the two share, such as the network adapter's name, or empty. Empty on a card
+    /// with one reading.
     /// </summary>
     public string SecondReading { get; init; } = string.Empty;
 
@@ -135,8 +137,8 @@ public sealed record CardContent(
 
     /// <summary>
     /// A card for a pair of transfer rates in bytes per second, such as a network adapter's:
-    /// receiving is the reading and the first graph, sending the detail and a second graph
-    /// under it. Each direction has its own unit and scale, so that a small rate is not flattened
+    /// receiving and sending are readings on one level, receiving with the first graph and
+    /// sending with a second graph under it. Each direction has its own unit and scale, so that a small rate is not flattened
     /// by a large one in the other direction. The card blinks while the two together have used
     /// most of what the connection carries, see <see cref="ConnectionBitsPerSecond"/>, or of the
     /// adapter's link where that is slower. The scale is taken from the newest
@@ -163,7 +165,7 @@ public sealed record CardContent(
         var level = UsageLevels.ForLastSeconds(LinkUse(received, sent, ConnectionLimit(linkBitsPerSecond)));
         return new CardContent(
             "↓ " + receivedText,
-            "↑ " + sentText,
+            string.Empty,
             new[] { down.InUnit, up.InUnit },
             down.Axis,
             LastMinute,
@@ -171,6 +173,7 @@ public sealed record CardContent(
             level,
             $"{name}, receiving {receivedText}, sending {sentText}" + (level == UsageLevel.Normal ? string.Empty : ", high"))
         {
+            SecondReading = "↑ " + sentText,
             AxisUnit = down.Unit,
             SecondAxis = up.Axis,
             SecondAxisUnit = up.Unit,

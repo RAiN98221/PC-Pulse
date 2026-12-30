@@ -15,9 +15,6 @@ public sealed partial class MetricCard : UserControl
 
     public static readonly DependencyProperty SecondStrokeProperty = Register<Brush?>(nameof(SecondStroke), null);
 
-    public static readonly DependencyProperty ReadingGapProperty =
-        DependencyProperty.Register(nameof(ReadingGap), typeof(double), typeof(MetricCard), new PropertyMetadata(20.8, static (card, e) => ((MetricCard)card).ReadingRow.ColumnSpacing = (double)e.NewValue));
-
     // The percent sign of the reading is in the plain font, as on the clock.
     private static readonly FontFamily Plain = new("Segoe UI");
 
@@ -72,13 +69,6 @@ public sealed partial class MetricCard : UserControl
         set => SetValue(SecondStrokeProperty, value);
     }
 
-    /// <summary>Gets or sets the room between the reading and what the device is; less on a card with a long reading.</summary>
-    public double ReadingGap
-    {
-        get => (double)GetValue(ReadingGapProperty);
-        set => SetValue(ReadingGapProperty, value);
-    }
-
     /// <summary>Moves the keyboard to the card.</summary>
     public void TakeFocus() => Card.TakeFocus();
 
@@ -95,8 +85,13 @@ public sealed partial class MetricCard : UserControl
         ReadingArrow.Visibility = readingArrow && content.HasReading ? Visibility.Visible : Visibility.Collapsed;
 
         // The detail is a reading too, unless it is the device's name. With two series it is
-        // the second one's reading, and has that series' colour.
-        var (detailArrow, detail) = Arrow(content.Detail);
+        // the second one's reading, and has that series' colour. Where the two readings stand
+        // side by side, it is what they share, in words.
+        var pair = content.HasTwoReadings;
+        Details.Visibility = pair ? Visibility.Collapsed : Visibility.Visible;
+        SharedDetail.Visibility = pair ? Visibility.Visible : Visibility.Collapsed;
+        SharedDetail.Text = !pair ? string.Empty : content.DetailIsName ? content.Detail : ReadoutText.Caps(content.Detail);
+        var (detailArrow, detail) = Arrow(pair ? string.Empty : content.Detail);
         var second = content.Series.Count > 1 && SecondStroke is not null;
         var shown = second ? SecondDetail : Detail;
         shown.ShowDigits = shown.AllCaps = !content.DetailIsName;
@@ -111,13 +106,12 @@ public sealed partial class MetricCard : UserControl
         Card.Level = content.Level;
 
         // Two readings that count alike stand side by side in place of the one with its device.
-        var pair = content.HasTwoReadings;
         ReadingRow.Visibility = pair ? Visibility.Collapsed : Visibility.Visible;
         PairRow.Visibility = pair ? Visibility.Visible : Visibility.Collapsed;
         if (pair)
         {
-            ShowPaired(FirstReading, FirstName, FirstDetail, content.Reading, content.Spec);
-            ShowPaired(SecondReading, SecondName, SecondSpecDetail, content.SecondReading, content.SecondSpec);
+            ShowPaired(FirstReading, FirstArrow, FirstName, FirstDetail, content.Reading, content.Spec);
+            ShowPaired(SecondReading, SecondArrow, SecondName, SecondSpecDetail, content.SecondReading, content.SecondSpec);
             Card.Description = content.Description;
             return;
         }
@@ -127,11 +121,17 @@ public sealed partial class MetricCard : UserControl
         Card.Description = content.Spec.Name.Length > 0 ? content.Description + ", " + content.Spec.Name : content.Description;
     }
 
-    // One of two readings on a level: a percentage in three places, and its device beside it.
-    private static void ShowPaired(Readout reading, TextBlock name, TextBlock detail, string text, DeviceSpec spec)
+    // One of two readings on a level: a percentage in three places with its device beside it,
+    // or a rate behind the arrow of its direction.
+    private static void ShowPaired(Readout reading, UIElement arrow, TextBlock name, TextBlock detail, string text, DeviceSpec spec)
     {
-        reading.UnitFontFamily = Plain;
-        reading.Text = text;
+        var (hasArrow, value) = Arrow(text);
+        var percent = value.EndsWith('%');
+        reading.Places = percent ? 3 : 0;
+        reading.UnitFontFamily = percent ? Plain : null;
+        reading.UnitSize = percent ? 34 : 30;
+        reading.Text = value;
+        arrow.Visibility = hasArrow ? Visibility.Visible : Visibility.Collapsed;
         name.Text = ReadoutText.Caps(spec.Name);
         detail.Text = ReadoutText.Caps(spec.Detail);
     }

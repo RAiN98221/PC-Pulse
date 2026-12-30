@@ -75,11 +75,13 @@ public readonly partial record struct DeviceSpec(string Name, string Detail)
     public static string DiskModel(DiskDeviceInfo device) =>
         Join(device.Model, device.SizeBytes > 0 ? Size(device.SizeBytes) : null);
 
-    /// <summary>A network adapter: its name without the trimmings, then its kind and link speed.</summary>
-    /// <param name="typeName">The kind of connection, such as <c>Ethernet</c>; null if unknown.</param>
+    /// <summary>
+    /// A network adapter in one line, for a card whose two readings leave no room beside them:
+    /// its name without the trimmings and its link speed, such as <c>Realtek PCIe GbE · 1 Gbps</c>.
+    /// </summary>
     /// <param name="linkSpeed">The link speed in bits per second; 0 if unknown or not connected.</param>
-    public static DeviceSpec Network(string adapterName, string? typeName, double linkSpeed) =>
-        new(AdapterModel(adapterName), Join(typeName, linkSpeed > 0 ? PageText.LinkSpeed(linkSpeed) : null));
+    public static string Network(string adapterName, double linkSpeed) =>
+        Join(AdapterModel(adapterName), linkSpeed > 0 ? PageText.LinkSpeed(linkSpeed) : null);
 
     /// <summary>
     /// A processor's name as people say it: <c>11th Gen Intel(R) Core(TM) i7-11700 @ 2.50GHz</c>
