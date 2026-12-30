@@ -198,6 +198,8 @@ function Find-Button($like) {
 }
 # A page leaves in a short move, so a button of it is given a moment to be gone.
 function Test-Gone($name) { $w = [Diagnostics.Stopwatch]::StartNew(); do { if (-not (Find-Button $name)) { return $true }; Start-Sleep -Milliseconds 150 } until ($w.Elapsed.TotalSeconds -gt 3); $false }
+# A button that is on its way: the window was just shown, or a page is moving in.
+function Wait-Button($like, $seconds = 4) { $w = [Diagnostics.Stopwatch]::StartNew(); do { $b = Find-Button $like; if ($b) { return $b }; Start-Sleep -Milliseconds 150 } until ($w.Elapsed.TotalSeconds -gt $seconds) }
 function Press($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
 $details = Find-Button 'Open Progressive Day details'
 if ($details) { Press $details }
@@ -322,8 +324,12 @@ if ($inSettings) {
     $saved = @((Get-Saved).clock.schedule.days).Count
     $on = $weekdays + 'Saturday', 'Sunday' | Where-Object { (Find-Button $_).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
     $on | ForEach-Object { Switch-Button $_ }
+    # A switch that did not answer is pressed once more: the check is of the schedule, not of the pressing.
+    $on | Where-Object { (Find-Button $_).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' } | ForEach-Object { Switch-Button $_ }
     Press (Find-Button 'Save schedule')
-    Check 'a schedule with no workdays is refused' ($null -ne (Find-Text 'Select at least one workday.') -and @((Get-Saved).clock.schedule.days).Count -eq $saved)
+    $refused = $null -ne (Find-Text 'Select at least one workday.')
+    $kept = @((Get-Saved).clock.schedule.days).Count
+    Check "a schedule with no workdays is refused (its message shows: $refused; workdays saved: $kept, were $saved)" ($refused -and $kept -eq $saved)
     $on | ForEach-Object { Switch-Button $_ }
 
     # The time format and the theme are saved as they are chosen.
@@ -471,14 +477,14 @@ do {
 $again = $win -ne [IntPtr]::Zero -and [W]::IsWindowVisible($win) -and -not $main.HasExited
 Check 'starts again with an alarm due' $again
 if ($again) {
-    Start-Sleep -Milliseconds 500
-    $opener = Find-Button 'CPU*Open details'
+    $opener = Wait-Button 'CPU*Open details'
     if ($opener) { Press $opener }
-    $onPage = $null -ne (Find-Button 'Back to dashboard')
+    $onPage = $null -ne (Wait-Button 'Back to dashboard' 3)
     $waited = [Diagnostics.Stopwatch]::StartNew()
     do { Start-Sleep -Milliseconds 500; $dismiss = Find-Button 'Dismiss' } until ($dismiss -or $waited.Elapsed.TotalSeconds -gt 25 -or $main.HasExited)
     "alarm showed {0:N1} s after starting" -f $clock.Elapsed.TotalSeconds | Write-Output
-    Check 'an alarm rings and takes the dashboard back from a page' ($onPage -and $null -ne $dismiss -and (Test-Gone 'Back to dashboard'))
+    $backHome = Test-Gone 'Back to dashboard'
+    Check "an alarm rings and takes the dashboard back from a page (page was open: $onPage; alarm rang: $($null -ne $dismiss); dashboard back: $backHome)" ($onPage -and $null -ne $dismiss -and $backHome)
     $scope = Find-Window 'PC Pulse alarm'
     $summary = if ($scope) { Find-Text '*% of *' }
     Check "the alarm opens its own window too ('$($summary.Current.Name)')" ($null -ne $scope -and $null -ne (Find-Text 'Alarm · 3:00 PM') -and $null -ne (Find-Button 'Dismiss') -and $null -ne $summary)
