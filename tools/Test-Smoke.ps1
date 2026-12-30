@@ -228,7 +228,9 @@ function Get-Heading {
     $texts = [Windows.Automation.AutomationElement]::FromHandle($win).FindAll([Windows.Automation.TreeScope]::Descendants, $isText)
     if ($texts.Count -gt 0) { $texts[0].Current.Name.Trim() }
 }
+# The page is waited for: on a busy PC it was once not there a second after the press.
 Press (Find-Button 'Disk*Open details')
+Wait-Button 'Back to dashboard' | Out-Null
 $firstDisk = Get-Heading
 $next = Find-Button 'Next disk'
 if ($next) {
@@ -244,6 +246,7 @@ Press (Find-Button 'Back to dashboard')
 
 # The Network page's "Set as default" is saved, and gives the Network card that adapter.
 Press (Find-Button 'Network*Open details')
+Wait-Button 'Back to dashboard' | Out-Null
 $allAdapters = Get-Heading
 $next = Find-Button 'Next network'
 if ($next) {

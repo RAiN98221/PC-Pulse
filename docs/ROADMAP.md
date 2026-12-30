@@ -26,7 +26,7 @@ monitor id `HJP7000`) running at 1920×1080.
 | 13 ✅ | **Settings window** (from the tray, or the gear on the dashboard): schedule, alarms, theme, time format, which display, which disk and network, start with Windows. Saved in `%LOCALAPPDATA%\PCPulse`. An alarm also shows a notification and a small window on the main display. The World clocks section arrives with step 14, the temperature sensors switch with step 15. | Change shift hours and the dashboard follows; after a restart of Windows PC Pulse starts on the 7" screen. |
 | 14 ✅ | **World clocks**: other time zones in the Progressive Day panel, between the reading and the local clock, each with a short name, LCD digits and a "Tomorrow" / "Yesterday" tag when its date differs. A "World clocks" section in Settings to add and remove them (name + Windows time zone, up to 4). They follow the 12 / 24-hour setting and daylight saving time. | Add Tokyo in Settings: it appears on the dashboard with the right time, and stays right across a daylight-saving change (check by setting the PC clock, or by starting PC Pulse with `--clock-time` just before one). |
 | 15 ✅ | **Administrator temperatures**: the "All temperature sensors" switch; SATA drive through SMART; the CPU needs a kernel driver (decision below); memory is not listed. Temperatures page complete. | With the switch on, CPU and hard-drive temperatures appear. |
-| 16 ✅ | **Release**: version 1.0.0, 2026-12-29, tagged `v1.0.0`. `tools/New-Release.ps1` makes the zip (tests, clean Release build, notices and a read-me inside, SHA-256 beside it); the zip is attached to the GitHub release by hand. Version 1.1.0 followed on 2026-12-30, tagged `v1.1.0`: the day shows outside work hours unless that is switched off. Version 1.2.0 the same day, tagged `v1.2.0`: the world clocks are dragged into another order, on the dashboard, on the Progressive Day page and in the settings. | Install on a clean Windows user account and it works. |
+| 16 ✅ | **Release**: version 1.0.0, 2026-12-29, tagged `v1.0.0`. `tools/New-Release.ps1` makes the zip (tests, clean Release build, notices and a read-me inside, SHA-256 beside it); the zip is attached to the GitHub release by hand. Version 1.1.0 followed on 2026-12-30, tagged `v1.1.0`: the day shows outside work hours unless that is switched off. Version 1.2.0 the same day, tagged `v1.2.0`: the world clocks are dragged into another order, on the dashboard, on the Progressive Day page and in the settings. Version 1.3.0 the same day, tagged `v1.3.0`: temperature ranges in the settings, the CPU's and the GPU's fan speeds, and both disks and both network directions as readings on one level. | Install on a clean Windows user account and it works. |
 
 ✅ means built and tested by the automated checks; the "check by hand" column is
 still worth doing on the real display.
@@ -216,7 +216,7 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   critical. Left on Auto, the levels are the device's own, as before. A level
   can be lowered, not raised past the limit the device reports (hard drives,
   which report none, up to 70 °C). The Temperatures page marks a device whose
-  range was changed. Not in a release yet.
+  range was changed. In version 1.3.0.
 - **2026-12-30, fan speeds.** The CPU's and the GPU's rows of the Temperatures
   card say how fast the device's fan turns, and the CPU, GPU and Temperatures
   pages have it as a reading beside the temperature, in the temperature's
@@ -224,8 +224,8 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   read from the driver without administrator rights (the fastest of them, with
   its share of full speed). The CPU's fan is read by the sensor reader from
   Lenovo's own interface on Lenovo desktop PCs; other PCs show no CPU fan.
-  `--cpu-fan` and `--gpu-fan` set a fan's speed for a picture. Not in a
-  release yet.
+  `--cpu-fan` and `--gpu-fan` set a fan's speed for a picture. In version
+  1.3.0.
 - **2026-12-30, both disks on one level.** On the Disks card of a PC with two
   disks the other disk's reading was a small one at the top right. Both are now
   large digits side by side, each in its graph's colour with the disk's drive
@@ -233,7 +233,7 @@ PC Pulse checks that itself and asks for nothing from any other folder;
   Network card follows: receiving and sending side by side, each behind its
   arrow, where sending was a small reading at the top right; the adapter's
   name and its link speed took that place, and the kind of connection is on
-  the Network page only. Not in a release yet.
+  the Network page only. In version 1.3.0.
 - **2026-12-23, any screen.** PC Pulse no longer has a taskbar button (the tray
   icon is enough), and the dashboard can leave full screen: a button in the
   Progressive Day panel's header, the tray menu and F11 switch between full
